@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\KasController;
 use App\Http\Controllers\Api\KategoriController;
 use App\Http\Controllers\Api\LogAktivitasController;
 use App\Http\Controllers\Api\LokasiController;
+use App\Http\Controllers\Api\OtorisasiController;
 use App\Http\Controllers\Api\PelangganController;
 use App\Http\Controllers\Api\PengajuanHargaController;
 use App\Http\Controllers\Api\PengaturanController;
@@ -108,6 +109,8 @@ Route::middleware(['auth:sanctum', 'pengguna', 'idempotensi'])->group(function (
     Route::post('transaksi', [TransaksiController::class, 'store'])->can('transaksi.buat')->middleware('idempotensi:wajib');
     Route::get('transaksi', [TransaksiController::class, 'index'])->can('transaksi.lihat');
     Route::get('transaksi/{transaksi}', [TransaksiController::class, 'show'])->can('transaksi.lihat')->whereNumber('transaksi');
+    Route::post('transaksi/{transaksi}/batalkan', [TransaksiController::class, 'batalkan'])->can('transaksi.batalkan')->whereNumber('transaksi');
+    Route::post('otorisasi', [OtorisasiController::class, 'store'])->can('transaksi.batalkan');
     Route::post('transaksi/{transaksi}/cetak-ulang', [TransaksiController::class, 'cetakUlang'])->can('transaksi.buat')->whereNumber('transaksi');
 
     // Rekening transfer

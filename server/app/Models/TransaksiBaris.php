@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class TransaksiBaris extends Model
@@ -24,5 +25,10 @@ class TransaksiBaris extends Model
     public function batch(): HasMany
     {
         return $this->hasMany(TransaksiBarisBatch::class);
+    }
+
+    public function produk(): BelongsTo
+    {
+        return $this->belongsTo(Produk::class);
     }
 }

@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Enums\Tingkat;
 use App\Exceptions\AturanBisnisException;
+use App\Models\BatchStok;
+use App\Models\LogAktivitas;
 use App\Models\Pelanggan;
 use App\Models\Pengguna;
 use App\Models\Perangkat;
@@ -24,7 +26,7 @@ use Illuminate\Support\Facades\DB;
  */
 class TransaksiService
 {
-    public function __construct(private HargaService $harga, private StokService $stok, private Penomoran $nomor) {}
+    public function __construct(private HargaService $harga, private StokService $stok, private Penomoran $nomor, private OtorisasiService $otorisasi) {}
 
     /**
      * @param  array{pelanggan_id?: ?int, baris: list<array>, pembayaran: list<array>}  $in
@@ -67,6 +69,41 @@ class TransaksiService
             foreach ($bayar['baris'] as $p) {
                 $t->pembayaran()->create($p);
             }
+
+            return $t;
+        });
+    }
+
+    /**
+     * Void: hanya di hari yang sama dan selama kas transaksinya masih terbuka (B2), dengan token PIN Owner/Admin.
+     * Stok kembali ke batch yang sama.
+     */
+    public function batalkan(Transaksi $transaksi, Pengguna $kasir, Perangkat $perangkat, ?string $token, string $alasan): Transaksi
+    {
+        return DB::transaction(function () use ($transaksi, $kasir, $perangkat, $token, $alasan) {
+            $t = Transaksi::lockForUpdate()->findOrFail($transaksi->id);
+            if ($t->status === 'batal') {
+                throw new AturanBisnisException('Transaksi ini sudah dibatalkan.');
+            }
+            if (! $t->dibuat_pada->isSameDay(now())) {
+                throw new AturanBisnisException('Transaksi hanya bisa dibatalkan di hari yang sama.');
+            }
+            if (SesiKas::lockForUpdate()->findOrFail($t->sesi_kas_id)->status !== 'buka') {
+                throw new AturanBisnisException('Kas transaksi ini sudah ditutup. Koreksi lewat retur (Tahap 4).');
+            }
+            $izin = $this->otorisasi->pakai($perangkat, $token, 'batalkan_transaksi', (string) $t->id);
+
+            foreach ($t->baris()->with('batch', 'produk')->get() as $baris) {
+                foreach ($baris->batch as $ambil) {
+                    $batch = BatchStok::findOrFail($ambil->batch_id);
+                    $this->stok->tambah($baris->produk, $t->lokasi_id, $ambil->jumlah_dasar, $batch->tgl_kedaluwarsa?->toDateString(), 'void', $t, $batch->kondisi);
+                }
+            }
+            $t->update([
+                'status' => 'batal', 'dibatalkan_pada' => now(), 'dibatalkan_oleh' => $kasir->id,
+                'diotorisasi_oleh' => $izin->pengguna_id, 'alasan_batal' => $alasan,
+            ]);
+            LogAktivitas::catat('transaksi.dibatalkan', $t, null, ['dibatalkan_oleh' => $kasir->id, 'diotorisasi_oleh' => $izin->pengguna_id, 'alasan' => $alasan]);
 
             return $t;
         });

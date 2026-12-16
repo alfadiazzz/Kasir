@@ -62,6 +62,15 @@ class TransaksiController extends Controller
         return new TransaksiResource($transaksi->load(self::RELASI));
     }
 
+    public function batalkan(Request $request, Transaksi $transaksi)
+    {
+        $this->bolehBaca($request, $transaksi);
+        $v = $request->validate(['token' => 'nullable|string|max:100', 'alasan' => 'required|string|max:255']);
+        $t = $this->layanan->batalkan($transaksi, $request->user(), Konteks::saat()->perangkat, $v['token'] ?? null, $v['alasan']);
+
+        return new TransaksiResource($t->load(self::RELASI));
+    }
+
     /** Hanya mencatat bahwa struk dicetak ulang; pencetakan dilakukan aplikasi Kasir. */
     public function cetakUlang(Request $request, Transaksi $transaksi)
     {
