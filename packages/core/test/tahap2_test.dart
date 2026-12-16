@@ -33,7 +33,7 @@ const _trx = {
     {'metode': 'tunai', 'jumlah': 112500, 'uang_diterima': 120000, 'rekening': null, 'referensi': null},
   ],
   'stok_terbaru': [
-    {'produk_id': 9, 'stok': '87.500'},
+    {'produk_id': 9, 'tersedia': '87.500'},
   ],
 };
 

@@ -2,11 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tani99_core/tani99_core.dart';
 
+import 'transaksi/layar_transaksi.dart';
+
 /// Menu sidebar Kasir (desain.md §3.1) dan tahap rilis tempat layarnya dibuat (prd.md §11).
 const menuKasir = <(IconData, String, String)>[
   (Icons.shopping_cart_outlined, 'Kasir', 'Layar transaksi hadir di Tahap 2.'),
-  (Icons.payments_outlined, 'Bon', 'Bon & pelunasan hadir di Tahap 2.'),
-  (Icons.undo, 'Retur', 'Retur penjualan hadir di Tahap 2.'),
+  (Icons.payments_outlined, 'Bon', 'Bon & pelunasan hadir di Tahap 4.'),
+  (Icons.undo, 'Retur', 'Retur penjualan hadir di Tahap 4.'),
   (Icons.inventory_2_outlined, 'Stok', 'Cek stok & ajukan harga cabang hadir di Tahap 2.'),
   (Icons.receipt_long_outlined, 'Kas', 'Buka/tutup kas hadir di Tahap 2.'),
   (Icons.settings_outlined, 'Pengaturan', 'Printer struk & laci uang diatur di Tahap 2.'),
@@ -25,6 +27,17 @@ class KerangkaKasir extends ConsumerStatefulWidget {
 class _KerangkaKasirState extends ConsumerState<KerangkaKasir> {
   var _pilih = 0;
 
+  Widget _isi(String judul, String pesan) {
+    if (_pilih == 0) return LayarTransaksi(saatBukaKas: () => setState(() => _pilih = menuKasir.indexWhere((m) => m.$2 == 'Kas')));
+    return Center(
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Text(judul, style: Theme.of(context).textTheme.headlineMedium),
+        const SizedBox(height: 8),
+        Text(pesan, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: WarnaTani.arang600)),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final sesi = widget.sesi;
@@ -36,15 +49,7 @@ class _KerangkaKasirState extends ConsumerState<KerangkaKasir> {
         Expanded(
           child: Column(children: [
             BilahKoneksi(terputus: !online, pesan: 'Koneksi ke server terputus. Transaksi tidak bisa disimpan sampai tersambung lagi.'),
-            Expanded(
-              child: Center(
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text(judul, style: Theme.of(context).textTheme.headlineMedium),
-                  const SizedBox(height: 8),
-                  Text(pesan, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: WarnaTani.arang600)),
-                ]),
-              ),
-            ),
+            Expanded(child: _isi(judul, pesan)),
             _BilahStatus(sesi: sesi, online: online),
           ]),
         ),

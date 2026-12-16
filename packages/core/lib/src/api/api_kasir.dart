@@ -22,7 +22,7 @@ class ApiKasir {
   Future<HasilKirimTransaksi> kirimTransaksi(Map<String, dynamic> isi, {required String kunci}) async {
     final d = _satu(await _api.post('/transaksi', data: isi, kunciIdempotensi: kunci));
     final stok = <String, String>{
-      for (final s in (d['stok_terbaru'] as List? ?? const [])) (s as Map)['produk_id'].toString(): s['stok'].toString(),
+      for (final s in (d['stok_terbaru'] as List? ?? const [])) (s as Map)['produk_id'].toString(): s['tersedia'].toString(),
     };
     return HasilKirimTransaksi(Transaksi.dariJson(d), stok);
   }

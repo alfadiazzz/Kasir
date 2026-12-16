@@ -11,6 +11,7 @@ class HasilCari {
 class KatalogLokal {
   final Map<int, ProdukKatalog> _produk = {};
   final Map<String, HasilCari> _barcode = {};
+  final Map<int, HasilCari> _satuan = {};
   final Map<int, String> _teks = {}; // id produk → "nama merek kode" huruf kecil
 
   int get jumlah => _produk.length;
@@ -22,6 +23,7 @@ class KatalogLokal {
   void ganti(Iterable<ProdukKatalog> daftar) {
     _produk.clear();
     _barcode.clear();
+    _satuan.clear();
     _teks.clear();
     tambahAtauUbah(daftar);
   }
@@ -32,6 +34,7 @@ class KatalogLokal {
       _produk[p.id] = p;
       _teks[p.id] = '${p.nama} ${p.merek ?? ''} ${p.kode}'.toLowerCase();
       for (final s in p.satuan) {
+        _satuan[s.id] = HasilCari(p, s);
         if (s.barcode != null) _barcode[s.barcode!] = HasilCari(p, s);
         if (s.adalahDasar && p.kodeInternal != null) _barcode[p.kodeInternal!] = HasilCari(p, s);
       }
@@ -44,6 +47,7 @@ class KatalogLokal {
       if (lama == null) continue;
       _teks.remove(id);
       _barcode.removeWhere((_, h) => h.produk.id == id);
+      _satuan.removeWhere((_, h) => h.produk.id == id);
     }
   }
 
@@ -58,6 +62,12 @@ class KatalogLokal {
       final p = _produk[id];
       if (p != null) tambahAtauUbah([p]);
     }
+  }
+
+  /// Untuk memulihkan keranjang yang tersimpan.
+  HasilCari? cariSatuan(int id) {
+    final h = _satuan[id];
+    return h == null ? null : HasilCari(_produk[h.produk.id] ?? h.produk, h.satuan);
   }
 
   HasilCari? cariBarcode(String kode) {

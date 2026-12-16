@@ -6,13 +6,16 @@ import 'penyimpanan_token.dart';
 /// Kesalahan dari server atau jaringan, dengan pesan Bahasa Indonesia
 /// yang siap ditampilkan ke pengguna (desain.md §6: jangan tampilkan kode mentah).
 class GalatApi implements Exception {
-  GalatApi(this.pesan, {this.status, this.galat = const {}, this.terputus = false});
+  GalatApi(this.pesan, {this.status, this.galat = const {}, this.terputus = false, this.data = const {}});
 
   final String pesan;
   final int? status;
 
   /// Galat per kolom dari validasi server: {"nama": ["Nama wajib diisi."]}.
   final Map<String, List<String>> galat;
+
+  /// Isi `data` dari galat aturan bisnis, mis. 409 `{harga: [...]}` atau 422 `{kurang: [...]}`.
+  final Map<String, dynamic> data;
 
   /// true kalau penyebabnya koneksi (bukan ditolak server).
   final bool terputus;
@@ -107,13 +110,15 @@ class KlienApi {
     final isi = r.data;
     var pesan = 'Terjadi kesalahan di server (${r.statusCode}). Coba lagi sebentar lagi.';
     var galat = <String, List<String>>{};
+    var data = <String, dynamic>{};
     if (isi is Map) {
+      if (isi['data'] is Map) data = (isi['data'] as Map).cast<String, dynamic>();
       if (isi['pesan'] is String) pesan = isi['pesan'] as String;
       final g = isi['galat'];
       if (g is Map) {
         galat = g.map((k, v) => MapEntry(k.toString(), (v as List).map((x) => x.toString()).toList()));
       }
     }
-    return GalatApi(pesan, status: r.statusCode, galat: galat);
+    return GalatApi(pesan, status: r.statusCode, galat: galat, data: data);
   }
 }

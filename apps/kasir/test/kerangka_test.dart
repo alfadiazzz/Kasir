@@ -27,6 +27,6 @@ void main() {
 
     await t.tap(find.text('Bon'));
     await t.pump();
-    expect(find.text('Bon & pelunasan hadir di Tahap 2.'), findsOneWidget);
+    expect(find.text('Bon & pelunasan hadir di Tahap 4.'), findsOneWidget);
   });
 }
