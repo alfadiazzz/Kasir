@@ -380,3 +380,22 @@ class HalamanKatalog {
   final List<ProdukKatalog> produk;
   final List<int> dihapus;
 }
+
+/// Satu batch stok di satu lokasi (dari `GET /stok`).
+class BatchStokInfo {
+  const BatchStokInfo({required this.lokasiId, required this.namaLokasi, required this.jumlah, required this.kondisi, this.kedaluwarsa});
+
+  factory BatchStokInfo.dariJson(Map<String, dynamic> j) => BatchStokInfo(
+        lokasiId: _peta(j['lokasi'])['id'] as int,
+        namaLokasi: _peta(j['lokasi'])['nama'] as String,
+        jumlah: j['jumlah'].toString(),
+        kondisi: j['kondisi'] as String,
+        kedaluwarsa: j['tgl_kedaluwarsa'] as String?,
+      );
+
+  final int lokasiId;
+  final String namaLokasi;
+  final String jumlah;
+  final String kondisi;
+  final String? kedaluwarsa;
+}

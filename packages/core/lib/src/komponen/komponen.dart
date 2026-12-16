@@ -26,7 +26,7 @@ class BadgeStatus extends StatelessWidget {
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         Icon(ikon, size: 16, color: depan),
         const SizedBox(width: 4),
-        Text(teks, style: TextStyle(color: depan, fontWeight: FontWeight.w600, fontSize: 13)),
+        Flexible(child: Text(teks, style: TextStyle(color: depan, fontWeight: FontWeight.w600, fontSize: 13))),
       ]),
     );
   }

@@ -16,6 +16,9 @@ class _Struk implements LayananStruk {
 
   @override
   Future<void> ujiCetak({bool denganLaci = false}) async => uji.add(denganLaci);
+
+  @override
+  Future<void> cetakLabel({required String nama, required String barcode, required int harga, int salinan = 1}) async {}
 }
 
 void main() {

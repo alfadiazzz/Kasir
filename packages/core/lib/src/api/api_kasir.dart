@@ -74,6 +74,22 @@ class ApiKasir {
 
   Future<List<Rekening>> daftarRekening() async => _data(await _api.get('/rekening')).map(Rekening.dariJson).toList();
 
+  // Stok & pengajuan harga
+  Future<List<BatchStokInfo>> stokPerBatch(int produkId) async =>
+      _data(await _api.get('/stok', query: {'produk_id': produkId})).map(BatchStokInfo.dariJson).toList();
+
+  Future<Persetujuan> ajukanHarga({required int satuanId, required String tingkat, required int hargaBaru, required String alasan, String? berlakuSampai}) async =>
+      Persetujuan.dariJson(_satu(await _api.post('/pengajuan-harga', data: {
+        'satuan_produk_id': satuanId,
+        'tingkat': tingkat,
+        'harga_baru': hargaBaru,
+        'alasan': alasan,
+        'berlaku_sampai': ?berlakuSampai,
+      })));
+
+  /// Pengajuan harga milik lokasi ini (semua status), terbaru dulu.
+  Future<List<Persetujuan>> pengajuanSaya() async => _data(await _api.get('/pengajuan-harga')).map(Persetujuan.dariJson).toList();
+
   // Pengaturan toko (semua pengguna boleh membaca)
   Future<Map<String, String>> pengaturan() async => {
         for (final e in _data(await _api.get('/pengaturan'))) e['kunci'] as String: e['nilai'].toString(),

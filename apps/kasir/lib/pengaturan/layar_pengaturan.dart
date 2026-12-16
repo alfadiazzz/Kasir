@@ -39,6 +39,7 @@ class LayarPengaturan extends ConsumerWidget {
       const Text('Disimpan di komputer ini saja.', style: TextStyle(color: WarnaTani.arang600)),
       const SizedBox(height: 24),
       DropdownButtonFormField<String?>(
+        isExpanded: true,
         initialValue: printer.contains(s.printer) ? s.printer : null,
         decoration: const InputDecoration(labelText: 'Printer struk'),
         items: [

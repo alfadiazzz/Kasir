@@ -96,6 +96,7 @@ class _DialogBayarState extends State<DialogBayar> {
           const KotakGalat('Belum ada rekening tujuan. Minta Owner menambahkannya di Manajemen.')
         else ...[
           DropdownButtonFormField<int>(
+              isExpanded: true,
             initialValue: r.rekeningId,
             decoration: const InputDecoration(labelText: 'Rekening tujuan'),
             items: [for (final x in widget.rekening) DropdownMenuItem(value: x.id, child: Text('${x.bank} ${x.nomor} · ${x.atasNama}'))],

@@ -7,6 +7,9 @@ abstract class LayananStruk {
 
   /// Halaman uji untuk memastikan printer (dan laci) bekerja.
   Future<void> ujiCetak({bool denganLaci = false});
+
+  /// Label rak: nama, barcode, harga Eceran.
+  Future<void> cetakLabel({required String nama, required String barcode, required int harga, int salinan = 1});
 }
 
 class LayananStrukKosong implements LayananStruk {
@@ -15,4 +18,7 @@ class LayananStrukKosong implements LayananStruk {
 
   @override
   Future<void> ujiCetak({bool denganLaci = false}) async {}
+
+  @override
+  Future<void> cetakLabel({required String nama, required String barcode, required int harga, int salinan = 1}) async {}
 }

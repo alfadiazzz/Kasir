@@ -61,6 +61,20 @@ class StrukEscPos {
     return o.bytes;
   }
 
+  /// Label rak (B4): nama, barcode EAN-13 (atau CODE128 bila bukan 13 digit), harga Eceran. [salinan] lembar berturut-turut.
+  List<int> label({required String nama, required String barcode, required int harga, required int kolom, int salinan = 1}) {
+    final o = _Penulis(kolom)..awal();
+    for (var i = 0; i < salinan; i++) {
+      o
+        ..tengah(nama, tebal: true)
+        ..tengah(FormatTani.rupiah(harga), tebal: true)
+        ..barcode(barcode)
+        ..mentah(const [0x0A, 0x0A]);
+    }
+    o.akhir();
+    return o.bytes;
+  }
+
   static String _tanggal(DateTime d) {
     String p(int n) => n.toString().padLeft(2, '0');
     return '${p(d.day)}/${p(d.month)}/${d.year} ${p(d.hour)}:${p(d.minute)}';
@@ -110,6 +124,18 @@ class _Penulis {
   }
 
   void garis() => _baris('-' * kolom);
+
+  /// GS H 2 (angka di bawah) · GS h 60 (tinggi) · GS w 2 (lebar) · GS k: EAN-13 (m=2) atau CODE128 set B (m=73).
+  void barcode(String kode) {
+    mentah(const [0x1B, 0x61, 0x01, 0x1D, 0x48, 0x02, 0x1D, 0x68, 60, 0x1D, 0x77, 2]); // rata tengah + parameter
+    if (RegExp(r'^\d{13}$').hasMatch(kode)) {
+      mentah([0x1D, 0x6B, 0x02, ...kode.codeUnits, 0x00]);
+    } else {
+      final d = [0x7B, 0x42, ..._ascii(kode).codeUnits];
+      mentah([0x1D, 0x6B, 0x49, d.length, ...d]);
+    }
+    mentah(const [0x0A, 0x1B, 0x61, 0x00]); // kembali rata kiri
+  }
 
   /// Teks kiri dan kanan dalam satu baris selebar kolom; kalau tidak muat, kanan turun ke baris berikutnya.
   void kananKiri(String kiri, String kanan, {bool tebal = false}) {

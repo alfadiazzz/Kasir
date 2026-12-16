@@ -89,6 +89,20 @@ void main() {
     expect(b.where((x) => x > 0x7E && x != 0x1D && x != 0xFA).isEmpty, isTrue);
   });
 
+  test('label: EAN-13 memakai GS k 2 + 13 digit + NUL; selain itu CODE128', () {
+    final b = bangun.label(nama: 'Decis 25 EC 100 ml', barcode: '8990000010010', harga: 38000, kolom: 32, salinan: 2);
+    expect(_hasSub(b, [0x1D, 0x6B, 0x02, ...'8990000010010'.codeUnits, 0x00]), isTrue);
+    expect(_hasSub(b, [0x1D, 0x6B, 0x02]), isTrue);
+    final isi = _teks(b).join('\n');
+    expect(isi, contains('Decis 25 EC 100 ml'));
+    expect(isi, contains('Rp38.000'));
+    expect(RegExp('Decis 25 EC').allMatches(isi).length, 2, reason: '2 salinan');
+    expect(b.sublist(b.length - 4), [0x1D, 0x56, 0x42, 0x00]);
+
+    final c = bangun.label(nama: 'X', barcode: 'ABC123', harga: 1000, kolom: 32);
+    expect(_hasSub(c, [0x1D, 0x6B, 0x49, 8, 0x7B, 0x42, ...'ABC123'.codeUnits]), isTrue);
+  });
+
   test('uji cetak 58 & 80 mm', () {
     expect(_teks(bangun.ujiCetak(kolom: 32)).join('\n'), contains('UJI CETAK'));
     expect(_teks(bangun.ujiCetak(kolom: 48)).any((l) => l.length == 48), isTrue, reason: 'garis penuh 48 kolom');
