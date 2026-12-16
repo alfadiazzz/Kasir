@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tani99_core/tani99_core.dart';
 
+import 'pengaturan/layar_pengaturan.dart';
 import 'transaksi/layar_transaksi.dart';
 
 /// Menu sidebar Kasir (desain.md §3.1) dan tahap rilis tempat layarnya dibuat (prd.md §11).
@@ -11,7 +12,7 @@ const menuKasir = <(IconData, String, String)>[
   (Icons.undo, 'Retur', 'Retur penjualan hadir di Tahap 4.'),
   (Icons.inventory_2_outlined, 'Stok', 'Cek stok & ajukan harga cabang hadir di Tahap 2.'),
   (Icons.receipt_long_outlined, 'Kas', 'Buka/tutup kas hadir di Tahap 2.'),
-  (Icons.settings_outlined, 'Pengaturan', 'Printer struk & laci uang diatur di Tahap 2.'),
+  (Icons.settings_outlined, 'Pengaturan', 'Printer struk & laci uang.'),
 ];
 
 /// Kerangka aplikasi Kasir untuk Tahap 1: sidebar 72 px, area isi, bilah status bawah.
@@ -29,6 +30,7 @@ class _KerangkaKasirState extends ConsumerState<KerangkaKasir> {
 
   Widget _isi(String judul, String pesan) {
     if (_pilih == 0) return LayarTransaksi(saatBukaKas: () => setState(() => _pilih = menuKasir.indexWhere((m) => m.$2 == 'Kas')));
+    if (judul == 'Pengaturan') return const LayarPengaturan();
     return Center(
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Text(judul, style: Theme.of(context).textTheme.headlineMedium),

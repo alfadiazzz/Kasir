@@ -29,6 +29,9 @@ class _ApiPalsu extends ApiKasir {
   var terputus = false;
 
   @override
+  Future<Map<String, String>> pengaturan() async => {'kas_tombol_cepat': '50000;75000', 'ed_peringatan_kasir_hari': '30'};
+
+  @override
   Future<List<Rekening>> daftarRekening() async => const [Rekening(id: 1, bank: 'BCA', nomor: '123', atasNama: 'Tani 99')];
 
   @override
@@ -53,6 +56,9 @@ class _StrukPalsu implements LayananStruk {
 
   @override
   Future<void> cetak(Transaksi t, {bool ulang = false, bool bukaLaci = false}) async => dicetak.add((t.nomor, bukaLaci));
+
+  @override
+  Future<void> ujiCetak({bool denganLaci = false}) async {}
 }
 
 void main() {
@@ -169,6 +175,7 @@ void main() {
     await t.sendKeyEvent(LogicalKeyboardKey.f12);
     await t.pumpAndSettle();
     expect(find.text('Pembayaran'), findsOneWidget);
+    expect(find.text('50rb'), findsOneWidget, reason: 'tombol cepat dari pengaturan server');
     await t.tap(find.text('Uang pas'));
     await t.pump();
     await t.tap(find.text('Selesai  Enter'));

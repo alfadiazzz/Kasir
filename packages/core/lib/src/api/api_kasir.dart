@@ -74,6 +74,11 @@ class ApiKasir {
 
   Future<List<Rekening>> daftarRekening() async => _data(await _api.get('/rekening')).map(Rekening.dariJson).toList();
 
+  // Pengaturan toko (semua pengguna boleh membaca)
+  Future<Map<String, String>> pengaturan() async => {
+        for (final e in _data(await _api.get('/pengaturan'))) e['kunci'] as String: e['nilai'].toString(),
+      };
+
   // Persetujuan
   Future<List<Persetujuan>> persetujuanMenunggu() async => _data(await _api.get('/persetujuan', query: {'status': 'menunggu'})).map(Persetujuan.dariJson).toList();
 

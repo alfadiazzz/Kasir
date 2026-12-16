@@ -16,12 +16,13 @@ import 'state.dart';
 
 /// Layar Transaksi (desain §3.1–3.3): scan, saran, keranjang, pelanggan, bayar, tahan.
 class LayarTransaksi extends ConsumerStatefulWidget {
-  const LayarTransaksi({super.key, this.saatBukaKas, this.edHari = 30, this.sinkronDetik = 60});
+  const LayarTransaksi({super.key, this.saatBukaKas, this.edHari, this.sinkronDetik});
 
   /// Dipanggil dari tombol "Buka kas" saat kas belum dibuka (pindah ke menu Kas).
   final VoidCallback? saatBukaKas;
-  final int edHari;
-  final int sinkronDetik;
+  /// Bila null, diambil dari pengaturan server (ed_peringatan_kasir_hari / katalog_sinkron_detik).
+  final int? edHari;
+  final int? sinkronDetik;
 
   @override
   ConsumerState<LayarTransaksi> createState() => _LayarTransaksiState();
@@ -51,8 +52,11 @@ class _LayarTransaksiState extends ConsumerState<LayarTransaksi> {
     await antrean.muat();
     antrean.mulaiBerkala();
     ref.invalidate(keranjangProvider);
+    final p = await ref.read(pengaturanServerProvider.future);
     await _sinkron();
-    _timer = Timer.periodic(Duration(seconds: widget.sinkronDetik), (_) => _sinkron());
+    if (!mounted) return;
+    final detik = widget.sinkronDetik ?? int.tryParse(p['katalog_sinkron_detik'] ?? '') ?? 60;
+    _timer = Timer.periodic(Duration(seconds: detik), (_) => _sinkron());
   }
 
   Future<void> _sinkron() async {
@@ -209,7 +213,8 @@ class _LayarTransaksiState extends ConsumerState<LayarTransaksi> {
         // Offline: hanya tunai yang bisa dipilih.
       }
       if (!mounted) return;
-      final r = await DialogBayar.tampil(context, total: _k.total, rekening: rekening);
+      final cepat = (ref.read(pengaturanServerProvider).value?['kas_tombol_cepat'] ?? '').split(';').map(int.tryParse).whereType<int>().toList();
+      final r = await DialogBayar.tampil(context, total: _k.total, rekening: rekening, tombolCepat: cepat.isEmpty ? tombolCepatBawaan : cepat);
       if (r == null || !mounted) return;
       final k = _k;
       final item = ItemKirim(
@@ -312,6 +317,7 @@ class _LayarTransaksiState extends ConsumerState<LayarTransaksi> {
 
   Widget _kiri(Keranjang k) {
     final hariIni = DateTime.now();
+    final edHari = widget.edHari ?? int.tryParse(ref.watch(pengaturanServerProvider).value?['ed_peringatan_kasir_hari'] ?? '') ?? 30;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Padding(
         padding: const EdgeInsets.all(16),
@@ -339,7 +345,7 @@ class _LayarTransaksiState extends ConsumerState<LayarTransaksi> {
                   nomor: i + 1,
                   baris: k.baris[i],
                   aktif: i == _aktif,
-                  peringatan: k.peringatan(i, hariIni: hariIni, edHari: widget.edHari),
+                  peringatan: k.peringatan(i, hariIni: hariIni, edHari: edHari),
                   saatTap: () => setState(() => _aktif = i),
                 ),
               ),

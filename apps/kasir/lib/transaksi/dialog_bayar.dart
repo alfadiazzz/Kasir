@@ -16,8 +16,8 @@ class DialogBayar extends StatefulWidget {
   final List<Rekening> rekening;
   final List<int> tombolCepat;
 
-  static Future<RencanaBayar?> tampil(BuildContext context, {required int total, required List<Rekening> rekening}) =>
-      showDialog<RencanaBayar>(context: context, builder: (_) => DialogBayar(total: total, rekening: rekening));
+  static Future<RencanaBayar?> tampil(BuildContext context, {required int total, required List<Rekening> rekening, List<int> tombolCepat = tombolCepatBawaan}) =>
+      showDialog<RencanaBayar>(context: context, builder: (_) => DialogBayar(total: total, rekening: rekening, tombolCepat: tombolCepat));
 
   @override
   State<DialogBayar> createState() => _DialogBayarState();

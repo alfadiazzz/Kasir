@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
@@ -8,13 +9,42 @@ import 'package:tani99_core/tani99_core.dart';
 import '../data/katalog_lokal.dart';
 import '../data/penyimpanan.dart';
 import '../data/sinkron_katalog.dart';
+import '../struk/escpos.dart';
 import '../struk/layanan_struk.dart';
+import '../struk/layanan_struk_escpos.dart';
+import '../struk/setelan_perangkat.dart';
 import 'antrean_kirim.dart';
 import 'keranjang.dart';
 
 final penyimpananProvider = Provider<Penyimpanan>((ref) => PenyimpananBerkas());
 final apiKasirProvider = Provider<ApiKasir>((ref) => ApiKasir(ref.watch(klienApiProvider)));
-final layananStrukProvider = Provider<LayananStruk>((ref) => LayananStrukKosong());
+/// Pengaturan toko dari server (nama di struk, tombol cepat, ambang ED…). Disalin ke disk supaya tetap ada saat offline.
+final pengaturanServerProvider = FutureProvider<Map<String, String>>((ref) async {
+  final simpan = ref.watch(penyimpananProvider);
+  try {
+    final p = await ref.watch(apiKasirProvider).pengaturan();
+    await simpan.tulis('pengaturan_server', p);
+    return p;
+  } on GalatApi {
+    final d = await simpan.baca('pengaturan_server');
+    return d is Map ? d.map((k, v) => MapEntry(k.toString(), v.toString())) : <String, String>{};
+  }
+});
+
+final layananStrukProvider = Provider<LayananStruk>((ref) {
+  if (!Platform.isWindows) return LayananStrukKosong();
+  return LayananStrukEscPos(
+    bacaSetelan: () => ref.read(setelanPerangkatProvider),
+    bacaToko: () {
+      final p = ref.read(pengaturanServerProvider).value ?? const {};
+      return StrukEscPos(
+        namaToko: p['toko_nama'] ?? 'TANI 99',
+        tagline: p['toko_tagline'] ?? 'Pestisida & Alat Pertanian',
+        catatanKaki: p['struk_catatan_kaki'] ?? 'Terima kasih, panen berlimpah!',
+      );
+    },
+  );
+});
 final katalogProvider = Provider<KatalogLokal>((ref) => KatalogLokal());
 
 final sinkronProvider = Provider<SinkronKatalog>((ref) {
