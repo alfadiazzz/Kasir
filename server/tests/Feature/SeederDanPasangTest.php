@@ -6,9 +6,14 @@ use App\Models\BatchStok;
 use App\Models\HargaCabang;
 use App\Models\Lokasi;
 use App\Models\MutasiStok;
+use App\Models\Pelanggan;
+use App\Models\Pembayaran;
 use App\Models\Pengguna;
 use App\Models\Perangkat;
 use App\Models\Persetujuan;
+use App\Models\Rekening;
+use App\Models\SesiKas;
+use App\Models\Transaksi;
 use App\Support\Pin;
 use Database\Seeders\DemoSeeder;
 use Tests\TestCase;
@@ -29,9 +34,24 @@ class SeederDanPasangTest extends TestCase
         $this->assertSame(2, HargaCabang::count());
         $this->assertSame(1, Persetujuan::where('status', 'menunggu')->count());
 
+        // Tahap 2: pelanggan, rekening, kas kemarin yang sudah ditutup, transaksi, dan satu void
+        $this->assertSame(20, Pelanggan::count());
+        $this->assertEqualsCanonicalizing(['eceran', 'langganan', 'grosir'], Pelanggan::distinct()->pluck('tingkat')->all());
+        $this->assertGreaterThan(0, Pelanggan::whereNull('no_hp')->count());
+        $this->assertSame(2, Rekening::count());
+        $this->assertSame(2, SesiKas::where('status', 'tutup')->whereDate('tanggal', today()->subDay())->count());
+        $this->assertSame(1, SesiKas::whereRaw('ABS(selisih) > 10000')->count(), 'tepat satu kas selisih di atas ambang');
+        $this->assertEqualsCanonicalizing(['tunai', 'transfer'], Pembayaran::distinct()->pluck('metode')->all());
+        $this->assertTrue(Transaksi::where('status', 'batal')->exists());
+        $this->assertSame(1, MutasiStok::where('jenis', 'void')->distinct('referensi_id')->count('referensi_id'));
+        $this->assertSame(0, SesiKas::where('status', 'buka')->count(), 'kas hari ini belum dibuka');
+
         $mutasi = MutasiStok::count();
+        $transaksi = Transaksi::count();
         $this->seed(DemoSeeder::class);
         $this->assertSame($mutasi, MutasiStok::count());
+        $this->assertSame($transaksi, Transaksi::count());
+        $this->assertSame(20, Pelanggan::count());
         $this->assertSame(14, Pengguna::count());
     }
 
