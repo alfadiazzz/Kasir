@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\PersetujuanController;
 use App\Http\Controllers\Api\ProdukController;
 use App\Http\Controllers\Api\RekeningController;
 use App\Http\Controllers\Api\StokController;
+use App\Http\Controllers\Api\TransaksiController;
 use App\Http\Controllers\Api\VersiController;
 use Illuminate\Support\Facades\Route;
 
@@ -102,6 +103,12 @@ Route::middleware(['auth:sanctum', 'pengguna', 'idempotensi'])->group(function (
     Route::get('kas/{sesi}/ringkasan', [KasController::class, 'ringkasan'])->can('kas.lihat')->whereNumber('sesi');
     Route::post('kas/{sesi}/pengeluaran', [KasController::class, 'pengeluaran'])->can('kas.kelola')->whereNumber('sesi');
     Route::post('kas/{sesi}/tutup', [KasController::class, 'tutup'])->can('kas.kelola')->whereNumber('sesi');
+
+    // Transaksi penjualan
+    Route::post('transaksi', [TransaksiController::class, 'store'])->can('transaksi.buat')->middleware('idempotensi:wajib');
+    Route::get('transaksi', [TransaksiController::class, 'index'])->can('transaksi.lihat');
+    Route::get('transaksi/{transaksi}', [TransaksiController::class, 'show'])->can('transaksi.lihat')->whereNumber('transaksi');
+    Route::post('transaksi/{transaksi}/cetak-ulang', [TransaksiController::class, 'cetakUlang'])->can('transaksi.buat')->whereNumber('transaksi');
 
     // Rekening transfer
     Route::get('rekening', [RekeningController::class, 'index'])->can('rekening.lihat');

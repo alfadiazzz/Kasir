@@ -40,6 +40,8 @@ class HakAksesTest extends TestCase
             'lihat daftar kas' => ['GET', '/api/v1/kas', [], true, true, true, false],
             'kas aktif' => ['GET', '/api/v1/kas/aktif', [], false, false, true, false],
             'buka kas' => ['POST', '/api/v1/kas/buka', ['modal_awal' => 0], false, false, true, false],
+            'lihat transaksi' => ['GET', '/api/v1/transaksi', [], true, true, true, false],
+            'buat transaksi' => ['POST', '/api/v1/transaksi', [], false, false, true, false],
             'lihat pengaturan' => ['GET', '/api/v1/pengaturan', [], true, true, true, true],
             'ubah pengaturan' => ['PATCH', '/api/v1/pengaturan', ['nilai' => ['retur_maks_hari' => 7]], true, false, false, false],
             'log aktivitas' => ['GET', '/api/v1/log-aktivitas', [], true, false, false, false],

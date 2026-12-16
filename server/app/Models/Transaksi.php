@@ -46,6 +46,11 @@ class Transaksi extends Model
         return $this->hasMany(Pembayaran::class);
     }
 
+    public function lokasi(): BelongsTo
+    {
+        return $this->belongsTo(Lokasi::class);
+    }
+
     public function sesiKas(): BelongsTo
     {
         return $this->belongsTo(SesiKas::class);
