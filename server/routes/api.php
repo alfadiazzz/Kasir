@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ImporController;
+use App\Http\Controllers\Api\KasController;
 use App\Http\Controllers\Api\KategoriController;
 use App\Http\Controllers\Api\LogAktivitasController;
 use App\Http\Controllers\Api\LokasiController;
@@ -93,6 +94,14 @@ Route::middleware(['auth:sanctum', 'pengguna', 'idempotensi'])->group(function (
     Route::get('pelanggan/{pelanggan}', [PelangganController::class, 'show'])->can('pelanggan.lihat');
     Route::post('pelanggan', [PelangganController::class, 'store'])->can('pelanggan.tambah');
     Route::patch('pelanggan/{pelanggan}', [PelangganController::class, 'update'])->can('pelanggan.tambah');
+
+    // Kas (satu sesi per komputer per hari)
+    Route::get('kas', [KasController::class, 'index'])->can('kas.lihat');
+    Route::get('kas/aktif', [KasController::class, 'aktif'])->can('kas.kelola');
+    Route::post('kas/buka', [KasController::class, 'buka'])->can('kas.kelola');
+    Route::get('kas/{sesi}/ringkasan', [KasController::class, 'ringkasan'])->can('kas.lihat')->whereNumber('sesi');
+    Route::post('kas/{sesi}/pengeluaran', [KasController::class, 'pengeluaran'])->can('kas.kelola')->whereNumber('sesi');
+    Route::post('kas/{sesi}/tutup', [KasController::class, 'tutup'])->can('kas.kelola')->whereNumber('sesi');
 
     // Rekening transfer
     Route::get('rekening', [RekeningController::class, 'index'])->can('rekening.lihat');
