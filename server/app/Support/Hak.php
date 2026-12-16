@@ -17,6 +17,9 @@ final class Hak
         $owner = fn (Pengguna $p) => $p->adalahOwner();
         $ownerAdmin = fn (Pengguna $p) => $p->adalahOwner() || $p->adalahAdmin();
         $semua = fn (Pengguna $p) => true;
+        $stafCabang = fn (Pengguna $p) => $p->stafCabang();
+        // Owner, admin, dan staf cabang (staf gudang pusat tidak, prd.md §5).
+        $luarGudangPusat = fn (Pengguna $p) => $p->adalahOwner() || $p->adalahAdmin() || $p->stafCabang();
 
         return [
             'lokasi.kelola' => $owner,
@@ -33,6 +36,17 @@ final class Hak
             'impor.kelola' => $ownerAdmin,
             'pengaturan.kelola' => $owner,
             'log.lihat' => $owner,
+            'transaksi.buat' => $stafCabang,
+            'transaksi.lihat' => $luarGudangPusat,
+            'transaksi.batalkan' => $stafCabang,
+            'pelanggan.lihat' => $luarGudangPusat,
+            'pelanggan.tambah' => $luarGudangPusat,
+            'pelanggan.atur_tingkat' => $ownerAdmin,
+            'rekening.lihat' => $luarGudangPusat,
+            'rekening.kelola' => $owner,
+            'kas.kelola' => $stafCabang,
+            'kas.lihat' => $luarGudangPusat,
+            'katalog.sinkron' => $stafCabang,
         ];
     }
 }
