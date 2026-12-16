@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\PenggunaController;
 use App\Http\Controllers\Api\PerangkatController;
 use App\Http\Controllers\Api\PersetujuanController;
 use App\Http\Controllers\Api\ProdukController;
+use App\Http\Controllers\Api\RekeningController;
 use App\Http\Controllers\Api\StokController;
 use App\Http\Controllers\Api\VersiController;
 use Illuminate\Support\Facades\Route;
@@ -92,6 +93,11 @@ Route::middleware(['auth:sanctum', 'pengguna', 'idempotensi'])->group(function (
     Route::get('pelanggan/{pelanggan}', [PelangganController::class, 'show'])->can('pelanggan.lihat');
     Route::post('pelanggan', [PelangganController::class, 'store'])->can('pelanggan.tambah');
     Route::patch('pelanggan/{pelanggan}', [PelangganController::class, 'update'])->can('pelanggan.tambah');
+
+    // Rekening transfer
+    Route::get('rekening', [RekeningController::class, 'index'])->can('rekening.lihat');
+    Route::post('rekening', [RekeningController::class, 'store'])->can('rekening.kelola');
+    Route::patch('rekening/{rekening}', [RekeningController::class, 'update'])->can('rekening.kelola');
 
     // Stok (baca)
     Route::get('stok', [StokController::class, 'index'])->can('stok.lihat');
