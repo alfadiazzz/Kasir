@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ImporController;
 use App\Http\Controllers\Api\KasController;
+use App\Http\Controllers\Api\KatalogSinkronController;
 use App\Http\Controllers\Api\KategoriController;
 use App\Http\Controllers\Api\LogAktivitasController;
 use App\Http\Controllers\Api\LokasiController;
@@ -90,6 +91,9 @@ Route::middleware(['auth:sanctum', 'pengguna', 'idempotensi'])->group(function (
     Route::get('persetujuan', [PersetujuanController::class, 'index'])->can('persetujuan.lihat');
     Route::post('persetujuan/{persetujuan}/setujui', [PersetujuanController::class, 'setujui'])->can('harga.putuskan');
     Route::post('persetujuan/{persetujuan}/tolak', [PersetujuanController::class, 'tolak'])->can('harga.putuskan');
+
+    // Katalog untuk cache lokal komputer kasir
+    Route::get('katalog/sinkron', [KatalogSinkronController::class, 'index'])->can('katalog.sinkron');
 
     // Pelanggan (berlaku di semua cabang)
     Route::get('pelanggan', [PelangganController::class, 'index'])->can('pelanggan.lihat');

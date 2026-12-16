@@ -43,6 +43,7 @@ class HakAksesTest extends TestCase
             'lihat transaksi' => ['GET', '/api/v1/transaksi', [], true, true, true, false],
             'buat transaksi' => ['POST', '/api/v1/transaksi', [], false, false, true, false],
             'otorisasi PIN' => ['POST', '/api/v1/otorisasi', ['pin' => '999999', 'aksi' => 'batalkan_transaksi'], false, false, true, false],
+            'sinkron katalog' => ['GET', '/api/v1/katalog/sinkron', [], false, false, true, false],
             'lihat pengaturan' => ['GET', '/api/v1/pengaturan', [], true, true, true, true],
             'ubah pengaturan' => ['PATCH', '/api/v1/pengaturan', ['nilai' => ['retur_maks_hari' => 7]], true, false, false, false],
             'log aktivitas' => ['GET', '/api/v1/log-aktivitas', [], true, false, false, false],

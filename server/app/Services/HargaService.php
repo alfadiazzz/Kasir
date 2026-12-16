@@ -6,6 +6,7 @@ use App\Enums\Tingkat;
 use App\Models\HargaCabang;
 use App\Models\SatuanProduk;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 /**
  * Menentukan harga jual yang berlaku (prd.md §7.4, keputusan K-001 & K-116).
@@ -21,8 +22,12 @@ class HargaService
         return $this->rincian($satuan, $lokasiId, $tingkat, $waktu)['harga'];
     }
 
-    /** @return array{harga: ?int, sumber: ?string, tingkat_dipakai: ?string, berlaku_sampai: ?string} */
-    public function rincian(SatuanProduk $satuan, int $lokasiId, Tingkat $tingkat, ?Carbon $waktu = null): array
+    /**
+     * @param  ?Collection  $cabangDimuat  harga cabang berlaku untuk satuan ini, sudah dikelompokkan per tingkat
+     *                                     (dipakai sinkron katalog supaya tidak query per satuan); kosong = query sendiri
+     * @return array{harga: ?int, sumber: ?string, tingkat_dipakai: ?string, berlaku_sampai: ?string}
+     */
+    public function rincian(SatuanProduk $satuan, int $lokasiId, Tingkat $tingkat, ?Carbon $waktu = null, ?Collection $cabangDimuat = null): array
     {
         $waktu ??= now();
         $kosong = ['harga' => null, 'sumber' => null, 'tingkat_dipakai' => null, 'berlaku_sampai' => null];
@@ -31,13 +36,13 @@ class HargaService
             return $kosong;
         }
 
-        $cabang = HargaCabang::where('satuan_produk_id', $satuan->id)
-            ->where('lokasi_id', $lokasiId)
-            ->berlakuPada($waktu)
-            ->orderByDesc('berlaku_mulai')->orderByDesc('id')
-            ->get()
-            ->unique('tingkat')
-            ->keyBy('tingkat');
+        $cabang = $cabangDimuat ?? self::kelompokkanPerTingkat(
+            HargaCabang::where('satuan_produk_id', $satuan->id)
+                ->where('lokasi_id', $lokasiId)
+                ->berlakuPada($waktu)
+                ->orderByDesc('berlaku_mulai')->orderByDesc('id')
+                ->get()
+        );
 
         $dari = function (Tingkat $t) use ($cabang, $satuan): ?array {
             if ($c = $cabang->get($t->value)) {
@@ -51,5 +56,11 @@ class HargaService
         };
 
         return $dari($tingkat) ?? $dari(Tingkat::Eceran) ?? $kosong;
+    }
+
+    /** Baris harga cabang (urut terbaru dulu) → satu baris per tingkat. */
+    public static function kelompokkanPerTingkat(Collection $baris): Collection
+    {
+        return $baris->unique('tingkat')->keyBy('tingkat');
     }
 }
