@@ -60,3 +60,41 @@ Format: nomor · tanggal · keputusan · alasan.
 **K-122 · Build debug Android boleh http.** `usesCleartextTraffic="true"` hanya di `android/app/src/debug/AndroidManifest.xml` supaya bisa mencoba dengan server lokal di Mac. Build rilis tetap wajib `https://`.
 
 **K-123 · Layar persetujuan harga cabang di Tahap 2** (sesuai rencana Tahap 1 yang disetujui). API pengajuan/persetujuan harga cabang sudah lengkap di Tahap 1 dan dites; layarnya (Manajemen → Persetujuan, Kasir → Stok → ajukan harga) dibuat bersama menu Stok kasir di Tahap 2, karena pengaju harga adalah staf di aplikasi Kasir.
+
+## Tahap 2 (Kasir jualan) — disetujui pemilik B1–B4 + keputusan teknis
+
+**K-201 · B1 Pelanggan baru dari kasir selalu Eceran.** Tingkat harga (Langganan/Grosir) dan status aktif hanya diubah Owner/Admin di Manajemen (`pelanggan.atur_tingkat`).
+
+**K-202 · B2 Void.** Hanya di hari yang sama dan selama sesi kas transaksi itu masih terbuka; wajib token otorisasi Owner/Admin (PIN staf ditolak). Stok kembali ke batch asal lewat `StokService`.
+
+**K-203 · B3 Bayar saat offline.** Tombol Bayar tetap bisa ditekan; struk dan laci baru jalan setelah server menyimpan. Kiriman ulang memakai `Idempotency-Key` yang sama, jadi tercatat sekali. Transaksi yang ditolak server setelah antre (mis. stok habis) dipindah ke "tahanan" supaya kasir memutuskan.
+
+**K-204 · B4 Cetak label** (EAN-13 + nama + harga Eceran) ada di menu Stok Kasir lewat printer yang sama dengan struk. Ukuran kertas label belum diuji di perangkat keras.
+
+**K-205 · Pelanggan "Umum"** = `pelanggan_id` kosong, bukan baris khusus.
+
+**K-206 · Harga selalu dari server.** Harga di aplikasi hanya tampilan; selisih → 409 dan keranjang diperbarui.
+
+**K-207 · Pembulatan.** Subtotal dibulatkan ke rupiah terdekat (setengah ke atas); total tidak dibulatkan lagi.
+
+**K-208 · Transaksi ditahan** disimpan lokal di komputer itu dan tidak menahan stok.
+
+**K-209 · Kas lewat tengah malam.** Transaksi hanya masuk ke sesi kas hari ini; kas kemarin wajib ditutup sebelum kas baru dibuka. Staf pusat tidak punya kas (403 dari gate `kas.kelola`).
+
+**K-210 · Token otorisasi sekali pakai 2 menit** untuk aksi Owner/Admin dari perangkat staf, supaya PIN tidak ikut tersimpan di catatan idempotensi.
+
+**K-211 · HPP rata-rata dipotret per baris transaksi** untuk laporan laba Tahap 5.
+
+**K-212 · Penyimpanan lokal Kasir = berkas JSON** (tulis atomik tmp+rename), bukan drift/sqlite. Alasan: ribuan produk muat di memori, tanpa dependensi native di Windows. Ganti ke sqlite bila katalog jauh lebih besar. *Menyimpang dari C12 rencana.*
+
+**K-213 · Cetak RAW lewat `winspool.drv` (dart:ffi) langsung**, bukan paket win32. Hanya diuji dengan analyzer di Mac; wajib diuji di Windows.
+
+**K-214 · Sinkron katalog** berhalaman dengan kursor (batas memori PHP CLI 128M), inkremental dengan `>=` pada `sejak`; penghapusan keras terdeteksi dari `jumlah_produk/jumlah_satuan` lalu klien sinkron penuh. `kode_internal` dipetakan klien ke satuan dasar.
+
+**K-215 · Setelan Kasir** (tombol cepat, ED, pecahan kas, ambang selisih) dibaca dari `GET /pengaturan` (semua peran boleh baca) dan disimpan ke disk.
+
+**K-216 · Tab dialog Bayar** memakai Alt+1/Alt+2 (angka polos dipakai untuk mengetik nominal).
+
+**K-217 · Versi minimum.** `GerbangSesi` (core) memeriksa `GET /versi/{aplikasi}` saat dibuka lalu tiap 5 menit; di bawah minimum → layar "perlu diperbarui". Tanpa jaringan aplikasi tetap bisa dipakai (kasir offline tidak boleh terkunci).
+
+**K-218 · Admin melihat tapi tidak memutuskan** persetujuan harga (`harga.putuskan` = Owner); rekening transfer hanya Owner yang mengubah.

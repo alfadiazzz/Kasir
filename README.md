@@ -9,7 +9,7 @@ Sistem kasir dan stok untuk usaha pestisida & perlengkapan pertanian: 1 gudang p
 - `packages/core` — kode Flutter bersama (tema, klien API, login).
 - `docs/` — PRD, desain, keputusan teknis, rencana tiap tahap. `catatan.md` — log kerja lokal untuk pengembang/AI berikutnya (tidak di-commit, ada di `.gitignore`).
 
-Status: **Tahap 1 (Fondasi)** — katalog, harga, stok dasar, akun, perangkat, impor. Kasir & Gudang baru bisa daftar perangkat dan login PIN; layar jualan menyusul di Tahap 2.
+Status: **Tahap 2 (Kasir jualan)** selesai di sisi kode — kasir Windows (scan, keranjang, bayar tunai/transfer/campuran, struk & laci, offline, kas, void, stok, ajukan harga, label), persetujuan/pelanggan/rekening/tutup kas di Manajemen, cek versi minimum. Yang perlu diuji di perangkat keras Windows ada di `docs/uji-windows-tahap-2.md`. Tahap 1 (Fondasi): katalog, harga, stok dasar, akun, perangkat, impor.
 
 ## 1. Menjalankan server di Mac (untuk mencoba)
 
