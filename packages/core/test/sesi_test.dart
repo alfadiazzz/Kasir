@@ -1,0 +1,139 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tani99_core/tani99_core.dart';
+
+/// Server palsu: memetakan "METODE /jalur" ke (status, isi).
+class ServerPalsu implements HttpClientAdapter {
+  ServerPalsu(this.rute);
+
+  final Map<String, (int, Map<String, dynamic>)> rute;
+  final List<RequestOptions> diterima = [];
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions o, Stream<Uint8List>? body, Future<void>? cancel) async {
+    diterima.add(o);
+    final kunci = '${o.method} ${o.uri.path.replaceFirst('/api/v1', '')}';
+    final (status, isi) = rute[kunci] ?? (404, {'pesan': 'Data tidak ditemukan.'});
+    return ResponseBody.fromString(jsonEncode(isi), status, headers: {
+      Headers.contentTypeHeader: ['application/json'],
+    });
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+const _perangkat = {
+  'id': 1,
+  'nama': 'Kasir 1',
+  'jenis': 'kasir',
+  'lokasi': {'id': 2, 'kode': 'NGW', 'nama': 'Cabang Ngawi', 'jenis': 'cabang'},
+};
+
+void main() {
+  late PenyimpananTokenMemori simpan;
+  late ServerPalsu server;
+
+  ProviderContainer buat() {
+    final dio = Dio()..httpClientAdapter = server;
+    return ProviderContainer(overrides: [
+      jenisAplikasiProvider.overrideWithValue(JenisAplikasi.kasir),
+      penyimpananTokenProvider.overrideWithValue(simpan),
+      klienApiProvider.overrideWithValue(KlienApi(alamatServer: '', token: simpan, dio: dio)),
+    ]);
+  }
+
+  setUp(() {
+    simpan = PenyimpananTokenMemori();
+    server = ServerPalsu({
+      'POST /perangkat/daftar': (201, {'token_perangkat': 'tp', 'perangkat': _perangkat}),
+      'GET /auth/perangkat': (200, {'perangkat': _perangkat}),
+      'POST /auth/pin': (200, {
+        'token': 'tu',
+        'perangkat': _perangkat,
+        'pengguna': {'id': 5, 'nama': 'Rina', 'peran': 'staf', 'peran_label': 'Staf operasional', 'lokasi': _perangkat['lokasi']},
+        'hak': ['harga.ajukan', 'stok.lihat'],
+      }),
+    });
+  });
+
+  test('perangkat baru: daftar → PIN → masuk, token tersimpan', () async {
+    final c = buat();
+    await Future<void>.delayed(Duration.zero);
+    await c.read(sesiProvider.notifier).muat();
+    expect(c.read(sesiProvider).tahap, TahapSesi.belumTerdaftar);
+
+    await c.read(sesiProvider.notifier).daftarPerangkat(alamatServer: 'https://tani99.test', kode: 'ABCD2345');
+    expect(c.read(sesiProvider).tahap, TahapSesi.perluPin);
+    expect(c.read(sesiProvider).perangkat?.lokasi?.kode, 'NGW');
+    expect(simpan.perangkat, 'tp');
+    expect(simpan.server, 'https://tani99.test');
+
+    final ok = await c.read(sesiProvider.notifier).masukPin('583920');
+    expect(ok, isTrue);
+    final s = c.read(sesiProvider);
+    expect(s.tahap, TahapSesi.masuk);
+    expect(s.pengguna?.nama, 'Rina');
+    expect(s.boleh('harga.ajukan'), isTrue);
+    expect(s.boleh('katalog.kelola'), isFalse);
+    expect(simpan.pengguna, 'tu');
+
+    // Request PIN memakai token perangkat dan membawa Idempotency-Key.
+    final pin = server.diterima.lastWhere((o) => o.path == '/auth/pin');
+    expect(pin.headers['Authorization'], 'Bearer tp');
+    expect(pin.headers['Idempotency-Key'], isNotNull);
+  });
+
+  test('PIN salah menampilkan pesan dari server', () async {
+    server.rute['POST /auth/pin'] = (422, {'pesan': 'PIN salah. Sisa 4 percobaan sebelum perangkat dikunci.'});
+    simpan
+      ..server = 'https://tani99.test'
+      ..perangkat = 'tp';
+    final c = buat();
+    await c.read(sesiProvider.notifier).muat();
+    expect(await c.read(sesiProvider.notifier).masukPin('111112'), isFalse);
+    expect(c.read(sesiProvider).galat, 'PIN salah. Sisa 4 percobaan sebelum perangkat dikunci.');
+    expect(c.read(sesiProvider).tahap, TahapSesi.perluPin);
+  });
+
+  test('kode untuk jenis perangkat lain ditolak di aplikasi', () async {
+    server.rute['POST /perangkat/daftar'] = (201, {'token_perangkat': 'tp', 'perangkat': {..._perangkat, 'jenis': 'gudang'}});
+    final c = buat();
+    await c.read(sesiProvider.notifier).daftarPerangkat(alamatServer: 'https://x.test', kode: 'K');
+    expect(c.read(sesiProvider).tahap, TahapSesi.belumTerdaftar);
+    expect(c.read(sesiProvider).galat, contains('bukan aplikasi kasir'));
+    expect(simpan.perangkat, isNull);
+  });
+
+  test('perangkat dicabut → kembali ke layar daftar', () async {
+    server.rute['GET /auth/perangkat'] = (401, {'pesan': 'Perangkat ini belum terdaftar atau sudah dicabut. Hubungi owner/admin.'});
+    simpan
+      ..server = 'https://x.test'
+      ..perangkat = 'tp';
+    final c = buat();
+    await c.read(sesiProvider.notifier).muat();
+    expect(c.read(sesiProvider).tahap, TahapSesi.belumTerdaftar);
+    expect(simpan.perangkat, isNull);
+  });
+
+  test('koneksi putus diterjemahkan ke pesan Indonesia', () async {
+    final dio = Dio()..httpClientAdapter = _Putus();
+    final api = KlienApi(alamatServer: 'https://x.test', token: simpan, dio: dio);
+    expect(
+      () => api.get('/produk'),
+      throwsA(isA<GalatApi>().having((e) => e.terputus, 'terputus', true).having((e) => e.pesan, 'pesan', contains('Koneksi terputus'))),
+    );
+  });
+}
+
+class _Putus implements HttpClientAdapter {
+  @override
+  Future<ResponseBody> fetch(RequestOptions o, Stream<Uint8List>? b, Future<void>? c) =>
+      throw DioException.connectionError(requestOptions: o, reason: 'putus');
+  @override
+  void close({bool force = false}) {}
+}

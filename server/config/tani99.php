@@ -1,0 +1,35 @@
+<?php
+
+return [
+    // Rahasia hash PIN (K-102). Wajib diisi di .env.
+    'pin_pepper' => env('PIN_PEPPER'),
+
+    // Masa berlaku kode pendaftaran perangkat (menit).
+    'kode_daftar_menit' => 15,
+
+    // Masa berlaku token pengguna setelah login PIN (jam), per jenis perangkat.
+    'sesi_jam' => [
+        'kasir' => 16,
+        'gudang' => 16,
+        'manajemen' => 24 * 30,
+    ],
+
+    // Nilai awal pengaturan yang bisa diubah owner (prd.md: angka [usulan]).
+    // Disimpan di tabel `pengaturan` saat diubah; kalau belum, nilai di sini yang dipakai.
+    'pengaturan' => [
+        'pin_maks_gagal' => ['nilai' => 5, 'tipe' => 'integer', 'label' => 'PIN salah sebelum perangkat dikunci'],
+        'pin_kunci_detik' => ['nilai' => 60, 'tipe' => 'integer', 'label' => 'Lama perangkat dikunci (detik)'],
+        'poin_per_rupiah' => ['nilai' => 10000, 'tipe' => 'integer', 'label' => 'Belanja (Rp) untuk 1 poin'],
+        'retur_maks_hari' => ['nilai' => 7, 'tipe' => 'integer', 'label' => 'Batas hari retur'],
+        'retur_batas_persetujuan' => ['nilai' => 500000, 'tipe' => 'integer', 'label' => 'Retur mulai nilai ini perlu persetujuan (Rp)'],
+        'ed_peringatan_kasir_hari' => ['nilai' => 30, 'tipe' => 'integer', 'label' => 'Peringatan kedaluwarsa di kasir (hari)'],
+        'ed_peringatan_gudang_hari' => ['nilai' => 90, 'tipe' => 'integer', 'label' => 'Daftar hampir kedaluwarsa (hari)'],
+        'selisih_kas_ambang' => ['nilai' => 10000, 'tipe' => 'integer', 'label' => 'Selisih kas ditandai merah di atas (Rp)'],
+        'versi_minimum_kasir' => ['nilai' => '0.1.0', 'tipe' => 'string', 'label' => 'Versi minimum aplikasi Kasir'],
+        'versi_minimum_gudang' => ['nilai' => '0.1.0', 'tipe' => 'string', 'label' => 'Versi minimum aplikasi Gudang'],
+        'versi_minimum_manajemen' => ['nilai' => '0.1.0', 'tipe' => 'string', 'label' => 'Versi minimum aplikasi Manajemen'],
+        'toko_nama' => ['nilai' => 'TANI 99', 'tipe' => 'string', 'label' => 'Nama toko di struk'],
+        'toko_tagline' => ['nilai' => 'Pestisida & Alat Pertanian', 'tipe' => 'string', 'label' => 'Baris kedua struk'],
+        'struk_catatan_kaki' => ['nilai' => 'Terima kasih, panen berlimpah!', 'tipe' => 'string', 'label' => 'Catatan kaki struk'],
+    ],
+];

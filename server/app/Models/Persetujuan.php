@@ -1,0 +1,38 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Concerns\Tercatat;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class Persetujuan extends Model
+{
+    use Tercatat;
+
+    protected $table = 'persetujuan';
+
+    protected $fillable = [
+        'jenis', 'lokasi_id', 'diminta_oleh', 'perangkat_id', 'data', 'status', 'diputuskan_oleh', 'diputuskan_pada', 'catatan',
+    ];
+
+    protected function casts(): array
+    {
+        return ['data' => 'array', 'diputuskan_pada' => 'datetime'];
+    }
+
+    public function lokasi(): BelongsTo
+    {
+        return $this->belongsTo(Lokasi::class);
+    }
+
+    public function pemohon(): BelongsTo
+    {
+        return $this->belongsTo(Pengguna::class, 'diminta_oleh');
+    }
+
+    public function pemutus(): BelongsTo
+    {
+        return $this->belongsTo(Pengguna::class, 'diputuskan_oleh');
+    }
+}

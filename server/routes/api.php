@@ -1,0 +1,105 @@
+<?php
+
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\ImporController;
+use App\Http\Controllers\Api\KategoriController;
+use App\Http\Controllers\Api\LogAktivitasController;
+use App\Http\Controllers\Api\LokasiController;
+use App\Http\Controllers\Api\PengajuanHargaController;
+use App\Http\Controllers\Api\PengaturanController;
+use App\Http\Controllers\Api\PenggunaController;
+use App\Http\Controllers\Api\PerangkatController;
+use App\Http\Controllers\Api\PersetujuanController;
+use App\Http\Controllers\Api\ProdukController;
+use App\Http\Controllers\Api\StokController;
+use App\Http\Controllers\Api\VersiController;
+use Illuminate\Support\Facades\Route;
+
+/*
+| API Tani 99 — prefiks /api/v1. Hak akses dicek di sini (can:<hak>, lihat App\Support\Hak)
+| dan pembatasan lokasi di controller/layanan.
+*/
+
+// Tanpa login
+Route::get('versi/{aplikasi}', [VersiController::class, 'show']);
+Route::post('perangkat/daftar', [PerangkatController::class, 'daftar'])->middleware('throttle:10,1');
+
+// Dengan token perangkat (sebelum login PIN)
+Route::middleware(['auth:sanctum', 'perangkat'])->group(function () {
+    Route::get('auth/perangkat', [AuthController::class, 'perangkat']);
+    Route::post('auth/pin', [AuthController::class, 'pin'])->middleware('throttle:30,1');
+});
+
+// Dengan token pengguna (sesudah login PIN)
+Route::middleware(['auth:sanctum', 'pengguna', 'idempotensi'])->group(function () {
+    Route::get('auth/saya', [AuthController::class, 'saya']);
+    Route::post('auth/keluar', [AuthController::class, 'keluar']);
+
+    // Lokasi
+    Route::get('lokasi', [LokasiController::class, 'index']);
+    Route::post('lokasi', [LokasiController::class, 'store'])->can('lokasi.kelola');
+    Route::patch('lokasi/{lokasi}', [LokasiController::class, 'update'])->can('lokasi.kelola');
+
+    // Akun
+    Route::middleware('can:pengguna.kelola')->group(function () {
+        Route::get('pengguna', [PenggunaController::class, 'index']);
+        Route::post('pengguna', [PenggunaController::class, 'store']);
+        Route::patch('pengguna/{pengguna}', [PenggunaController::class, 'update']);
+        Route::post('pengguna/{pengguna}/reset-pin', [PenggunaController::class, 'resetPin']);
+        Route::post('pengguna/{pengguna}/nonaktifkan', [PenggunaController::class, 'nonaktifkan']);
+        Route::post('pengguna/{pengguna}/aktifkan', [PenggunaController::class, 'aktifkan']);
+    });
+
+    // Perangkat
+    Route::middleware('can:perangkat.kelola')->group(function () {
+        Route::get('perangkat', [PerangkatController::class, 'index']);
+        Route::post('perangkat', [PerangkatController::class, 'store']);
+        Route::patch('perangkat/{perangkat}', [PerangkatController::class, 'update']);
+        Route::post('perangkat/{perangkat}/kode-baru', [PerangkatController::class, 'kodeBaru']);
+        Route::post('perangkat/{perangkat}/cabut', [PerangkatController::class, 'cabut']);
+    });
+
+    // Katalog
+    Route::get('kategori', [KategoriController::class, 'index']);
+    Route::get('produk', [ProdukController::class, 'index']);
+    Route::get('produk/{produk}', [ProdukController::class, 'show']);
+    Route::get('barcode/{kode}', [ProdukController::class, 'barcode']);
+    Route::get('harga/efektif', [ProdukController::class, 'hargaEfektif']);
+    Route::middleware('can:katalog.kelola')->group(function () {
+        Route::post('kategori', [KategoriController::class, 'store']);
+        Route::patch('kategori/{kategori}', [KategoriController::class, 'update']);
+        Route::post('produk', [ProdukController::class, 'store']);
+        Route::patch('produk/{produk}', [ProdukController::class, 'update']);
+        Route::post('produk/{produk}/nonaktifkan', [ProdukController::class, 'nonaktifkan']);
+        Route::delete('produk/{produk}', [ProdukController::class, 'destroy']);
+        Route::post('produk/{produk}/satuan', [ProdukController::class, 'tambahSatuan']);
+        Route::patch('satuan/{satuan}', [ProdukController::class, 'ubahSatuan']);
+        Route::delete('satuan/{satuan}', [ProdukController::class, 'hapusSatuan']);
+    });
+    Route::put('satuan/{satuan}/harga', [ProdukController::class, 'aturHarga'])->can('harga.kelola');
+
+    // Harga cabang
+    Route::get('pengajuan-harga', [PengajuanHargaController::class, 'index']);
+    Route::post('pengajuan-harga', [PengajuanHargaController::class, 'store'])->can('harga.ajukan')->middleware('idempotensi:wajib');
+    Route::post('pengajuan-harga/{persetujuan}/batalkan', [PengajuanHargaController::class, 'batalkan'])->can('harga.ajukan');
+    Route::get('persetujuan', [PersetujuanController::class, 'index'])->can('persetujuan.lihat');
+    Route::post('persetujuan/{persetujuan}/setujui', [PersetujuanController::class, 'setujui'])->can('harga.putuskan');
+    Route::post('persetujuan/{persetujuan}/tolak', [PersetujuanController::class, 'tolak'])->can('harga.putuskan');
+
+    // Stok (baca)
+    Route::get('stok', [StokController::class, 'index'])->can('stok.lihat');
+
+    // Impor
+    Route::middleware('can:impor.kelola')->group(function () {
+        Route::get('impor/templat/{jenis}', [ImporController::class, 'templat']);
+        Route::post('impor/{jenis}', [ImporController::class, 'unggah'])->whereIn('jenis', ['katalog', 'stok_awal']);
+        Route::get('impor/{impor}', [ImporController::class, 'show'])->whereNumber('impor');
+        Route::post('impor/{impor}/terapkan', [ImporController::class, 'terapkan'])->whereNumber('impor')->middleware('idempotensi:wajib');
+        Route::post('impor/{impor}/batalkan', [ImporController::class, 'batalkan'])->whereNumber('impor');
+    });
+
+    // Pengaturan & log
+    Route::get('pengaturan', [PengaturanController::class, 'index']);
+    Route::patch('pengaturan', [PengaturanController::class, 'update'])->can('pengaturan.kelola');
+    Route::get('log-aktivitas', [LogAktivitasController::class, 'index'])->can('log.lihat');
+});

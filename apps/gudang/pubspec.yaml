@@ -1,0 +1,21 @@
+name: tani99_gudang
+description: Tani 99 Gudang.
+publish_to: none
+version: 0.1.0+1
+resolution: workspace
+environment:
+  sdk: ^3.14.0
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+  tani99_core:
+    path: ../../packages/core
+  flutter_riverpod: ^3.5.0
+  go_router: ^18.2.1
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+flutter:
+  uses-material-design: true

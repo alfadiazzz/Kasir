@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Providers;
+
+use App\Models;
+use App\Models\Pengguna;
+use App\Models\TokenAkses;
+use App\Services\PengaturanService;
+use App\Support\Hak;
+use App\Support\Konteks;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\ServiceProvider;
+use Laravel\Sanctum\Sanctum;
+
+class AppServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->app->scoped(Konteks::class);
+        $this->app->scoped(PengaturanService::class);
+    }
+
+    public function boot(): void
+    {
+        Sanctum::usePersonalAccessTokenModel(TokenAkses::class);
+        Model::preventSilentlyDiscardingAttributes(! $this->app->isProduction());
+
+        // Nama pendek untuk kolom *_type (referensi mutasi, subjek log).
+        Relation::enforceMorphMap([
+            'lokasi' => Models\Lokasi::class,
+            'pengguna' => Models\Pengguna::class,
+            'perangkat' => Models\Perangkat::class,
+            'kategori' => Models\Kategori::class,
+            'produk' => Models\Produk::class,
+            'satuan_produk' => Models\SatuanProduk::class,
+            'harga_cabang' => Models\HargaCabang::class,
+            'persetujuan' => Models\Persetujuan::class,
+            'pengaturan' => Models\Pengaturan::class,
+            'impor' => Models\Impor::class,
+        ]);
+
+        foreach (Hak::daftar() as $hak => $cek) {
+            Gate::define($hak, fn ($user) => $user instanceof Pengguna && $user->aktif && $cek($user));
+        }
+    }
+}
