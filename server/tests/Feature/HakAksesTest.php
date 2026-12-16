@@ -33,6 +33,8 @@ class HakAksesTest extends TestCase
             'setujui harga cabang' => ['POST', '/api/v1/persetujuan/{persetujuan}/setujui', [], true, false, false, false],
             'lihat stok' => ['GET', '/api/v1/stok', [], true, true, true, true],
             'templat impor' => ['GET', '/api/v1/impor/templat/katalog', [], true, true, false, false],
+            'lihat pelanggan' => ['GET', '/api/v1/pelanggan', [], true, true, true, false],
+            'tambah pelanggan' => ['POST', '/api/v1/pelanggan', ['nama' => 'Pak Budi'], true, true, true, false],
             'lihat pengaturan' => ['GET', '/api/v1/pengaturan', [], true, true, true, true],
             'ubah pengaturan' => ['PATCH', '/api/v1/pengaturan', ['nilai' => ['retur_maks_hari' => 7]], true, false, false, false],
             'log aktivitas' => ['GET', '/api/v1/log-aktivitas', [], true, false, false, false],

@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\ImporController;
 use App\Http\Controllers\Api\KategoriController;
 use App\Http\Controllers\Api\LogAktivitasController;
 use App\Http\Controllers\Api\LokasiController;
+use App\Http\Controllers\Api\PelangganController;
 use App\Http\Controllers\Api\PengajuanHargaController;
 use App\Http\Controllers\Api\PengaturanController;
 use App\Http\Controllers\Api\PenggunaController;
@@ -85,6 +86,12 @@ Route::middleware(['auth:sanctum', 'pengguna', 'idempotensi'])->group(function (
     Route::get('persetujuan', [PersetujuanController::class, 'index'])->can('persetujuan.lihat');
     Route::post('persetujuan/{persetujuan}/setujui', [PersetujuanController::class, 'setujui'])->can('harga.putuskan');
     Route::post('persetujuan/{persetujuan}/tolak', [PersetujuanController::class, 'tolak'])->can('harga.putuskan');
+
+    // Pelanggan (berlaku di semua cabang)
+    Route::get('pelanggan', [PelangganController::class, 'index'])->can('pelanggan.lihat');
+    Route::get('pelanggan/{pelanggan}', [PelangganController::class, 'show'])->can('pelanggan.lihat');
+    Route::post('pelanggan', [PelangganController::class, 'store'])->can('pelanggan.tambah');
+    Route::patch('pelanggan/{pelanggan}', [PelangganController::class, 'update'])->can('pelanggan.tambah');
 
     // Stok (baca)
     Route::get('stok', [StokController::class, 'index'])->can('stok.lihat');

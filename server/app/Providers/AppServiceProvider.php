@@ -39,6 +39,10 @@ class AppServiceProvider extends ServiceProvider
             'persetujuan' => Models\Persetujuan::class,
             'pengaturan' => Models\Pengaturan::class,
             'impor' => Models\Impor::class,
+            'pelanggan' => Models\Pelanggan::class,
+            'rekening' => Models\Rekening::class,
+            'sesi_kas' => Models\SesiKas::class,
+            'transaksi' => Models\Transaksi::class,
         ]);
 
         foreach (Hak::daftar() as $hak => $cek) {
