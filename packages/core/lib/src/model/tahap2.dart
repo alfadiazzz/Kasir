@@ -272,6 +272,8 @@ class HargaKatalog {
   final int harga;
   final String sumber;
   final String? berlakuSampai;
+
+  Map<String, dynamic> keJson() => {'harga': harga, 'sumber': sumber, 'berlaku_sampai': berlakuSampai};
 }
 
 class SatuanKatalog {
@@ -294,6 +296,11 @@ class SatuanKatalog {
 
   /// Kunci: eceran | langganan | grosir.
   final Map<String, HargaKatalog> harga;
+
+  Map<String, dynamic> keJson() => {
+        'id': id, 'nama': nama, 'faktor': faktor, 'adalah_dasar': adalahDasar, 'barcode': barcode,
+        'harga': harga.map((k, v) => MapEntry(k, v.keJson())),
+      };
 }
 
 class ProdukKatalog {
@@ -336,6 +343,16 @@ class ProdukKatalog {
   final String stok;
   final String? edTerdekat;
   final List<SatuanKatalog> satuan;
+
+  ProdukKatalog denganStok(String stokBaru) => ProdukKatalog(
+        id: id, kode: kode, kodeInternal: kodeInternal, nama: nama, merek: merek, kategori: kategori, dijualCurah: dijualCurah,
+        punyaKedaluwarsa: punyaKedaluwarsa, stok: stokBaru, edTerdekat: edTerdekat, satuan: satuan,
+      );
+
+  Map<String, dynamic> keJson() => {
+        'id': id, 'kode': kode, 'kode_internal': kodeInternal, 'nama': nama, 'merek': merek, 'kategori': kategori, 'dijual_curah': dijualCurah,
+        'punya_kedaluwarsa': punyaKedaluwarsa, 'stok': stok, 'ed_terdekat': edTerdekat, 'satuan': satuan.map((s) => s.keJson()).toList(),
+      };
 }
 
 /// Satu halaman `GET /katalog/sinkron`. Ulangi dengan `setelah: lanjut` sampai `lanjut` null.
