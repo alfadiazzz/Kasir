@@ -6,8 +6,11 @@ import 'impor.dart';
 import 'kategori.dart';
 import 'lokasi.dart';
 import 'pengaturan.dart';
+import 'pelanggan.dart';
 import 'perangkat.dart';
 import 'produk.dart';
+import 'rekening.dart';
+import 'tutup_kas.dart';
 
 /// Menu Data (desain.md §5.4). Item hanya tampil kalau pengguna punya haknya.
 class LayarData extends StatelessWidget {
@@ -21,6 +24,9 @@ class LayarData extends StatelessWidget {
       (Icons.inventory_2_outlined, 'Produk & harga', 'Katalog, satuan, barcode, harga 3 tingkat', 'katalog.lihat', () => LayarProduk(sesi: sesi)),
       (Icons.category_outlined, 'Kategori', 'Insektisida, Fungisida, Pupuk, …', 'katalog.lihat', () => LayarKategori(sesi: sesi)),
       (Icons.upload_file_outlined, 'Impor CSV/Excel', 'Katalog dan stok awal dari sistem lama', 'impor.kelola', () => const LayarImpor()),
+      (Icons.groups_outlined, 'Pelanggan', 'Cari, ubah tingkat harga, riwayat belanja', 'pelanggan.lihat', () => LayarPelanggan(sesi: sesi)),
+      (Icons.account_balance_outlined, 'Rekening', 'Rekening tujuan transfer pembayaran', 'rekening.lihat', () => LayarRekening(sesi: sesi)),
+      (Icons.point_of_sale_outlined, 'Tutup kas', 'Kas per cabang: seharusnya, dihitung, selisih', 'kas.lihat', () => const LayarTutupKas()),
       (Icons.store_outlined, 'Lokasi', 'Gudang pusat dan cabang', 'lokasi.kelola', () => LayarLokasi(sesi: sesi)),
       (Icons.people_outline, 'Akun', 'Tambah staf, reset PIN, nonaktifkan', 'pengguna.kelola', () => const LayarAkun()),
       (Icons.devices_outlined, 'Perangkat', 'Daftarkan komputer kasir, PDA, HP', 'perangkat.kelola', () => const LayarPerangkat()),

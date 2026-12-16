@@ -17,7 +17,6 @@ import 'antrean_kirim.dart';
 import 'keranjang.dart';
 
 final penyimpananProvider = Provider<Penyimpanan>((ref) => PenyimpananBerkas());
-final apiKasirProvider = Provider<ApiKasir>((ref) => ApiKasir(ref.watch(klienApiProvider)));
 /// Pengaturan toko dari server (nama di struk, tombol cepat, ambang ED…). Disalin ke disk supaya tetap ada saat offline.
 final pengaturanServerProvider = FutureProvider<Map<String, String>>((ref) async {
   final simpan = ref.watch(penyimpananProvider);

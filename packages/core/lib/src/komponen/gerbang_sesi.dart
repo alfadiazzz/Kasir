@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../api/versi.dart';
 import '../auth/sesi.dart';
 import '../tema/warna.dart';
 import 'komponen.dart';
@@ -21,6 +22,12 @@ class GerbangSesi extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sesi = ref.watch(sesiProvider);
+    final minimum = ref.watch(versiMinimumProvider).value;
+    final versi = ref.watch(versiAplikasiProvider);
+    // Aplikasi di bawah versi minimum tidak boleh dipakai (prd.md §8); perangkat yang belum terdaftar belum punya server.
+    if (minimum != null && sesi.tahap != TahapSesi.memuat && sesi.tahap != TahapSesi.belumTerdaftar && versiDiBawah(versi, minimum)) {
+      return LayarPerluPembaruan(versi: versi, minimum: minimum);
+    }
     return switch (sesi.tahap) {
       TahapSesi.memuat => const Scaffold(body: Center(child: LogoTani(ukuran: 56))),
       TahapSesi.belumTerdaftar => LayarDaftarPerangkat(namaAplikasi: namaAplikasi, galat: sesi.galat),
@@ -28,6 +35,30 @@ class GerbangSesi extends ConsumerWidget {
       TahapSesi.masuk => isi(context, sesi),
     };
   }
+}
+
+/// Layar penghalang saat versi aplikasi di bawah minimum server.
+class LayarPerluPembaruan extends StatelessWidget {
+  const LayarPerluPembaruan({super.key, required this.versi, required this.minimum});
+
+  final String versi;
+  final String minimum;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(32),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const LogoTani(ukuran: 56),
+              const SizedBox(height: 24),
+              Text('Aplikasi perlu diperbarui', style: Theme.of(context).textTheme.headlineSmall),
+              const SizedBox(height: 8),
+              Text('Versi Anda $versi, server meminta minimal $minimum. Hubungi Owner/Admin untuk memasang versi terbaru.', textAlign: TextAlign.center),
+            ]),
+          ),
+        ),
+      );
 }
 
 class _Kartu extends StatelessWidget {

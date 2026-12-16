@@ -5,6 +5,7 @@ export 'src/api/api_kasir.dart';
 export 'src/api/klien_api.dart';
 export 'src/api/koneksi.dart';
 export 'src/api/penyimpanan_token.dart';
+export 'src/api/versi.dart';
 export 'src/auth/sesi.dart';
 export 'src/format/format.dart';
 export 'src/komponen/dialog_pin.dart';

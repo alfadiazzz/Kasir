@@ -4,9 +4,10 @@ import 'package:tani99_core/tani99_core.dart';
 
 import 'layar/beranda.dart';
 import 'layar/data.dart';
+import 'layar/persetujuan.dart';
 
 /// Navigasi desain.md §5.1: HP = tab bawah, Mac/layar lebar = sidebar kiri.
-/// Tahap 1: Beranda (ringkas) · Data · Akun. Persetujuan & Laporan menyusul (Tahap 2 & 5).
+/// Beranda · Persetujuan (Owner/Admin, dengan badge jumlah menunggu) · Data · Akun. Laporan menyusul (Tahap 5).
 class KerangkaManajemen extends ConsumerStatefulWidget {
   const KerangkaManajemen({super.key, required this.sesi});
 
@@ -19,15 +20,24 @@ class KerangkaManajemen extends ConsumerStatefulWidget {
 class _KerangkaManajemenState extends ConsumerState<KerangkaManajemen> {
   int _tab = 0;
 
-  static const _menu = [
-    (Icons.home_outlined, Icons.home, 'Beranda'),
-    (Icons.inventory_2_outlined, Icons.inventory_2, 'Data'),
-    (Icons.person_outline, Icons.person, 'Akun'),
-  ];
+  List<(IconData, IconData, String, Widget)> get _menu => [
+        (Icons.home_outlined, Icons.home, 'Beranda', LayarBeranda(sesi: widget.sesi)),
+        if (widget.sesi.boleh('persetujuan.lihat')) (Icons.fact_check_outlined, Icons.fact_check, 'Persetujuan', LayarPersetujuan(sesi: widget.sesi)),
+        (Icons.inventory_2_outlined, Icons.inventory_2, 'Data', LayarData(sesi: widget.sesi)),
+        (Icons.person_outline, Icons.person, 'Akun', _LayarAkunSaya(sesi: widget.sesi)),
+      ];
+
+  /// Ikon dengan badge jumlah pengajuan yang menunggu (diperbarui saat aplikasi dibuka/ditarik; push di Tahap 5).
+  Widget _ikon(IconData ikon, String label) {
+    if (label != 'Persetujuan') return Icon(ikon);
+    final n = ref.watch(persetujuanMenungguProvider).value?.length ?? 0;
+    return Badge(isLabelVisible: n > 0, label: Text('$n'), child: Icon(ikon));
+  }
 
   @override
   Widget build(BuildContext context) {
-    final halaman = [LayarBeranda(sesi: widget.sesi), LayarData(sesi: widget.sesi), _LayarAkunSaya(sesi: widget.sesi)][_tab];
+    final menu = _menu;
+    final halaman = menu[_tab.clamp(0, menu.length - 1)].$4;
     final lebar = MediaQuery.sizeOf(context).width >= 900;
     final terputus = ref.watch(koneksiProvider).value == false;
 
@@ -46,7 +56,7 @@ class _KerangkaManajemenState extends ConsumerState<KerangkaManajemen> {
               onDestinationSelected: (i) => setState(() => _tab = i),
               labelType: NavigationRailLabelType.all,
               leading: const Padding(padding: EdgeInsets.symmetric(vertical: 16), child: LogoTani(ukuran: 36, denganTeks: false)),
-              destinations: [for (final (a, b, l) in _menu) NavigationRailDestination(icon: Icon(a), selectedIcon: Icon(b), label: Text(l))],
+              destinations: [for (final (a, b, l, _) in menu) NavigationRailDestination(icon: _ikon(a, l), selectedIcon: _ikon(b, l), label: Text(l))],
             ),
             const VerticalDivider(width: 1),
             Expanded(child: isi),
@@ -59,7 +69,7 @@ class _KerangkaManajemenState extends ConsumerState<KerangkaManajemen> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: [for (final (a, b, l) in _menu) NavigationDestination(icon: Icon(a), selectedIcon: Icon(b), label: l)],
+        destinations: [for (final (a, b, l, _) in menu) NavigationDestination(icon: _ikon(a, l), selectedIcon: _ikon(b, l), label: l)],
       ),
     );
   }

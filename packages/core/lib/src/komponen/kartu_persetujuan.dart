@@ -6,11 +6,12 @@ import '../tema/warna.dart';
 
 /// Satu pengajuan harga cabang: produk, harga lama → baru, alasan, pemohon, dan tombol keputusan.
 class KartuPersetujuan extends StatelessWidget {
-  const KartuPersetujuan({super.key, required this.persetujuan, required this.saatSetuju, required this.saatTolak, this.sibuk = false});
+  const KartuPersetujuan({super.key, required this.persetujuan, this.saatSetuju, this.saatTolak, this.sibuk = false});
 
   final Persetujuan persetujuan;
-  final VoidCallback saatSetuju;
-  final VoidCallback saatTolak;
+  /// Null = pengguna tidak berhak memutuskan (mis. Admin): tombol diganti keterangan.
+  final VoidCallback? saatSetuju;
+  final VoidCallback? saatTolak;
   final bool sibuk;
 
   @override
@@ -32,11 +33,14 @@ class KartuPersetujuan extends StatelessWidget {
           if (sampai != null) Text('Berlaku sampai $sampai', style: const TextStyle(color: WarnaTani.arang600)),
           if ((d['alasan'] as String?)?.isNotEmpty ?? false) Padding(padding: const EdgeInsets.only(top: 8), child: Text('Alasan: ${d['alasan']}')),
           const SizedBox(height: 12),
-          Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-            OutlinedButton(onPressed: sibuk ? null : saatTolak, child: const Text('Tolak')),
-            const SizedBox(width: 8),
-            FilledButton(onPressed: sibuk ? null : saatSetuju, child: const Text('Setujui')),
-          ]),
+          if (saatSetuju == null && saatTolak == null)
+            const Text('Hanya Owner yang dapat memutuskan.', style: TextStyle(color: WarnaTani.arang600))
+          else
+            Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+              OutlinedButton(onPressed: sibuk ? null : saatTolak, child: const Text('Tolak')),
+              const SizedBox(width: 8),
+              FilledButton(onPressed: sibuk ? null : saatSetuju, child: const Text('Setujui')),
+            ]),
         ]),
       ),
     );

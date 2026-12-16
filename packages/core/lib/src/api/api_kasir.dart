@@ -1,5 +1,10 @@
 import '../model/tahap2.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../auth/sesi.dart';
 import 'klien_api.dart';
+
+final apiKasirProvider = Provider<ApiKasir>((ref) => ApiKasir(ref.watch(klienApiProvider)));
 
 /// Pemanggilan endpoint Tahap 2 dengan model bertipe. Galat dilempar sebagai [GalatApi].
 class ApiKasir {
@@ -73,6 +78,17 @@ class ApiKasir {
   Future<Pelanggan> ubahPelanggan(int id, Map<String, dynamic> isi) async => Pelanggan.dariJson(_satu(await _api.patch('/pelanggan/$id', data: isi)));
 
   Future<List<Rekening>> daftarRekening() async => _data(await _api.get('/rekening')).map(Rekening.dariJson).toList();
+
+  Future<Rekening> tambahRekening({required String bank, required String nomor, required String atasNama}) async =>
+      Rekening.dariJson(_satu(await _api.post('/rekening', data: {'bank': bank, 'nomor': nomor, 'atas_nama': atasNama})));
+
+  Future<Rekening> ubahRekening(int id, Map<String, dynamic> isi) async => Rekening.dariJson(_satu(await _api.patch('/rekening/$id', data: isi)));
+
+  /// Detail pelanggan + riwayat belanja di semua cabang (50 terakhir).
+  Future<(Pelanggan, List<Map<String, dynamic>>)> detailPelanggan(int id) async {
+    final d = _satu(await _api.get('/pelanggan/$id'));
+    return (Pelanggan.dariJson(d), ((d['riwayat'] as List?) ?? const []).map((e) => (e as Map).cast<String, dynamic>()).toList());
+  }
 
   // Stok & pengajuan harga
   Future<List<BatchStokInfo>> stokPerBatch(int produkId) async =>
