@@ -98,3 +98,39 @@ Format: nomor · tanggal · keputusan · alasan.
 **K-217 · Versi minimum.** `GerbangSesi` (core) memeriksa `GET /versi/{aplikasi}` saat dibuka lalu tiap 5 menit; di bawah minimum → layar "perlu diperbarui". Tanpa jaringan aplikasi tetap bisa dipakai (kasir offline tidak boleh terkunci).
 
 **K-218 · Admin melihat tapi tidak memutuskan** persetujuan harga (`harga.putuskan` = Owner); rekening transfer hanya Owner yang mengubah.
+
+## Tahap 3 (Gudang) — disetujui pemilik 17 Des 2026: B1–B5 sesuai rekomendasi + bagian D
+
+**K-301 · B1 Harga beli** boleh kosong saat barang masuk; HPP dihitung dari baris yang berharga. Harga beli dan tanda "harga beli belum lengkap" hanya dikirim server ke yang boleh `hpp.lihat` (Owner).
+
+**K-302 · B2 Selisih surat jalan.** Kurang = hilang di jalan (tidak kembali ke stok pusat). Rusak = masuk batch kondisi `rusak` di cabang (mutasi `rusak`). Lebih = stok pusat dikurangi FEFO sebesar kelebihan; bila pusat kosong tetap diterima dengan ED batch terakhir. **Alasan wajib** untuk setiap baris yang selisihnya melebihi `suratjalan_selisih_ambang` (bawaan 0) atau ada yang rusak (422 bila kosong). SJ berselisih tampil merah di Manajemen sampai Owner/Admin menekan "Sudah dicek".
+
+**K-303 · B3 Batal barang masuk** oleh Owner/Admin (atau staf pusat dengan token PIN Owner/Admin aksi `batalkan_penerimaan`), dalam `penerimaan_batal_hari` (bawaan 0 = hari yang sama) dan hanya bila batch dari penerimaan itu masih utuh. HPP dihitung balik. Faktur unik (supplier, no_faktur) hanya di antara penerimaan aktif, jadi faktur yang dibatalkan bisa dimasukkan ulang.
+
+**K-304 · B4 Terima kiriman** dibagi ke batch kiriman urut ED (FEFO), yang baik dulu lalu yang rusak.
+
+**K-305 · B5** permintaan barang cabang, kirim balik (retur) cabang → pusat, stok minimum per produk per lokasi, dan PDF surat jalan semuanya ikut Tahap 3.
+
+**K-306 · HPP rata-rata tertimbang** dihitung atas stok seluruh lokasi **termasuk yang dalam perjalanan**; kirim/terima antar lokasi tidak mengubah HPP.
+
+**K-307 · "Dalam perjalanan"** = baris `surat_jalan_batch` pada SJ berstatus `dikirim`, tanpa lokasi bayangan. `GET /stok?produk_id=` ikut mengembalikannya; Kasir menampilkan yang menuju cabangnya saja.
+
+**K-308 · Hak `otorisasi.minta`** (semua staf) menggantikan `transaksi.batalkan` sebagai syarat meminta token PIN, karena staf pusat juga perlu (batal barang masuk).
+
+**K-309 · Terima dikirim per `produk_id`** (baik/rusak dalam satuan dasar). Produk yang muncul dua kali dalam satu SJ dengan satuan berbeda digabung ke satuan dasar.
+
+**K-310 · Owner hanya melihat surat jalan** (tidak membuat draf); draf dibuat Admin (Manajemen) atau staf (PDA). Produk draft dari PDA tanpa kategori masuk kategori "Belum dikategorikan" dan dilengkapi di Manajemen (filter "Draft").
+
+**K-311 · Aksi stok gudang hanya dari perangkat Gudang** di lokasi staf (`Support\Pda::pastikan`, sejalan K-104).
+
+**K-312 · ED diisi bulan/tahun** di PDA dan disimpan sebagai tanggal terakhir bulan itu.
+
+**K-313 · Draf barang masuk di PDA disimpan di memori aplikasi**, tidak di disk: aman dari koneksi putus (isian tidak hilang), tetapi hilang bila aplikasi ditutup. *Menyimpang sedikit dari C4 "tersimpan lokal".* Ganti ke disk bila di lapangan sering terjadi aplikasi tertutup.
+
+**K-314 · PDF surat jalan dibuat di aplikasi Manajemen** (paket `pdf` + `printing`, tombol Bagikan PDF), bukan endpoint server `/pdf`. Alasan: tanpa pustaka PDF di PHP, langsung bisa dibagikan dari Mac/HP. *Menyimpang dari C3.*
+
+**K-315 · Nominal cepat Dialog Bayar:** "Uang pas" + dua pembulatan ke atas dari sisa (kelipatan 10rb, 50rb, 100rb) + nominal `kas_tombol_cepat` yang belum muncul. Kelipatan pembulatan ditulis di kode (aturan tampilan, bukan angka bisnis); minta dijadikan pengaturan bila perlu.
+
+**K-316 · Ikon Lucide** (`lucide_icons_flutter`, diekspor dari core) dipakai di kerangka ketiga aplikasi dan semua layar Tahap 3; layar lama diganti bertahap.
+
+**K-317 · Uji kontrak JSON ke server sungguhan.** Uji Windows menemukan dua bug yang lolos karena test aplikasi memakai data palsu (katalog tanpa bungkus `data`, lokasi sesi kas tanpa `jenis`). Fixture kini mengikuti respons server, dan `packages/core/test/kontrak_server_test.dart` (opsional, butuh `T99_SERVER` + token) membaca semua respons GET penting dengan model aplikasi.
