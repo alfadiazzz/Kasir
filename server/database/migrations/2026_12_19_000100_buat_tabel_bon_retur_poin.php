@@ -147,6 +147,7 @@ return new class extends Migration
             Schema::dropIfExists($tabel);
         }
         Schema::table('persetujuan', fn (Blueprint $t) => $t->dropColumn(['berlaku_sampai', 'dipakai_pada']));
+        DB::table('persetujuan')->where('jenis', '!=', 'harga_cabang')->delete(); // enum lama tidak mengenal jenis ini
         DB::statement("ALTER TABLE persetujuan MODIFY jenis ENUM('harga_cabang') NOT NULL");
         Schema::table('transaksi', fn (Blueprint $t) => $t->dropColumn(['bon', 'poin_tarif', 'poin_diberikan']));
         Schema::table('pelanggan', fn (Blueprint $t) => $t->dropColumn(['batas_bon', 'saldo_poin']));

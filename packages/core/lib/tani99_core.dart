@@ -19,5 +19,6 @@ export 'src/komponen/pda.dart';
 export 'src/model/model.dart';
 export 'src/model/tahap2.dart';
 export 'src/model/tahap3.dart';
+export 'src/model/tahap4.dart';
 export 'src/tema/tema.dart';
 export 'src/tema/warna.dart';

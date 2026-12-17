@@ -1,4 +1,5 @@
 import '../model/tahap2.dart';
+import '../model/tahap4.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../auth/sesi.dart';
@@ -120,4 +121,53 @@ class ApiKasir {
   Future<void> setujui(int id, {String? catatan}) => _api.post('/persetujuan/$id/setujui', data: {'catatan': ?catatan});
 
   Future<void> tolak(int id, {String? catatan}) => _api.post('/persetujuan/$id/tolak', data: {'catatan': ?catatan});
+
+  Future<Persetujuan> persetujuan(int id) async => Persetujuan.dariJson(_satu(await _api.get('/persetujuan/$id')));
+
+  // Tahap 4 · Bon & poin
+  Future<DaftarBon> bonPelanggan(int pelangganId, {bool semua = false}) async =>
+      DaftarBon.dariJson(_satu(await _api.get('/pelanggan/$pelangganId/bon', query: {if (semua) 'semua': 1})));
+
+  Future<(int, List<RiwayatPoin>)> poinPelanggan(int pelangganId) async {
+    final d = _satu(await _api.get('/pelanggan/$pelangganId/poin'));
+    return (d['saldo_poin'] as int, ((d['riwayat'] as List?) ?? const []).map((e) => RiwayatPoin.dariJson((e as Map).cast<String, dynamic>())).toList());
+  }
+
+  /// Bon terlama (Owner/Admin).
+  Future<List<BonPelanggan>> daftarBon({int? lokasi}) async => _data(await _api.get('/bon', query: {'lokasi': ?lokasi})).map(BonPelanggan.dariJson).toList();
+
+  Future<RingkasanPiutang> ringkasanPiutang() async => RingkasanPiutang.dariJson(_satu(await _api.get('/bon/ringkasan')));
+
+  /// Minta izin Owner dari HP untuk bon lewat batas. Status ditanya lewat [persetujuan].
+  Future<Persetujuan> mintaIzinBon({required int pelangganId, required int bon}) async =>
+      Persetujuan.dariJson(_satu(await _api.post('/persetujuan/bon', data: {'pelanggan_id': pelangganId, 'bon': bon})));
+
+  Future<void> batalkanPersetujuan(int id) => _api.post('/persetujuan/$id/batalkan');
+
+  // Pelunasan
+  Future<Pelunasan> bayarBon(Map<String, dynamic> isi, {required String kunci}) async =>
+      Pelunasan.dariJson(_satu(await _api.post('/pelunasan', data: isi, kunciIdempotensi: kunci)));
+
+  Future<List<Pelunasan>> daftarPelunasan({Map<String, dynamic>? query}) async => _data(await _api.get('/pelunasan', query: query)).map(Pelunasan.dariJson).toList();
+
+  Future<Pelunasan> batalkanPelunasan(int id, {required String token, required String alasan}) async =>
+      Pelunasan.dariJson(_satu(await _api.post('/pelunasan/$id/batalkan', data: {'token': token, 'alasan': alasan})));
+
+  Future<Pelunasan> cetakUlangPelunasan(int id) async => Pelunasan.dariJson(_satu(await _api.post('/pelunasan/$id/cetak-ulang')));
+
+  // Retur
+  Future<CariRetur> cariRetur(String nomor) async => CariRetur.dariJson(_satu(await _api.get('/retur/cari', query: {'nomor': nomor})));
+
+  Future<Retur> ajukanRetur(Map<String, dynamic> isi, {required String kunci}) async =>
+      Retur.dariJson(_satu(await _api.post('/retur', data: isi, kunciIdempotensi: kunci)));
+
+  Future<Retur> prosesRetur(int id, {String? metodeUang, String? referensi, required String kunci}) async => Retur.dariJson(
+      _satu(await _api.post('/retur/$id/proses', data: {'metode_uang': ?metodeUang, 'referensi': ?referensi}, kunciIdempotensi: kunci)));
+
+  Future<Retur> batalkanRetur(int id, {String? token, required String alasan}) async =>
+      Retur.dariJson(_satu(await _api.post('/retur/$id/batalkan', data: {'token': ?token, 'alasan': alasan})));
+
+  Future<List<Retur>> daftarRetur({Map<String, dynamic>? query}) async => _data(await _api.get('/retur', query: query)).map(Retur.dariJson).toList();
+
+  Future<Retur> cetakUlangRetur(int id) async => Retur.dariJson(_satu(await _api.post('/retur/$id/cetak-ulang')));
 }

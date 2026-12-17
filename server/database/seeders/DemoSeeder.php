@@ -396,8 +396,9 @@ class DemoSeeder extends Seeder
             return ['satuan_produk_id' => $satuan->id, 'jumlah' => $jumlah, 'harga_satuan' => $harga->efektif($satuan, $lokasiId, Tingkat::from($p->tingkat))];
         };
         // Satu hari kerja di satu kasir: buka kas, jalankan $isi, tutup kas tanpa selisih.
-        $hari = function (int $mundur, string $kode, callable $isi) use ($kas, $k, $lokasi, $staf) {
-            $tgl = Carbon::today()->subDays($mundur);
+        $hariIni = Carbon::today(); // sekali: Carbon::today() ikut setTestNow yang sedang aktif
+        $hari = function (int $mundur, string $kode, callable $isi) use ($kas, $k, $lokasi, $staf, $hariIni) {
+            $tgl = $hariIni->copy()->subDays($mundur);
             Carbon::setTestNow($tgl->copy()->setTime(8, 0));
             $kasir = $staf[$kode][0];
             $perangkat = Perangkat::where('jenis', JenisPerangkat::Kasir)->where('lokasi_id', $lokasi[$kode]->id)->firstOrFail();

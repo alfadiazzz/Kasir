@@ -54,7 +54,7 @@ class ReturService
             'transaksi' => $t,
             'baris' => $t->baris->map(fn (TransaksiBaris $b) => [
                 'id' => $b->id, 'produk_id' => $b->produk_id, 'nama_produk' => $b->nama_produk, 'nama_satuan' => $b->nama_satuan,
-                'jumlah' => Jumlah::bulat((string) $b->jumlah), 'sudah_retur' => $sudah[$b->id]['jumlah'] ?? '0',
+                'jumlah' => Jumlah::bulat((string) $b->jumlah), 'sudah_retur' => $sudah[$b->id]['jumlah'] ?? Jumlah::bulat('0'),
                 'bisa_retur' => Jumlah::kurang(Jumlah::bulat((string) $b->jumlah), $sudah[$b->id]['jumlah'] ?? '0'),
                 'harga_satuan' => (int) $b->harga_satuan, 'subtotal' => (int) $b->subtotal,
             ])->values()->all(),
