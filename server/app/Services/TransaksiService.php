@@ -33,7 +33,11 @@ class TransaksiService
      */
     public function simpan(Pengguna $kasir, Perangkat $perangkat, array $in): Transaksi
     {
-        return DB::transaction(function () use ($kasir, $perangkat, $in) {
+        $tanggal = today();
+        $this->nomor->siapkan($perangkat->lokasi_id, 'transaksi', $tanggal); // di luar transaksi (K-318)
+
+        // 3 percobaan: bila MySQL tetap memilih transaksi ini sebagai korban deadlock, seluruhnya diulang dari awal.
+        return DB::transaction(function () use ($kasir, $perangkat, $in, $tanggal) {
             $sesi = $this->sesiTerbuka($perangkat);
             $pelanggan = $this->pelanggan($in['pelanggan_id'] ?? null);
             $tingkat = Tingkat::from($pelanggan?->tingkat ?? 'eceran');
@@ -44,7 +48,6 @@ class TransaksiService
             $total = array_sum(array_column($baris, 'subtotal'));
             $bayar = $this->hitungPembayaran($in['pembayaran'], $total);
 
-            $tanggal = today();
             $urut = $this->nomor->berikut($lokasiId, 'transaksi', $tanggal);
             $kode = $perangkat->lokasi->kode;
             $t = Transaksi::create([
@@ -71,7 +74,7 @@ class TransaksiService
             }
 
             return $t;
-        });
+        }, 3);
     }
 
     /**

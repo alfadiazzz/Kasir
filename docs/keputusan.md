@@ -134,3 +134,5 @@ Format: nomor · tanggal · keputusan · alasan.
 **K-316 · Ikon Lucide** (`lucide_icons_flutter`, diekspor dari core) dipakai di kerangka ketiga aplikasi dan semua layar Tahap 3; layar lama diganti bertahap.
 
 **K-317 · Uji kontrak JSON ke server sungguhan.** Uji Windows menemukan dua bug yang lolos karena test aplikasi memakai data palsu (katalog tanpa bungkus `data`, lokasi sesi kas tanpa `jenis`). Fixture kini mengikuti respons server, dan `packages/core/test/kontrak_server_test.dart` (opsional, butuh `T99_SERVER` + token) membaca semua respons GET penting dengan model aplikasi.
+
+**K-318 · Baris penomoran dibuat di luar transaksi.** `Penomoran::siapkan()` (INSERT IGNORE) dipanggil sebelum `DB::transaction` di penjualan, barang masuk, dan surat jalan; `berikut()` lalu hanya mengunci baris yang sudah ada. Alasan: `SELECT ... FOR UPDATE` pada baris yang belum ada memasang gap lock dan menyebabkan deadlock pada transaksi pertama hari itu (uji paralel 17 Des 2026: 33 dari 102 gagal 500). Transaksi tersebut juga diberi 3 percobaan sebagai pengaman.

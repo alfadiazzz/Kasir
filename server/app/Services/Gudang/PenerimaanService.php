@@ -41,11 +41,12 @@ class PenerimaanService
             throw new AturanBisnisException("Supplier {$supplier->nama} sudah tidak aktif.");
         }
         $noFaktur = trim($in['no_faktur']);
+        $tanggal = today();
+        $this->nomor->siapkan($lokasiId, 'penerimaan', $tanggal); // di luar transaksi (K-318)
 
         try {
-            return DB::transaction(function () use ($staf, $perangkat, $in, $supplier, $noFaktur, $lokasiId) {
+            return DB::transaction(function () use ($staf, $perangkat, $in, $supplier, $noFaktur, $lokasiId, $tanggal) {
                 $baris = array_map(fn ($b) => $this->siapkanBaris($b), $in['baris']);
-                $tanggal = today();
                 $p = Penerimaan::create([
                     'nomor' => sprintf('PB-%s-%03d', $tanggal->format('ymd'), $this->nomor->berikut($lokasiId, 'penerimaan', $tanggal)),
                     'lokasi_id' => $lokasiId, 'supplier_id' => $supplier->id, 'no_faktur' => $noFaktur,
@@ -66,7 +67,7 @@ class PenerimaanService
                 LogAktivitas::catat('penerimaan.dibuat', $p, null, ['nomor' => $p->nomor, 'supplier_id' => $supplier->id, 'no_faktur' => $noFaktur, 'baris' => count($baris)]);
 
                 return $p;
-            });
+            }, 3);
         } catch (UniqueConstraintViolationException $e) {
             if (str_contains($e->getMessage(), 'faktur_unik')) {
                 throw new AturanBisnisException("Faktur {$noFaktur} dari {$supplier->nama} sudah pernah dimasukkan.", 409);

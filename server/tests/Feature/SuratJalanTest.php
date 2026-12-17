@@ -15,10 +15,13 @@ use App\Services\StokService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Tests\Concerns\MengamatiPenomoran;
 use Tests\TestCase;
 
 class SuratJalanTest extends TestCase
 {
+    use MengamatiPenomoran;
+
     private Lokasi $pst;
 
     private Lokasi $ngw;
@@ -93,6 +96,13 @@ class SuratJalanTest extends TestCase
         $this->assertSame('12.000', $r->json('data.baris.0.jumlah_rencana'));
         $this->getJson("/api/v1/stok?produk_id={$this->decis->id}")->assertJsonPath('dalam_perjalanan.0.jumlah', '15.000');
         $this->assertSame(['kirim'], MutasiStok::where('referensi_type', 'surat_jalan')->distinct()->pluck('jenis')->all());
+    }
+
+    public function test_baris_penomoran_surat_jalan_dibuat_di_luar_transaksi(): void
+    {
+        $this->sebagai('admin');
+        $this->pastikanPenomoranDisiapkanDiLuarTransaksi(fn () => $this->postJson('/api/v1/surat-jalan', ['tujuan_lokasi_id' => $this->ngw->id])
+            ->assertCreated()->assertJsonPath('data.nomor', 'SJ-261218-001'));
     }
 
     public function test_terima_cocok_ed_mengikuti_pusat(): void
