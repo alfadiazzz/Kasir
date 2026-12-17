@@ -17,11 +17,11 @@ class ApiKasir {
   Map<String, dynamic> _satu(Map<String, dynamic> r) => (r['data'] as Map).cast<String, dynamic>();
 
   // Katalog
-  Future<HalamanKatalog> halamanKatalog({String? sejak, int? setelah, int batas = 1000}) async => HalamanKatalog.dariJson(await _api.get('/katalog/sinkron', query: {
+  Future<HalamanKatalog> halamanKatalog({String? sejak, int? setelah, int batas = 1000}) async => HalamanKatalog.dariJson(_satu(await _api.get('/katalog/sinkron', query: {
         'sejak': ?sejak,
         'setelah': ?setelah,
         'batas': batas,
-      }));
+      })));
 
   // Transaksi. `kunci` HARUS dipakai ulang saat mengirim ulang transaksi yang sama.
   Future<HasilKirimTransaksi> kirimTransaksi(Map<String, dynamic> isi, {required String kunci}) async {

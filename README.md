@@ -39,7 +39,7 @@ Lalu pilih salah satu:
 php artisan db:seed --class=DemoSeeder
 ```
 Membuat Gudang Pusat + 5 cabang (Ngawi, Madiun, Caruban, Maospati, Sine), 30 produk dengan stok. PIN demo:
-owner `271828`, admin `314159`, staf cabang ke-n `4n0n01` / `4n0n02` (misalnya staf Ngawi: `410101`, `410102`).
+owner `271828`, admin `314159`, staf lokasi ke-n `4n0n01` / `4n0n02` dengan n = 1 untuk Gudang Pusat (misalnya staf pusat `410101`, staf Ngawi `420201`, `420202`).
 
 **b. Pemasangan sungguhan:**
 ```bash

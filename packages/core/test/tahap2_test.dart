@@ -45,13 +45,15 @@ void main() {
       'POST /transaksi': (201, {'data': _trx}),
       'GET /kas/aktif': (200, {'data': null, 'belum_ditutup': null}),
       'POST /otorisasi': (201, {'data': {'token': 'abc', 'aksi': 'batalkan_transaksi', 'kedaluwarsa': '2026-12-17T09:02:00+07:00', 'oleh': {'id': 1, 'nama': 'Bu Wulan'}}}),
-      'GET /katalog/sinkron': (200, {
+      // bentuk persis seperti server: dibungkus `data`
+      'POST /kas/buka': (201, {'data': {'id': 3, 'tanggal': '2026-12-17', 'status': 'buka', 'lokasi': {'id': 2, 'kode': 'NGW', 'nama': 'Cabang Ngawi', 'jenis': 'cabang'}, 'perangkat': {'id': 6, 'nama': 'Kasir 1'}, 'modal_awal': 200000, 'dibuka_pada': '2026-12-17T16:00:35+07:00', 'ditutup_pada': null, 'uang_dihitung': null, 'uang_seharusnya': null, 'selisih': null, 'selisih_besar': false, 'rincian_pecahan': null, 'catatan': null}}),
+      'GET /katalog/sinkron': (200, {'data': {
         'waktu_server': '2026-12-17T09:00:00+07:00', 'penuh': true, 'segarkan_pada': null, 'jumlah_produk': 1, 'jumlah_satuan': 1, 'lanjut': null, 'dihapus': [],
         'produk': [
           {'id': 9, 'kode': 'UREA', 'kode_internal': '12345', 'nama': 'Urea', 'merek': null, 'kategori': 'Pupuk', 'dijual_curah': true, 'punya_kedaluwarsa': true, 'stok': '87.500', 'ed_terdekat': '2027-01-01',
             'satuan': [{'id': 20, 'nama': 'kg', 'faktor': '1.000', 'adalah_dasar': true, 'barcode': null, 'harga': {'eceran': {'harga': 9000, 'sumber': 'dasar', 'berlaku_sampai': null}, 'langganan': {'harga': 9000, 'sumber': 'dasar', 'berlaku_sampai': null}, 'grosir': {'harga': 8600, 'sumber': 'dasar', 'berlaku_sampai': null}}}]},
         ],
-      }),
+      }}),
     });
     final simpan = PenyimpananTokenMemori();
     api = ApiKasir(KlienApi(alamatServer: 'https://t.test', token: simpan, dio: Dio()..httpClientAdapter = server));
@@ -73,6 +75,12 @@ void main() {
     expect(t.transaksi.id, 7);
     expect(t.stokTerbaru['9'], '87.500');
     expect(server.diterima.single.headers['Idempotency-Key'], 'kunci-1');
+  });
+
+  test('bukaKas membaca sesi dengan lokasi dari server', () async {
+    final s = await api.bukaKas(200000);
+    expect(s.modalAwal, 200000);
+    expect(s.lokasi?.nama, 'Cabang Ngawi');
   });
 
   test('kasAktif kosong → null; katalog & otorisasi terbaca', () async {
