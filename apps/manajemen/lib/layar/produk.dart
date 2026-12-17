@@ -16,10 +16,11 @@ class LayarProduk extends ConsumerStatefulWidget {
 
 class _LayarProdukState extends ConsumerState<LayarProduk> {
   final _cari = TextEditingController();
+  var _draft = false;
   late var _muat = _ambil();
 
   Future<List<Map<String, dynamic>>> _ambil() =>
-      ambilDaftar(ref, '/produk', query: {'per_halaman': 100, if (_cari.text.trim().isNotEmpty) 'cari': _cari.text.trim()});
+      ambilDaftar(ref, '/produk', query: {'per_halaman': 100, if (_cari.text.trim().isNotEmpty) 'cari': _cari.text.trim(), if (_draft) 'status': 'draft'});
 
   void _ulang() => setState(() {
     _muat = _ambil();
@@ -63,10 +64,24 @@ class _LayarProdukState extends ConsumerState<LayarProduk> {
               ),
             ),
           ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FilterChip(
+                label: const Text('Draft dari gudang (perlu dilengkapi)'),
+                selected: _draft,
+                onSelected: (v) {
+                  _draft = v;
+                  _ulang();
+                },
+              ),
+            ),
+          ),
           Expanded(
             child: DaftarServer(
               muat: _muat,
-              kosong: 'Produk tidak ditemukan.',
+              kosong: _draft ? 'Tidak ada produk draft.' : 'Produk tidak ditemukan.',
               item: (p) {
                 final satuan = (p['satuan'] as List).cast<Map<String, dynamic>>();
                 final dasar = satuan.where((s) => s['adalah_dasar'] == true).firstOrNull;

@@ -9,6 +9,7 @@ import 'pengaturan.dart';
 import 'pelanggan.dart';
 import 'perangkat.dart';
 import 'produk.dart';
+import 'supplier.dart';
 import 'rekening.dart';
 import 'tutup_kas.dart';
 
@@ -25,6 +26,7 @@ class LayarData extends StatelessWidget {
       (Icons.category_outlined, 'Kategori', 'Insektisida, Fungisida, Pupuk, …', 'katalog.lihat', () => LayarKategori(sesi: sesi)),
       (Icons.upload_file_outlined, 'Impor CSV/Excel', 'Katalog dan stok awal dari sistem lama', 'impor.kelola', () => const LayarImpor()),
       (Icons.groups_outlined, 'Pelanggan', 'Cari, ubah tingkat harga, riwayat belanja', 'pelanggan.lihat', () => LayarPelanggan(sesi: sesi)),
+      (Icons.local_shipping_outlined, 'Supplier', 'Pemasok barang masuk gudang pusat', 'supplier.lihat', () => LayarSupplier(sesi: sesi)),
       (Icons.account_balance_outlined, 'Rekening', 'Rekening tujuan transfer pembayaran', 'rekening.lihat', () => LayarRekening(sesi: sesi)),
       (Icons.point_of_sale_outlined, 'Tutup kas', 'Kas per cabang: seharusnya, dihitung, selisih', 'kas.lihat', () => const LayarTutupKas()),
       (Icons.store_outlined, 'Lokasi', 'Gudang pusat dan cabang', 'lokasi.kelola', () => LayarLokasi(sesi: sesi)),

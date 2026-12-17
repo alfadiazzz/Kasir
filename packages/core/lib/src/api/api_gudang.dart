@@ -4,6 +4,7 @@ import '../auth/sesi.dart';
 import '../model/model.dart';
 import '../model/tahap2.dart';
 import '../model/tahap3.dart';
+import 'api_kasir.dart';
 import 'klien_api.dart';
 
 final apiGudangProvider = Provider<ApiGudang>((ref) => ApiGudang(ref.watch(klienApiProvider)));
@@ -111,10 +112,7 @@ class ApiGudang {
   Future<List<InfoStok>> menipis({int? lokasi}) async => _data(await _api.get('/stok/menipis', query: {'lokasi': ?lokasi})).map(InfoStok.dariJson).toList();
 
   /// Stok per batch semua lokasi + yang sedang dalam perjalanan.
-  Future<(List<BatchStokInfo>, List<Map<String, dynamic>>)> cekStok(int produkId) async {
-    final r = await _api.get('/stok', query: {'produk_id': produkId});
-    return (_data(r).map(BatchStokInfo.dariJson).toList(), ((r['dalam_perjalanan'] as List?) ?? const []).map((e) => (e as Map).cast<String, dynamic>()).toList());
-  }
+  Future<(List<BatchStokInfo>, List<Map<String, dynamic>>)> cekStok(int produkId) => ApiKasir(_api).stokPerBatch(produkId);
 
   Future<List<Map<String, dynamic>>> stokMinimum(int lokasi) async => _data(await _api.get('/stok-minimum', query: {'lokasi': lokasi}));
 
