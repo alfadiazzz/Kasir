@@ -46,3 +46,36 @@ Build release dari branch `tahap-3-gudang` (setelah perbaikan commit "Perbaiki s
 Bug yang ditemukan dan sudah diperbaiki: (1) sinkron katalog gagal di aplikasi nyata — respons `{data: …}` tidak dibuka; (2) Buka kas gagal — lokasi sesi kas tanpa `jenis`. Keduanya lolos test karena data palsu; lihat K-317.
 
 Yang tetap harus diuji pemilik di komputer kasir sungguhan (x64 + printer + laci + scanner): baris 1–6, 9, 14.
+
+## Tambahan Tahap 4 (Bon, retur, poin) — dikerjakan pemilik di komputer kasir + HP Owner
+
+Data demo (`DemoSeeder`): Pak Slamet (Langganan, batas bon Rp2.000.000) punya bon di Ngawi; Pak Warno (batas Rp0).
+
+| # | Uji | Lulus bila |
+|---|-----|-----------|
+| 17 | Pilih Pak Slamet (F4) | panel kanan menampilkan sisa bon, batas, dan poin |
+| 18 | F12 → Alt+3 (Bon), DP tunai Rp10.000 → Selesai | struk berisi baris **Bon**, "Poin +X - Saldo poin Y", "Sisa bon RpZ", catatan "dapat diretur maks. 7 hari"; laci terbuka (ada DP tunai) |
+| 19 | Pelanggan Umum → F12 | tab Bon tidak bisa dipilih |
+| 20 | Pak Warno → Bon → **Minta izin owner**; Owner menyetujui di HP (Manajemen → Persetujuan) | dalam ±5 detik dialog kasir tertutup dan transaksi tersimpan; kartu di HP hilang |
+| 21 | Ulangi #20 tetapi Owner **menolak** | kasir melihat "Owner menolak bon ini"; keranjang tetap |
+| 22 | Bon lewat batas → **PIN Owner di sini** dengan PIN Admin | ditolak "hanya bisa diberikan Owner"; dengan PIN Owner berhasil |
+| 23 | Menu **Bon** → F4 Pak Slamet → Lunasi semua → tunai | **struk pelunasan** tercetak (alokasi per bon, "Semua bon LUNAS"), laci terbuka; 58 mm dan 80 mm rapi |
+| 24 | Bon → Pelunasan hari ini → Cetak ulang, lalu Batalkan (PIN Admin) | struk bertanda CETAK ULANG; setelah batal sisa bon kembali |
+| 25 | Menu **Retur** → scan barcode/ketik nomor struk #18 → jumlah 1, centang tersegel → Simpan | **struk retur** tercetak (barang, nilai, "Mengurangi bon"/"Uang kembali"); stok barang bertambah |
+| 26 | Retur ≥ Rp500.000 atau struk > 7 hari | tombol "Ajukan persetujuan"; setelah disetujui di HP, Retur hari ini → **Proses** → struk retur + laci terbuka bila uang tunai |
+| 27 | Kas → ringkasan | baris pelunasan & retur tampil; uang seharusnya = modal + tunai + pelunasan tunai − retur tunai − pengeluaran |
+| 28 | Cabut jaringan → menu Bon/Retur | tombol simpan nonaktif dengan pesan "hanya bisa … saat online" |
+
+### Hasil uji Tahap 4 di VM (17 Des 2026, Windows 11 ARM di Parallels, build release, server dev di Mac)
+
+| # | Hasil |
+|---|-------|
+| 17 | Lulus: panel "Sisa bon Rp13.000 · Batas Rp2.000.000 · Poin 67" |
+| 18 | Lulus tanpa printer: T99-NGW-261217-004 tersimpan, bon Rp26.500 + DP Rp10.000, +1 poin. Alt+3 lewat SendKeys tidak berpindah tab (Alt membuka mode menu Windows); diklik langsung berhasil. Pintasan Alt+3 lulus di widget test |
+| 20 | Lulus sebagian: Pak Warno → "Melewati batas … Perlu izin Owner" → Minta izin owner; persetujuan #7 disetujui lewat API Owner (bukan dari HP) → T99-NGW-261217-005 tersimpan otomatis |
+| 23 | Lulus tanpa printer: Lunasi semua Rp39.500 tunai → PL-NGW-261217-002, 2 bon lunas, sisa bon Rp0, poin 68 → 71 |
+| 25 | Lulus tanpa printer: retur 1 botol dari #005 (tersegel) → RT-NGW-261217-003 selesai, nilai Rp36.000 mengurangi bon, uang kembali Rp0 |
+| 27 | Lulus: modal 200.000 + tunai 10.000 (DP) + pelunasan tunai 39.500 = Rp249.500 |
+| 19, 21, 22, 24, 26, 28 | Belum diuji di VM (sudah ada widget test-nya) |
+
+Belum bisa diuji: cetak struk & laci uang fisik (driver printer Windows ARM v4 membuang data RAW), scanner, persetujuan dari HP Owner sungguhan.
