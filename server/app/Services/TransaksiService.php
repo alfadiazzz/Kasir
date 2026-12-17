@@ -5,15 +5,20 @@ namespace App\Services;
 use App\Enums\Tingkat;
 use App\Exceptions\AturanBisnisException;
 use App\Models\BatchStok;
+use App\Models\Bon;
 use App\Models\LogAktivitas;
 use App\Models\Pelanggan;
 use App\Models\Pengguna;
 use App\Models\Perangkat;
+use App\Models\Produk;
 use App\Models\Rekening;
+use App\Models\Retur;
 use App\Models\SatuanProduk;
 use App\Models\SesiKas;
 use App\Models\Transaksi;
 use App\Models\TransaksiBaris;
+use App\Services\Bon\BonService;
+use App\Services\Bon\PoinService;
 use App\Support\Jumlah;
 use App\Support\Rupiah;
 use Brick\Math\BigDecimal;
@@ -26,23 +31,41 @@ use Illuminate\Support\Facades\DB;
  */
 class TransaksiService
 {
-    public function __construct(private HargaService $harga, private StokService $stok, private Penomoran $nomor, private OtorisasiService $otorisasi) {}
+    public function __construct(
+        private HargaService $harga, private StokService $stok, private Penomoran $nomor, private OtorisasiService $otorisasi,
+        private KasService $kas, private BonService $bon, private PoinService $poin, private PengaturanService $pengaturan,
+    ) {}
 
     /**
-     * @param  array{pelanggan_id?: ?int, baris: list<array>, pembayaran: list<array>}  $in
+     * Bon (Tahap 4): kalau `bon` true, pembayaran boleh kurang dari total (DP) dan sisanya menjadi satu baris bon.
+     * Lewat batas bon perlu `persetujuan_id` (izin Owner dari HP) atau `token` PIN Owner.
+     *
+     * @param  array{pelanggan_id?: ?int, baris: list<array>, pembayaran: list<array>, bon?: bool, persetujuan_id?: ?int, token?: ?string}  $in
      */
     public function simpan(Pengguna $kasir, Perangkat $perangkat, array $in): Transaksi
     {
         return DB::transaction(function () use ($kasir, $perangkat, $in) {
-            $sesi = $this->sesiTerbuka($perangkat);
+            $sesi = $this->kas->sesiTerbuka($perangkat);
             $pelanggan = $this->pelanggan($in['pelanggan_id'] ?? null);
+            $pakaiBon = ! empty($in['bon']);
+            if ($pakaiBon && $pelanggan === null) {
+                throw new AturanBisnisException('Bon hanya untuk pelanggan terdaftar, bukan Umum.');
+            }
             $tingkat = Tingkat::from($pelanggan?->tingkat ?? 'eceran');
             $lokasiId = $perangkat->lokasi_id;
 
             $baris = $this->siapkanBaris($in['baris'], $lokasiId, $tingkat);
             $this->cekStok($baris, $lokasiId);
             $total = array_sum(array_column($baris, 'subtotal'));
-            $bayar = $this->hitungPembayaran($in['pembayaran'], $total);
+            $bayar = $pakaiBon ? $this->hitungDp($in['pembayaran'], $total) : $this->hitungPembayaran($in['pembayaran'], $total);
+            $bon = $total - $bayar['dibayar'];
+            $izin = ['persetujuan_id' => null, 'diizinkan_oleh' => null];
+            if ($pakaiBon) {
+                $pelanggan = Pelanggan::lockForUpdate()->findOrFail($pelanggan->id); // dua cabang tidak bisa sama-sama lewat batas
+                $izin = $this->bon->izinkan($pelanggan, $bon, $perangkat, $in['persetujuan_id'] ?? null, $in['token'] ?? null);
+            } else {
+                $bon = 0;
+            }
 
             $tanggal = today();
             $urut = $this->nomor->berikut($lokasiId, 'transaksi', $tanggal);
@@ -52,6 +75,7 @@ class TransaksiService
                 'lokasi_id' => $lokasiId, 'perangkat_id' => $perangkat->id, 'sesi_kas_id' => $sesi->id, 'kasir_id' => $kasir->id,
                 'pelanggan_id' => $pelanggan?->id, 'tingkat' => $tingkat->value, 'jumlah_item' => count($baris),
                 'total' => $total, 'dibayar' => $bayar['dibayar'], 'kembalian' => $bayar['kembalian'], 'status' => 'selesai',
+                'bon' => $bon, 'poin_tarif' => $pelanggan ? (int) $this->pengaturan->get('poin_per_rupiah') : null,
                 'dibuat_pada' => now(),
             ]);
 
@@ -69,8 +93,12 @@ class TransaksiService
             foreach ($bayar['baris'] as $p) {
                 $t->pembayaran()->create($p);
             }
+            if ($bon > 0) {
+                Bon::create(['transaksi_id' => $t->id, 'pelanggan_id' => $pelanggan->id, 'lokasi_id' => $lokasiId, 'jumlah' => $bon, 'status' => 'belum_lunas'] + $izin);
+            }
+            $this->poin->hitungUlang($t, 'transaksi', $t->id, $kasir->id);
 
-            return $t;
+            return $t->refresh();
         });
     }
 
@@ -91,6 +119,13 @@ class TransaksiService
             if (SesiKas::lockForUpdate()->findOrFail($t->sesi_kas_id)->status !== 'buka') {
                 throw new AturanBisnisException('Kas transaksi ini sudah ditutup. Koreksi lewat retur (Tahap 4).');
             }
+            if (Retur::where('transaksi_id', $t->id)->whereIn('status', ['menunggu', 'disetujui', 'selesai'])->exists()) {
+                throw new AturanBisnisException('Transaksi ini punya retur. Batalkan returnya dulu.');
+            }
+            $bon = Bon::where('transaksi_id', $t->id)->lockForUpdate()->first();
+            if ($bon && (int) $bon->terbayar > 0) {
+                throw new AturanBisnisException('Bon transaksi ini sudah ada pelunasannya. Batalkan pelunasannya dulu.');
+            }
             $izin = $this->otorisasi->pakai($perangkat, $token, 'batalkan_transaksi', (string) $t->id);
 
             foreach ($t->baris()->with('batch', 'produk')->get() as $baris) {
@@ -103,17 +138,12 @@ class TransaksiService
                 'status' => 'batal', 'dibatalkan_pada' => now(), 'dibatalkan_oleh' => $kasir->id,
                 'diotorisasi_oleh' => $izin->pengguna_id, 'alasan_batal' => $alasan,
             ]);
+            $bon?->update(['status' => 'batal']);
+            $this->poin->hitungUlang($t, 'void', $t->id, $kasir->id);
             LogAktivitas::catat('transaksi.dibatalkan', $t, null, ['dibatalkan_oleh' => $kasir->id, 'diotorisasi_oleh' => $izin->pengguna_id, 'alasan' => $alasan]);
 
             return $t;
         });
-    }
-
-    private function sesiTerbuka(Perangkat $perangkat): SesiKas
-    {
-        $sesi = SesiKas::where('perangkat_id', $perangkat->id)->whereDate('tanggal', today())->where('status', 'buka')->lockForUpdate()->first();
-
-        return $sesi ?? throw new AturanBisnisException('Buka kas dulu sebelum menjual.');
     }
 
     private function pelanggan(?int $id): ?Pelanggan
@@ -129,7 +159,7 @@ class TransaksiService
         return $p;
     }
 
-    /** @return list<array{produk: \App\Models\Produk, satuan: SatuanProduk, jumlah: string, dasar: string, harga: int, sumber: string, subtotal: int}> */
+    /** @return list<array{produk: Produk, satuan: SatuanProduk, jumlah: string, dasar: string, harga: int, sumber: string, subtotal: int}> */
     private function siapkanBaris(array $masuk, int $lokasiId, Tingkat $tingkat): array
     {
         $hasil = [];
@@ -187,6 +217,48 @@ class TransaksiService
     }
 
     /**
+     * Pembayaran di muka untuk bon: transfer + tunai seluruhnya menjadi DP (tanpa kembalian), harus kurang dari total.
+     *
+     * @return array{dibayar: int, kembalian: int, baris: list<array>}
+     */
+    private function hitungDp(array $masuk, int $total): array
+    {
+        $baris = [];
+        $tunai = false;
+        foreach ($masuk as $p) {
+            if ($p['metode'] === 'transfer') {
+                $baris[] = $this->transfer($p);
+            } else {
+                if ($tunai) {
+                    throw new AturanBisnisException('Pembayaran tunai hanya boleh satu kali.');
+                }
+                $tunai = true;
+                $uang = (int) ($p['uang_diterima'] ?? 0);
+                $baris[] = ['metode' => 'tunai', 'jumlah' => $uang, 'uang_diterima' => $uang];
+            }
+        }
+        $dibayar = array_sum(array_column($baris, 'jumlah'));
+        if ($dibayar >= $total) {
+            throw new AturanBisnisException('Pembayaran sudah menutup total, tidak perlu bon.');
+        }
+
+        return ['dibayar' => $dibayar, 'kembalian' => 0, 'baris' => $baris];
+    }
+
+    private function transfer(array $p): array
+    {
+        if (empty($p['dikonfirmasi'])) {
+            throw new AturanBisnisException('Konfirmasi dulu bahwa dana transfer sudah masuk.');
+        }
+        $rek = Rekening::find($p['rekening_id'] ?? null) ?? throw new AturanBisnisException('Pilih rekening tujuan transfer.');
+        if (! $rek->aktif) {
+            throw new AturanBisnisException('Rekening tujuan transfer tidak aktif.');
+        }
+
+        return ['metode' => 'transfer', 'jumlah' => (int) $p['jumlah'], 'rekening_id' => $rek->id, 'referensi' => $p['referensi'] ?? null, 'dikonfirmasi' => true];
+    }
+
+    /**
      * Transfer harus terkonfirmasi dan tidak melebihi total; tunai menutup sisanya; kembalian hanya dari tunai.
      *
      * @return array{dibayar: int, kembalian: int, baris: list<array>}
@@ -197,14 +269,7 @@ class TransaksiService
         $tunai = null;
         foreach ($masuk as $p) {
             if ($p['metode'] === 'transfer') {
-                if (empty($p['dikonfirmasi'])) {
-                    throw new AturanBisnisException('Konfirmasi dulu bahwa dana transfer sudah masuk.');
-                }
-                $rek = Rekening::find($p['rekening_id'] ?? null) ?? throw new AturanBisnisException('Pilih rekening tujuan transfer.');
-                if (! $rek->aktif) {
-                    throw new AturanBisnisException('Rekening tujuan transfer tidak aktif.');
-                }
-                $transfer[] = ['metode' => 'transfer', 'jumlah' => (int) $p['jumlah'], 'rekening_id' => $rek->id, 'referensi' => $p['referensi'] ?? null, 'dikonfirmasi' => true];
+                $transfer[] = $this->transfer($p);
             } else {
                 if ($tunai !== null) {
                     throw new AturanBisnisException('Pembayaran tunai hanya boleh satu kali.');
