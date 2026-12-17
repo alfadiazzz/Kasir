@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\BatchStok;
+use App\Models\SuratJalanBaris;
 use Illuminate\Http\Request;
 
 class StokController extends Controller
@@ -26,7 +27,7 @@ class StokController extends Controller
             $q->where('lokasi_id', $v['lokasi_id']);
         }
 
-        return ['data' => $q->limit(1000)->get()->map(fn (BatchStok $b) => [
+        $hasil = ['data' => $q->limit(1000)->get()->map(fn (BatchStok $b) => [
             'id' => $b->id,
             'produk' => ['id' => $b->produk_id, 'nama' => $b->produk->nama, 'satuan_dasar' => $b->produk->satuanDasar?->nama],
             'lokasi' => ['id' => $b->lokasi_id, 'kode' => $b->lokasi->kode, 'nama' => $b->lokasi->nama],
@@ -34,5 +35,16 @@ class StokController extends Controller
             'kondisi' => $b->kondisi,
             'jumlah' => $b->jumlah,
         ])];
+        if (isset($v['produk_id'])) {
+            // Barang yang sudah dikirim tapi belum diterima (surat jalan berstatus dikirim).
+            $hasil['dalam_perjalanan'] = SuratJalanBaris::with('suratJalan.tujuan')->where('produk_id', $v['produk_id'])
+                ->whereHas('suratJalan', fn ($w) => $w->where('status', 'dikirim'))->get()
+                ->map(fn ($b) => [
+                    'nomor' => $b->suratJalan->nomor, 'tujuan' => ['id' => $b->suratJalan->tujuan_lokasi_id, 'nama' => $b->suratJalan->tujuan->nama],
+                    'jumlah' => (string) $b->jumlah_dikirim_dasar,
+                ])->values();
+        }
+
+        return $hasil;
     }
 }

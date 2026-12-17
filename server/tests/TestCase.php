@@ -80,11 +80,11 @@ abstract class TestCase extends BaseTestCase
      * Masuk sebagai peran tertentu lewat perangkat yang sesuai, mengembalikan pengguna.
      * Request berikutnya otomatis membawa token pengguna.
      */
-    protected function masukSebagai(Peran|string $peran, ?Lokasi $lokasi = null): Pengguna
+    protected function masukSebagai(Peran|string $peran, ?Lokasi $lokasi = null, ?JenisPerangkat $jenis = null): Pengguna
     {
         $peran = $peran instanceof Peran ? $peran : Peran::from($peran);
         $pengguna = $this->pengguna($peran, $peran === Peran::Staf ? ($lokasi ?? $this->cabang()) : null);
-        $jenis = match (true) {
+        $jenis ??= match (true) {
             $peran !== Peran::Staf => JenisPerangkat::Manajemen,
             $pengguna->lokasi->adalahPusat() => JenisPerangkat::Gudang,
             default => JenisPerangkat::Kasir,

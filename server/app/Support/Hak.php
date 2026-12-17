@@ -19,6 +19,8 @@ final class Hak
         $semua = fn (Pengguna $p) => true;
         $stafCabang = fn (Pengguna $p) => $p->stafCabang();
         // Owner, admin, dan staf cabang (staf gudang pusat tidak, prd.md §5).
+        $stafPusat = fn (Pengguna $p) => $p->stafPusat();
+        $staf = fn (Pengguna $p) => $p->adalahStaf();
         $luarGudangPusat = fn (Pengguna $p) => $p->adalahOwner() || $p->adalahAdmin() || $p->stafCabang();
 
         return [
@@ -39,6 +41,8 @@ final class Hak
             'transaksi.buat' => $stafCabang,
             'transaksi.lihat' => $luarGudangPusat,
             'transaksi.batalkan' => $stafCabang,
+            // Token PIN Owner/Admin diminta dari perangkat staf (void kasir, batal barang masuk di PDA pusat).
+            'otorisasi.minta' => $staf,
             'pelanggan.lihat' => $luarGudangPusat,
             'pelanggan.tambah' => $luarGudangPusat,
             'pelanggan.atur_tingkat' => $ownerAdmin,
@@ -47,6 +51,22 @@ final class Hak
             'kas.kelola' => $stafCabang,
             'kas.lihat' => $luarGudangPusat,
             'katalog.sinkron' => $stafCabang,
+            // Tahap 3 (Gudang). Aksi stok hanya dari PDA di lokasi staf itu (dicek di layanan, K-104).
+            'supplier.lihat' => fn (Pengguna $p) => ! $p->stafCabang(), // juga tambah supplier dari layar barang masuk
+            'supplier.kelola' => $ownerAdmin,
+            'penerimaan.buat' => $stafPusat,
+            'penerimaan.lihat' => fn (Pengguna $p) => ! $p->stafCabang(),
+            'penerimaan.batalkan' => fn (Pengguna $p) => ! $p->stafCabang(), // staf pusat wajib token PIN Owner/Admin
+            'produk.draft' => $stafPusat,
+            'suratjalan.lihat' => $semua,
+            'suratjalan.buat' => fn (Pengguna $p) => $p->adalahAdmin() || $p->adalahStaf(), // staf cabang hanya arah kembali
+            'suratjalan.kirim' => $staf,
+            'suratjalan.terima' => $staf,
+            'suratjalan.cek_selisih' => $ownerAdmin,
+            'permintaan.lihat' => $semua,
+            'permintaan.buat' => $stafCabang,
+            'permintaan.proses' => fn (Pengguna $p) => $p->adalahAdmin() || $p->stafPusat(),
+            'stok.atur_minimum' => $ownerAdmin,
         ];
     }
 }

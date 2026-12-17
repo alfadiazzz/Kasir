@@ -9,7 +9,7 @@ Sistem kasir dan stok untuk usaha pestisida & perlengkapan pertanian: 1 gudang p
 - `packages/core` — kode Flutter bersama (tema, klien API, login).
 - `docs/` — PRD, desain, keputusan teknis, rencana tiap tahap. `catatan.md` — log kerja lokal untuk pengembang/AI berikutnya (tidak di-commit, ada di `.gitignore`).
 
-Status: **Tahap 2 (Kasir jualan)** selesai di sisi kode — kasir Windows (scan, keranjang, bayar tunai/transfer/campuran, struk & laci, offline, kas, void, stok, ajukan harga, label), persetujuan/pelanggan/rekening/tutup kas di Manajemen, cek versi minimum. Yang perlu diuji di perangkat keras Windows ada di `docs/uji-windows-tahap-2.md`. Tahap 1 (Fondasi): katalog, harga, stok dasar, akun, perangkat, impor.
+Status: **Tahap 3 (Gudang)** selesai di sisi kode — aplikasi Gudang (PDA): barang masuk dari supplier, kirim & terima surat jalan (FEFO, selisih, rusak), permintaan barang, retur ke pusat, cek stok; di Manajemen: barang masuk, surat jalan + PDF, permintaan, stok minimum, supplier, produk draft; Kasir menampilkan stok dalam perjalanan. Uji di PDA SEUIC: `docs/uji-pda-tahap-3.md`. Tahap 2 (Kasir jualan) dan Tahap 1 (Fondasi) selesai; sisa uji perangkat keras Windows ada di `docs/uji-windows-tahap-2.md`.
 
 ## 1. Menjalankan server di Mac (untuk mencoba)
 
@@ -39,7 +39,7 @@ Lalu pilih salah satu:
 php artisan db:seed --class=DemoSeeder
 ```
 Membuat Gudang Pusat + 5 cabang (Ngawi, Madiun, Caruban, Maospati, Sine), 30 produk dengan stok. PIN demo:
-owner `271828`, admin `314159`, staf cabang ke-n `4n0n01` / `4n0n02` (misalnya staf Ngawi: `410101`, `410102`).
+owner `271828`, admin `314159`, staf lokasi ke-n `4n0n01` / `4n0n02` dengan n = 1 untuk Gudang Pusat (misalnya staf pusat `410101`, staf Ngawi `420201`, `420202`).
 
 **b. Pemasangan sungguhan:**
 ```bash

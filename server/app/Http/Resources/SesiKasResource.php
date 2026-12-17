@@ -14,7 +14,7 @@ class SesiKasResource extends JsonResource
             'id' => $this->id,
             'tanggal' => $this->tanggal->toDateString(),
             'status' => $this->status,
-            'lokasi' => ['id' => $this->lokasi_id, 'kode' => $this->lokasi->kode, 'nama' => $this->lokasi->nama],
+            'lokasi' => ['id' => $this->lokasi_id, 'kode' => $this->lokasi->kode, 'nama' => $this->lokasi->nama, 'jenis' => $this->lokasi->jenis],
             'perangkat' => ['id' => $this->perangkat_id, 'nama' => $this->perangkat->nama],
             'modal_awal' => (int) $this->modal_awal,
             'dibuka_pada' => $this->dibuka_pada->toIso8601String(),

@@ -11,8 +11,14 @@ use App\Models\Lokasi;
 use App\Models\Pelanggan;
 use App\Models\Pengguna;
 use App\Models\Perangkat;
-use App\Models\Rekening;
+use App\Models\Persetujuan;
 use App\Models\Produk;
+use App\Models\Rekening;
+use App\Models\SesiKas;
+use App\Models\StokMinimum;
+use App\Models\Supplier;
+use App\Services\Gudang\PermintaanService;
+use App\Services\Gudang\SuratJalanService;
 use App\Services\HargaService;
 use App\Services\KasService;
 use App\Services\KatalogService;
@@ -22,6 +28,7 @@ use App\Services\PengajuanHargaService;
 use App\Services\StokService;
 use App\Services\TransaksiService;
 use App\Support\Barcode;
+use App\Support\Jumlah;
 use App\Support\Konteks;
 use App\Support\Pin;
 use Illuminate\Database\Seeder;
@@ -84,6 +91,7 @@ class DemoSeeder extends Seeder
             $pelanggan = $this->pelanggan($owner);
             $this->rekening();
             $this->kasKemarin($lokasi, $staf, $produk, $pelanggan);
+            $this->gudang($lokasi, $staf, $produk);
             Konteks::saat()->pengguna = $owner;
         });
     }
@@ -207,7 +215,7 @@ class DemoSeeder extends Seeder
 
     private function hargaCabang(Pengguna $owner, array $staf, array $produk): void
     {
-        if (\App\Models\Persetujuan::exists()) {
+        if (Persetujuan::exists()) {
             return;
         }
         $layanan = app(PengajuanHargaService::class);
@@ -276,7 +284,7 @@ class DemoSeeder extends Seeder
      */
     private function kasKemarin(array $lokasi, array $staf, array $produk, array $pelanggan): void
     {
-        if (\App\Models\SesiKas::exists()) {
+        if (SesiKas::exists()) {
             return;
         }
         $kas = app(KasService::class);
@@ -352,6 +360,43 @@ class DemoSeeder extends Seeder
             }
         } finally {
             Carbon::setTestNow();
+        }
+    }
+
+    /** Tahap 3: supplier, 2 surat jalan dalam perjalanan ke Ngawi, 1 permintaan barang, stok minimum. */
+    private function gudang(array $lokasi, array $staf, array $produk): void
+    {
+        if (Supplier::exists()) {
+            return;
+        }
+        foreach (['PT Agro Makmur Sentosa', 'CV Tani Jaya Abadi', 'PT Pupuk Sriwijaya (distributor)'] as $nama) {
+            Supplier::create(['nama' => $nama, 'telepon' => '031-'.random_int(5000000, 5999999)]);
+        }
+        $pst = $lokasi['PST'];
+        $ngw = $lokasi['NGW'];
+        $k = Konteks::saat();
+        $stok = app(StokService::class);
+        $adaDiPusat = array_values(array_filter($produk, fn (Produk $p) => Jumlah::banding($stok->tersedia($p, $pst->id), '10') >= 0));
+
+        $pdaPusat = Perangkat::firstOrCreate(['nama' => 'PDA Gudang Pusat'], ['jenis' => JenisPerangkat::Gudang, 'lokasi_id' => $pst->id, 'terdaftar_pada' => now()]);
+        $stafPusat = $staf['PST'][0];
+        $k->pengguna = $stafPusat;
+        $k->perangkat = $pdaPusat;
+        $sj = app(SuratJalanService::class);
+        foreach ([[0, 1], [2, 3, 4]] as $urut) {
+            $baris = array_map(fn ($i) => ['satuan_produk_id' => $adaDiPusat[$i]->satuanDasar->id, 'jumlah' => '5'], $urut);
+            $draf = $sj->buatDraf($stafPusat, ['tujuan_lokasi_id' => $ngw->id]);
+            $sj->kirim($draf, $stafPusat, $pdaPusat, $baris);
+        }
+
+        $k->pengguna = $staf['NGW'][0];
+        $k->perangkat = null;
+        app(PermintaanService::class)->buat($staf['NGW'][0], [
+            'catatan' => 'Stok menipis menjelang musim tanam',
+            'baris' => [['satuan_produk_id' => $adaDiPusat[5]->satuanDasar->id, 'jumlah' => '10']],
+        ]);
+        foreach (array_slice($adaDiPusat, 0, 3) as $p) {
+            StokMinimum::create(['produk_id' => $p->id, 'lokasi_id' => $ngw->id, 'jumlah_dasar' => '1000']);
         }
     }
 }

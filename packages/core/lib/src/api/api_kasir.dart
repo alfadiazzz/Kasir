@@ -17,11 +17,11 @@ class ApiKasir {
   Map<String, dynamic> _satu(Map<String, dynamic> r) => (r['data'] as Map).cast<String, dynamic>();
 
   // Katalog
-  Future<HalamanKatalog> halamanKatalog({String? sejak, int? setelah, int batas = 1000}) async => HalamanKatalog.dariJson(await _api.get('/katalog/sinkron', query: {
+  Future<HalamanKatalog> halamanKatalog({String? sejak, int? setelah, int batas = 1000}) async => HalamanKatalog.dariJson(_satu(await _api.get('/katalog/sinkron', query: {
         'sejak': ?sejak,
         'setelah': ?setelah,
         'batas': batas,
-      }));
+      })));
 
   // Transaksi. `kunci` HARUS dipakai ulang saat mengirim ulang transaksi yang sama.
   Future<HasilKirimTransaksi> kirimTransaksi(Map<String, dynamic> isi, {required String kunci}) async {
@@ -91,8 +91,11 @@ class ApiKasir {
   }
 
   // Stok & pengajuan harga
-  Future<List<BatchStokInfo>> stokPerBatch(int produkId) async =>
-      _data(await _api.get('/stok', query: {'produk_id': produkId})).map(BatchStokInfo.dariJson).toList();
+  /// Stok per batch di semua lokasi + kiriman yang masih dalam perjalanan (surat jalan berstatus dikirim).
+  Future<(List<BatchStokInfo>, List<Map<String, dynamic>>)> stokPerBatch(int produkId) async {
+    final r = await _api.get('/stok', query: {'produk_id': produkId});
+    return (_data(r).map(BatchStokInfo.dariJson).toList(), ((r['dalam_perjalanan'] as List?) ?? const []).map((e) => (e as Map).cast<String, dynamic>()).toList());
+  }
 
   Future<Persetujuan> ajukanHarga({required int satuanId, required String tingkat, required int hargaBaru, required String alasan, String? berlakuSampai}) async =>
       Persetujuan.dariJson(_satu(await _api.post('/pengajuan-harga', data: {

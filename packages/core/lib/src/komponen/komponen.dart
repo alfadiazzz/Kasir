@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../tema/tema.dart';
@@ -15,10 +16,10 @@ class BadgeStatus extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (latar, depan, ikon) = switch (jenis) {
-      JenisStatus.sukses => (WarnaTani.daun100, WarnaTani.daun700, Icons.check_circle_outline),
-      JenisStatus.peringatan => (WarnaTani.gabah100, WarnaTani.arang900, Icons.schedule),
-      JenisStatus.bahaya => (WarnaTani.bata100, WarnaTani.bata600, Icons.error_outline),
-      JenisStatus.info => (WarnaTani.langit100, WarnaTani.langit600, Icons.info_outline),
+      JenisStatus.sukses => (WarnaTani.daun100, WarnaTani.daun700, LucideIcons.circleCheck),
+      JenisStatus.peringatan => (WarnaTani.gabah100, WarnaTani.arang900, LucideIcons.clock),
+      JenisStatus.bahaya => (WarnaTani.bata100, WarnaTani.bata600, LucideIcons.circleAlert),
+      JenisStatus.info => (WarnaTani.langit100, WarnaTani.langit600, LucideIcons.info),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -46,7 +47,7 @@ class LogoTani extends StatelessWidget {
       width: ukuran,
       height: ukuran,
       decoration: const BoxDecoration(color: WarnaTani.daun700, shape: BoxShape.circle),
-      child: Icon(Icons.eco_outlined, color: WarnaTani.putih, size: ukuran * 0.6),
+      child: Icon(LucideIcons.leaf, color: WarnaTani.putih, size: ukuran * 0.6),
     );
     if (!denganTeks) return lingkaran;
     return Row(mainAxisSize: MainAxisSize.min, children: [
@@ -74,7 +75,7 @@ class BilahKoneksi extends StatelessWidget {
         color: WarnaTani.bata600,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         child: Row(children: [
-          const Icon(Icons.wifi_off, color: WarnaTani.putih, size: 16),
+          const Icon(LucideIcons.wifiOff, color: WarnaTani.putih, size: 16),
           const SizedBox(width: 8),
           Expanded(child: Text(pesan, style: const TextStyle(color: WarnaTani.putih, fontWeight: FontWeight.w600))),
         ]),
@@ -95,7 +96,7 @@ class KotakGalat extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(color: WarnaTani.bata100, borderRadius: BorderRadius.circular(UkuranTani.radiusInput)),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Icon(Icons.error_outline, color: WarnaTani.bata600, size: 20),
+          const Icon(LucideIcons.circleAlert, color: WarnaTani.bata600, size: 20),
           const SizedBox(width: 8),
           Expanded(child: Text(pesan, style: const TextStyle(color: WarnaTani.bata600, fontWeight: FontWeight.w600))),
         ]),
@@ -129,7 +130,7 @@ class StatusKosong extends StatelessWidget {
 void tampilkanToast(BuildContext context, String pesan, {bool galat = false}) {
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
     content: Row(children: [
-      Icon(galat ? Icons.error_outline : Icons.check_circle_outline, color: WarnaTani.putih),
+      Icon(galat ? LucideIcons.circleAlert : LucideIcons.circleCheck, color: WarnaTani.putih),
       const SizedBox(width: 8),
       Expanded(child: Text(pesan)),
     ]),

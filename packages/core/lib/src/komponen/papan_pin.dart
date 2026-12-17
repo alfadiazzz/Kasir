@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -113,7 +114,7 @@ class _PapanPinState extends State<PapanPin> {
         Row(mainAxisSize: MainAxisSize.min, children: [
           const SizedBox(width: 88),
           tombol('0', aksi: () => _tekan('0')),
-          tombol('', aksi: _hapus, ikon: Icons.backspace_outlined, semantik: 'Hapus satu digit'),
+          tombol('', aksi: _hapus, ikon: LucideIcons.delete, semantik: 'Hapus satu digit'),
         ]),
       ]),
     );

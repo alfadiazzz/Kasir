@@ -67,10 +67,13 @@ class _Api extends ApiKasir {
   }
 
   @override
-  Future<List<BatchStokInfo>> stokPerBatch(int produkId) async => const [
+  Future<(List<BatchStokInfo>, List<Map<String, dynamic>>)> stokPerBatch(int produkId) async => (const [
         BatchStokInfo(lokasiId: 2, namaLokasi: 'Cabang Ngawi', jumlah: '5.000', kondisi: 'baik', kedaluwarsa: '2027-01-12'),
         BatchStokInfo(lokasiId: 3, namaLokasi: 'Cabang Madiun', jumlah: '9.000', kondisi: 'baik'),
-      ];
+      ], const [
+        <String, dynamic>{'nomor': 'SJ-261217-001', 'tujuan': {'id': 2, 'nama': 'Cabang Ngawi'}, 'jumlah': '12.000'},
+        <String, dynamic>{'nomor': 'SJ-261217-002', 'tujuan': {'id': 3, 'nama': 'Cabang Madiun'}, 'jumlah': '7.000'},
+      ]);
 
   @override
   Future<Persetujuan> ajukanHarga({required int satuanId, required String tingkat, required int hargaBaru, required String alasan, String? berlakuSampai}) async {
@@ -212,6 +215,7 @@ void main() {
     expect(find.text('Cabang Ngawi'), findsOneWidget);
     expect(find.textContaining('ED 12-01-2027'), findsOneWidget);
     expect(find.text('Cabang Madiun'), findsOneWidget);
+    expect(find.textContaining('SJ-261217-'), findsNothing, reason: 'dalam perjalanan hanya untuk cabang perangkat ini (belum diketahui di test)');
 
     await t.tap(find.text('Ajukan perubahan harga'));
     await t.pumpAndSettle();

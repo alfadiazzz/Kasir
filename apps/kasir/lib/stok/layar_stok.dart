@@ -40,6 +40,7 @@ class _CekStokState extends ConsumerState<_CekStok> {
   List<ProdukKatalog> _hasil = const [];
   ProdukKatalog? _pilih;
   List<BatchStokInfo>? _batch;
+  List<Map<String, dynamic>> _perjalanan = const [];
   String? _galatBatch;
 
   @override
@@ -57,8 +58,8 @@ class _CekStokState extends ConsumerState<_CekStok> {
   Future<void> _buka(ProdukKatalog p) async {
     setState(() { _pilih = p; _batch = null; _galatBatch = null; });
     try {
-      final b = await ref.read(apiKasirProvider).stokPerBatch(p.id);
-      if (mounted && _pilih?.id == p.id) setState(() => _batch = b);
+      final (b, jalan) = await ref.read(apiKasirProvider).stokPerBatch(p.id);
+      if (mounted && _pilih?.id == p.id) setState(() { _batch = b; _perjalanan = jalan; });
     } on GalatApi catch (e) {
       if (mounted) setState(() => _galatBatch = e.pesan);
     }
@@ -111,6 +112,15 @@ class _CekStokState extends ConsumerState<_CekStok> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(e.key + (e.value.first.lokasiId == lokasiSaya ? ' (cabang ini)' : ''), style: const TextStyle(fontWeight: FontWeight.w600)),
             for (final b in e.value) Text('   ${FormatTani.jumlah(b.jumlah)} · ${_tgl(b.kedaluwarsa)}${b.kondisi != 'baik' ? ' · ${b.kondisi}' : ''}'),
+          ]),
+        ),
+      for (final j in _perjalanan.where((j) => (j['tujuan'] as Map)['id'] == lokasiSaya))
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Row(children: [
+            const BadgeStatus('Dalam perjalanan', jenis: JenisStatus.info),
+            const SizedBox(width: 8),
+            Text('${FormatTani.jumlah(j['jumlah'] as String)} ke cabang ini · ${j['nomor']}'),
           ]),
         ),
       const SizedBox(height: 24),

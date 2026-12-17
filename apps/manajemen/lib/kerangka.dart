@@ -5,9 +5,10 @@ import 'package:tani99_core/tani99_core.dart';
 import 'layar/beranda.dart';
 import 'layar/data.dart';
 import 'layar/persetujuan.dart';
+import 'layar/stok.dart';
 
 /// Navigasi desain.md §5.1: HP = tab bawah, Mac/layar lebar = sidebar kiri.
-/// Beranda · Persetujuan (Owner/Admin, dengan badge jumlah menunggu) · Data · Akun. Laporan menyusul (Tahap 5).
+/// Beranda · Persetujuan (Owner/Admin, dengan badge jumlah menunggu) · Stok · Data · Akun. Laporan menyusul (Tahap 5).
 class KerangkaManajemen extends ConsumerStatefulWidget {
   const KerangkaManajemen({super.key, required this.sesi});
 
@@ -21,10 +22,11 @@ class _KerangkaManajemenState extends ConsumerState<KerangkaManajemen> {
   int _tab = 0;
 
   List<(IconData, IconData, String, Widget)> get _menu => [
-        (Icons.home_outlined, Icons.home, 'Beranda', LayarBeranda(sesi: widget.sesi)),
-        if (widget.sesi.boleh('persetujuan.lihat')) (Icons.fact_check_outlined, Icons.fact_check, 'Persetujuan', LayarPersetujuan(sesi: widget.sesi)),
-        (Icons.inventory_2_outlined, Icons.inventory_2, 'Data', LayarData(sesi: widget.sesi)),
-        (Icons.person_outline, Icons.person, 'Akun', _LayarAkunSaya(sesi: widget.sesi)),
+        (LucideIcons.house, LucideIcons.house, 'Beranda', LayarBeranda(sesi: widget.sesi)),
+        if (widget.sesi.boleh('persetujuan.lihat')) (LucideIcons.clipboardCheck, LucideIcons.clipboardCheck, 'Persetujuan', LayarPersetujuan(sesi: widget.sesi)),
+        if (widget.sesi.boleh('suratjalan.lihat')) (LucideIcons.warehouse, LucideIcons.warehouse, 'Stok', LayarStokMenu(sesi: widget.sesi)),
+        (LucideIcons.database, LucideIcons.database, 'Data', LayarData(sesi: widget.sesi)),
+        (LucideIcons.user, LucideIcons.user, 'Akun', _LayarAkunSaya(sesi: widget.sesi)),
       ];
 
   /// Ikon dengan badge jumlah pengajuan yang menunggu (diperbarui saat aplikasi dibuka/ditarik; push di Tahap 5).
@@ -92,7 +94,7 @@ class _LayarAkunSaya extends ConsumerWidget {
         const SizedBox(height: 8),
         Text('Perangkat: ${sesi.perangkat?.nama ?? '-'}', style: Theme.of(context).textTheme.bodySmall),
         const SizedBox(height: 32),
-        OutlinedButton.icon(onPressed: () => ref.read(sesiProvider.notifier).keluar(), icon: const Icon(Icons.logout), label: const Text('Keluar')),
+        OutlinedButton.icon(onPressed: () => ref.read(sesiProvider.notifier).keluar(), icon: const Icon(LucideIcons.logOut), label: const Text('Keluar')),
       ],
     );
   }

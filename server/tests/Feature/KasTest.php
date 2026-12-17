@@ -55,7 +55,8 @@ class KasTest extends TestCase
     {
         $this->masukKasir();
         $this->postJson('/api/v1/kas/buka', ['modal_awal' => 200000])->assertCreated()
-            ->assertJsonPath('data.status', 'buka')->assertJsonPath('data.modal_awal', 200000)->assertJsonPath('data.tanggal', today()->toDateString());
+            ->assertJsonPath('data.status', 'buka')->assertJsonPath('data.modal_awal', 200000)->assertJsonPath('data.tanggal', today()->toDateString())
+            ->assertJsonPath('data.lokasi.jenis', 'cabang'); // aplikasi membaca lokasi lengkap (bug uji Windows)
         $this->assertSame($this->kasir->id, SesiKas::sole()->perangkat_id);
     }
 

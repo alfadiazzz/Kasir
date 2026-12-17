@@ -85,6 +85,38 @@ class StokService
         return $hasil;
     }
 
+    /**
+     * Kurangi dari satu batch tertentu (mis. membatalkan barang masuk). Ditolak kalau isi batch kurang.
+     *
+     * @throws StokTidakCukupException
+     */
+    public function kurangiBatch(int $batchId, string $jumlah, string $jenis, Model $referensi, ?string $catatan = null): MutasiStok
+    {
+        $this->pastikanTransaksi();
+        $jumlah = $this->pastikanPositif($jumlah);
+        $b = BatchStok::with('produk.satuanDasar')->lockForUpdate()->findOrFail($batchId);
+        if (Jumlah::banding($b->jumlah, $jumlah) < 0) {
+            throw new StokTidakCukupException($b->produk->nama, (string) $b->jumlah, $jumlah, $b->produk->satuanDasar?->nama ?? '');
+        }
+        $saldo = Jumlah::kurang($b->jumlah, $jumlah);
+        $b->update(['jumlah' => $saldo]);
+
+        return $this->catat($b, $jenis, Jumlah::negasi($jumlah), $saldo, $referensi, $catatan);
+    }
+
+    /** Semua stok produk di semua lokasi (baik + rusak) ditambah yang sedang dalam perjalanan, untuk HPP rata-rata. */
+    public function totalSemuaLokasi(int $produkId): string
+    {
+        $diGudang = (string) (BatchStok::where('produk_id', $produkId)->sum('jumlah') ?: '0');
+        $diJalan = (string) (DB::table('surat_jalan_batch')
+            ->join('surat_jalan_baris', 'surat_jalan_baris.id', '=', 'surat_jalan_batch.surat_jalan_baris_id')
+            ->join('surat_jalan', 'surat_jalan.id', '=', 'surat_jalan_baris.surat_jalan_id')
+            ->where('surat_jalan.status', 'dikirim')->where('surat_jalan_baris.produk_id', $produkId)
+            ->sum('surat_jalan_batch.jumlah_dasar') ?: '0');
+
+        return Jumlah::tambah(Jumlah::bulat($diGudang), Jumlah::bulat($diJalan));
+    }
+
     /** Stok layak jual (kondisi baik, belum kedaluwarsa) dalam satuan dasar. */
     public function tersedia(Produk $produk, int $lokasiId): string
     {
