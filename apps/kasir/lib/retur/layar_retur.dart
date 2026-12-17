@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tani99_core/tani99_core.dart';
 
 import '../kas/layar_kas.dart';
+import '../transaksi/dialog_pelanggan.dart';
 import '../transaksi/state.dart';
 import '../umum/otorisasi.dart';
 
@@ -118,6 +119,44 @@ class _TabBaruState extends ConsumerState<_TabBaru> {
     }
   }
 
+  /// Pelanggan terdaftar tanpa struk (B4): pilih pelanggan → pilih transaksinya dari riwayat belanja.
+  Future<void> _dariPelanggan() async {
+    final api = ref.read(apiKasirProvider);
+    final h = await DialogCariPelanggan.tampil(context, api);
+    final p = h?.pelanggan;
+    if (p == null || !mounted) return;
+    try {
+      final (_, riwayat) = await api.detailPelanggan(p.id);
+      if (!mounted) return;
+      final nomor = await showDialog<String>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text('Belanja ${p.nama}'),
+          content: SizedBox(
+            width: 460,
+            child: riwayat.isEmpty
+                ? const Text('Belum ada belanja.')
+                : ListView(shrinkWrap: true, children: [
+                    for (final r in riwayat)
+                      if (r['status'] == 'selesai')
+                        ListTile(
+                          title: Text('${r['nomor']}'),
+                          subtitle: Text('${tanggalPendek(DateTime.parse(r['dibuat_pada'] as String))} · ${r['lokasi']} · ${FormatTani.rupiah((r['total'] as num).toInt())}'),
+                          onTap: () => Navigator.of(c).pop(r['nomor'] as String),
+                        ),
+                  ]),
+          ),
+          actions: [TextButton(onPressed: () => Navigator.of(c).pop(), child: const Text('Batal'))],
+        ),
+      );
+      if (nomor == null || !mounted) return;
+      _nomor.text = nomor;
+      await _cari();
+    } on GalatApi catch (e) {
+      if (mounted) tampilkanToast(context, e.pesan, galat: true);
+    }
+  }
+
   List<Map<String, dynamic>> get _baris => [
     for (final b in _c?.baris ?? const <BarisBisaRetur>[])
       if (jumlahRetur(_jumlah[b.id]!.text) case final j?) {'transaksi_baris_id': b.id, 'jumlah': j, 'kondisi': _kondisi[b.id]},
@@ -193,6 +232,8 @@ class _TabBaruState extends ConsumerState<_TabBaru> {
               ),
               const SizedBox(width: 12),
               FilledButton(onPressed: online && !_sibuk ? _cari : null, child: const Text('Cari')),
+          const SizedBox(width: 8),
+          OutlinedButton(onPressed: online && !_sibuk ? _dariPelanggan : null, child: const Text('Tanpa struk: cari pelanggan')),
             ],
           ),
           if (!online) const Padding(padding: EdgeInsets.only(top: 8), child: KotakGalat('Retur hanya bisa saat online.')),

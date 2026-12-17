@@ -26,11 +26,7 @@ class _LayarPelangganState extends ConsumerState<LayarPelanggan> {
   void _cari(String t) => setState(() { _daftar = _muat(t); });
 
   Future<void> _buka(Pelanggan p) async {
-    final berubah = await showDialog<bool>(context: context, builder: (_) => _DialogPelanggan(
-            awal: p,
-            api: ref.read(apiKasirProvider),
-            bolehAtur: widget.sesi.boleh('pelanggan.atur_tingkat'),
-            bolehBatas: widget.sesi.boleh('pelanggan.atur_batas_bon')));
+    final berubah = await bukaDetailPelanggan(context, ref.read(apiKasirProvider), widget.sesi, p);
     if (berubah == true) setState(() { _daftar = _muat(''); });
   }
 
@@ -62,6 +58,12 @@ class _LayarPelangganState extends ConsumerState<LayarPelanggan> {
         ]),
       );
 }
+
+/// Buka detail pelanggan dari layar lain (mis. Data › Bon). Mengembalikan true bila data diubah.
+Future<bool?> bukaDetailPelanggan(BuildContext context, ApiKasir api, StatusSesi sesi, Pelanggan p) => showDialog<bool>(
+      context: context,
+      builder: (_) => _DialogPelanggan(awal: p, api: api, bolehAtur: sesi.boleh('pelanggan.atur_tingkat'), bolehBatas: sesi.boleh('pelanggan.atur_batas_bon')),
+    );
 
 class _DialogPelanggan extends StatefulWidget {
   const _DialogPelanggan({required this.awal, required this.api, required this.bolehAtur, required this.bolehBatas});

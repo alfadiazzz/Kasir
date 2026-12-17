@@ -54,6 +54,15 @@ class _Api extends ApiKasir {
   }
 
   @override
+  Future<(Pelanggan, List<Map<String, dynamic>>)> detailPelanggan(int id) async => (
+        Pelanggan.dariJson(_l('pelanggan_cari').first),
+        [
+          {'id': 9, 'nomor': 'T99-NGW-261214-001', 'lokasi': 'Cabang Ngawi', 'total': 73000, 'status': 'selesai', 'dibuat_pada': '2026-12-14T09:00:00+07:00'},
+          {'id': 8, 'nomor': 'T99-NGW-261213-004', 'lokasi': 'Cabang Ngawi', 'total': 10000, 'status': 'batal', 'dibuat_pada': '2026-12-13T09:00:00+07:00'},
+        ],
+      );
+
+  @override
   Future<CariRetur> cariRetur(String nomor) async {
     panggilan.add('cari:$nomor');
     return CariRetur.dariJson(_d('retur_cari'));
@@ -215,5 +224,17 @@ void main() {
     expect(find.textContaining(m.nomor), findsOneWidget);
     expect(find.text('Menunggu'), findsOneWidget);
     expect(find.text('Proses'), findsNothing);
+  });
+
+  testWidgets('Retur tanpa struk: cari pelanggan → pilih transaksi dari riwayat (yang batal tidak tampil)', (t) async {
+    await pasang(t, const LayarRetur());
+    await t.tap(find.text('Tanpa struk: cari pelanggan'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Pak Slamet'));
+    await t.pumpAndSettle();
+    expect(find.text('T99-NGW-261213-004'), findsNothing);
+    await t.tap(find.text('T99-NGW-261214-001'));
+    await t.pumpAndSettle();
+    expect(api.panggilan, ['cari:T99-NGW-261214-001']);
   });
 }

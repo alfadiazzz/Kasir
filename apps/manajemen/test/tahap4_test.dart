@@ -120,7 +120,7 @@ void main() {
   });
 
   testWidgets('Bon: total piutang, per cabang, bon tertua di atas', (t) async {
-    await _pasang(t, const LayarBonManajemen());
+    final api = await _pasang(t, const LayarBonManajemen(sesi: _admin));
     final r = RingkasanPiutang.dariJson(_d('bon_ringkasan'));
     expect(find.text(FormatTani.rupiah(r.total)), findsOneWidget);
     for (final c in r.perCabang) {
@@ -130,5 +130,9 @@ void main() {
     final pertama = t.getTopLeft(find.textContaining(l.first.nomorTransaksi)).dy;
     final terakhir = t.getTopLeft(find.textContaining(l.last.nomorTransaksi)).dy;
     expect(pertama, lessThanOrEqualTo(terakhir));
+    await t.tap(find.textContaining(l.first.nomorTransaksi));
+    await t.pumpAndSettle();
+    expect(find.text('Riwayat poin'), findsOneWidget, reason: 'ketuk bon membuka detail pelanggan');
+    expect(api.ubah, isNull);
   });
 }
