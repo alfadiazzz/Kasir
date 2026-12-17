@@ -16,17 +16,29 @@ class LayarProduk extends ConsumerStatefulWidget {
 
 class _LayarProdukState extends ConsumerState<LayarProduk> {
   final _cari = TextEditingController();
-  var _draft = false;
+  String? _filterStatus; // null = semua, 'aktif', 'draft'
+  int? _pilihId;
   late var _muat = _ambil();
 
-  Future<List<Map<String, dynamic>>> _ambil() =>
-      ambilDaftar(ref, '/produk', query: {'per_halaman': 100, if (_cari.text.trim().isNotEmpty) 'cari': _cari.text.trim(), if (_draft) 'status': 'draft'});
+  Future<List<Map<String, dynamic>>> _ambil() => ambilDaftar(
+        ref,
+        '/produk',
+        query: {
+          'per_halaman': 100,
+          if (_cari.text.trim().isNotEmpty) 'cari': _cari.text.trim(),
+          if (_filterStatus != null) 'status': _filterStatus,
+        },
+      );
 
   void _ulang() => setState(() {
     _muat = _ambil();
   });
 
-  Future<void> _buka(int? id) async {
+  Future<void> _buka(int? id, {bool layarLebar = false}) async {
+    if (layarLebar && id != null) {
+      setState(() => _pilihId = id);
+      return;
+    }
     await Navigator.push(
       context,
       MaterialPageRoute<void>(
@@ -38,83 +50,177 @@ class _LayarProdukState extends ConsumerState<LayarProduk> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Produk & harga')),
-      floatingActionButton: widget.sesi.boleh('katalog.kelola')
-          ? FloatingActionButton.extended(onPressed: () => _buka(null), icon: const Icon(Icons.add), label: const Text('Produk baru'))
-          : null,
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: TextField(
-              controller: _cari,
-              textInputAction: TextInputAction.search,
-              onSubmitted: (_) => _ulang(),
-              decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search),
-                hintText: 'Cari nama, kode, merek, atau barcode',
-                suffixIcon: IconButton(
-                  icon: const Icon(Icons.clear),
-                  onPressed: () {
-                    _cari.clear();
-                    _ulang();
-                  },
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final lebar = constraints.maxWidth >= 960;
+        final daftarPanel = Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              child: TextField(
+                controller: _cari,
+                textInputAction: TextInputAction.search,
+                onSubmitted: (_) => _ulang(),
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(LucideIcons.search),
+                  hintText: 'Cari nama, kode, merek, atau barcode',
+                  suffixIcon: IconButton(
+                    icon: const Icon(LucideIcons.x),
+                    onPressed: () {
+                      _cari.clear();
+                      _ulang();
+                    },
+                  ),
                 ),
               ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: FilterChip(
-                label: const Text('Draft dari gudang (perlu dilengkapi)'),
-                selected: _draft,
-                onSelected: (v) {
-                  _draft = v;
-                  _ulang();
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    ChoiceChip(
+                      label: const Text('Semua'),
+                      selected: _filterStatus == null,
+                      onSelected: (_) {
+                        _filterStatus = null;
+                        _ulang();
+                      },
+                    ),
+                    ChoiceChip(
+                      label: const Text('Aktif'),
+                      selected: _filterStatus == 'aktif',
+                      onSelected: (_) {
+                        _filterStatus = 'aktif';
+                        _ulang();
+                      },
+                    ),
+                    FilterChip(
+                      label: const Text('Draft dari gudang (perlu dilengkapi)'),
+                      selected: _filterStatus == 'draft',
+                      onSelected: (v) {
+                        _filterStatus = v ? 'draft' : null;
+                        _ulang();
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Expanded(
+              child: DaftarServer(
+                muat: _muat,
+                kosong: _filterStatus == 'draft' ? 'Tidak ada produk draft.' : 'Produk tidak ditemukan.',
+                item: (p) {
+                  final id = p['id'] as int;
+                  final satuan = (p['satuan'] as List).cast<Map<String, dynamic>>();
+                  final dasar = satuan.where((s) => s['adalah_dasar'] == true).firstOrNull;
+                  final harga = dasar?['harga_eceran'] as int?;
+                  final terpilih = lebar && _pilihId == id;
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    child: Material(
+                      color: terpilih ? WarnaTani.daun100 : WarnaTani.putih,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        side: BorderSide(color: terpilih ? WarnaTani.daun700 : WarnaTani.arang300, width: terpilih ? 1.8 : 1),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: ListTile(
+                        title: Text(p['nama'] as String, style: const TextStyle(fontWeight: FontWeight.w600)),
+                        subtitle: Text([p['kode'], if (p['merek'] != null) p['merek'], if (p['kategori'] != null) (p['kategori'] as Map)['nama']].join(' · ')),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (p['status'] == 'draft') const BadgeStatus('Draft', jenis: JenisStatus.peringatan),
+                            if (p['status'] == 'nonaktif') const BadgeStatus('Nonaktif', jenis: JenisStatus.bahaya),
+                            const SizedBox(width: 8),
+                            Text(
+                              harga == null ? 'Belum ada harga' : '${FormatTani.rupiah(harga)}/${dasar!['nama']}',
+                              style: const TextStyle(fontWeight: FontWeight.w600, fontFeatures: TemaTani.angka),
+                            ),
+                          ],
+                        ),
+                        onTap: () => _buka(id, layarLebar: lebar),
+                      ),
+                    ),
+                  );
                 },
               ),
             ),
-          ),
-          Expanded(
-            child: DaftarServer(
-              muat: _muat,
-              kosong: _draft ? 'Tidak ada produk draft.' : 'Produk tidak ditemukan.',
-              item: (p) {
-                final satuan = (p['satuan'] as List).cast<Map<String, dynamic>>();
-                final dasar = satuan.where((s) => s['adalah_dasar'] == true).firstOrNull;
-                final harga = dasar?['harga_eceran'] as int?;
-                return ListTile(
-                  title: Text(p['nama'] as String),
-                  subtitle: Text([p['kode'], if (p['merek'] != null) p['merek'], if (p['kategori'] != null) (p['kategori'] as Map)['nama']].join(' · ')),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (p['status'] == 'draft') const BadgeStatus('Draft', jenis: JenisStatus.peringatan),
-                      if (p['status'] == 'nonaktif') const BadgeStatus('Nonaktif', jenis: JenisStatus.bahaya),
-                      const SizedBox(width: 8),
-                      Text(harga == null ? 'Belum ada harga' : '${FormatTani.rupiah(harga)}/${dasar!['nama']}'),
-                    ],
+          ],
+        );
+
+        return Scaffold(
+          appBar: AppBar(
+            title: const Text('Produk & harga'),
+            actions: [
+              if (lebar && widget.sesi.boleh('katalog.kelola'))
+                Padding(
+                  padding: const EdgeInsets.only(right: 16),
+                  child: FilledButton.icon(
+                    onPressed: () => _buka(null),
+                    icon: const Icon(LucideIcons.plus, size: 18),
+                    label: const Text('Produk baru'),
                   ),
-                  onTap: () => _buka(p['id'] as int),
-                );
-              },
-            ),
+                ),
+            ],
           ),
-        ],
-      ),
+          floatingActionButton: !lebar && widget.sesi.boleh('katalog.kelola')
+              ? FloatingActionButton.extended(onPressed: () => _buka(null), icon: const Icon(LucideIcons.plus), label: const Text('Produk baru'))
+              : null,
+          body: lebar
+              ? Row(
+                  children: [
+                    Container(
+                      width: 420,
+                      decoration: const BoxDecoration(
+                        color: WarnaTani.krem50,
+                        border: Border(right: BorderSide(color: WarnaTani.arang300)),
+                      ),
+                      child: daftarPanel,
+                    ),
+                    Expanded(
+                      child: _pilihId == null
+                          ? const Center(
+                              child: Padding(
+                                padding: EdgeInsets.all(24),
+                                child: Text(
+                                  'Pilih produk di daftar sebelah kiri untuk melihat atau mengubah detail & harga.',
+                                  style: TextStyle(color: WarnaTani.arang600),
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                            )
+                          : LayarDetailProduk(
+                              key: ValueKey(_pilihId),
+                              sesi: widget.sesi,
+                              id: _pilihId,
+                              sematkan: true,
+                              saatSimpan: _ulang,
+                            ),
+                    ),
+                  ],
+                )
+              : daftarPanel,
+        );
+      },
     );
   }
 }
 
 /// Detail / formulir produk. [id] null = produk baru.
 class LayarDetailProduk extends ConsumerStatefulWidget {
-  const LayarDetailProduk({super.key, required this.sesi, this.id});
+  const LayarDetailProduk({super.key, required this.sesi, this.id, this.sematkan = false, this.saatSimpan});
 
   final StatusSesi sesi;
   final int? id;
+  final bool sematkan;
+  final VoidCallback? saatSimpan;
 
   @override
   ConsumerState<LayarDetailProduk> createState() => _LayarDetailProdukState();
@@ -203,6 +309,7 @@ class _LayarDetailProdukState extends ConsumerState<LayarDetailProduk> {
     if (r == null || !mounted) return;
     final baru = _produk == null;
     setState(() => _isi((r['data'] as Map).cast<String, dynamic>()));
+    widget.saatSimpan?.call();
     if (baru) _segarkan();
   }
 
@@ -325,21 +432,64 @@ class _LayarDetailProdukState extends ConsumerState<LayarDetailProduk> {
     }
     final satuan = ((_produk?['satuan'] as List?) ?? []).cast<Map<String, dynamic>>();
     final teks = Theme.of(context).textTheme;
-    return Scaffold(
-      appBar: AppBar(title: Text(_produk == null ? 'Produk baru' : _produk!['nama'] as String)),
-      body: Form(
-        key: _form,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 720),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (_produk != null) Text('Kode ${_produk!['kode']} · kode internal ${_produk!['kode_internal']}', style: teks.bodySmall),
+    final adaHpp = _produk != null && _produk!.containsKey('hpp_rata');
+    final hpp = adaHpp ? _produk!['hpp_rata'] as int? : null;
+    final eceranDasar = _dasar?['harga_eceran'] as int?;
+    final marginPersen = (hpp != null && eceranDasar != null && eceranDasar > 0) ? ((eceranDasar - hpp) * 100 / eceranDasar) : null;
+
+    final isiForm = Form(
+      key: _form,
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (widget.sematkan && _produk != null) ...[
+                    Text(_produk!['nama'] as String, style: teks.headlineSmall),
+                    const SizedBox(height: 4),
+                  ],
+                  if (_produk != null) Text('Kode ${_produk!['kode']} · kode internal ${_produk!['kode_internal']}', style: teks.bodySmall),
+                  if (adaHpp) ...[
                     const SizedBox(height: 12),
+                    Container(
+                      key: const Key('banner-hpp-owner'),
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: WarnaTani.tanah100,
+                        borderRadius: BorderRadius.circular(UkuranTani.radiusKartu),
+                        border: Border.all(color: WarnaTani.tanah600, width: 1.2),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(LucideIcons.lock, color: WarnaTani.tanah600, size: 20),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text('HPP Rata-Rata Tertimbang · Khusus Owner', style: TextStyle(color: WarnaTani.tanah600, fontSize: 12, fontWeight: FontWeight.w700)),
+                                const SizedBox(height: 2),
+                                Text(
+                                  hpp == null ? 'Belum ada HPP' : '${FormatTani.rupiah(hpp)} / ${_dasar?['nama'] ?? 'satuan dasar'}',
+                                  style: const TextStyle(color: WarnaTani.arang900, fontSize: 18, fontWeight: FontWeight.w700, fontFeatures: TemaTani.angka),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (marginPersen != null)
+                            BadgeStatus(
+                              'Margin ${marginPersen.toStringAsFixed(1).replaceAll('.', ',')}%',
+                              jenis: marginPersen >= 0 ? JenisStatus.sukses : JenisStatus.bahaya,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
                     TextFormField(
                       controller: _nama,
                       enabled: kelola,
@@ -442,35 +592,65 @@ class _LayarDetailProdukState extends ConsumerState<LayarDetailProduk> {
                       ),
                       for (final s in satuan)
                         Card(
-                          child: ListTile(
-                            title: Row(
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(UkuranTani.radiusKartu),
+                            side: const BorderSide(color: WarnaTani.arang300),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(s['nama'] as String),
-                                const SizedBox(width: 8),
-                                if (s['adalah_dasar'] == true) const BadgeStatus('Dasar', jenis: JenisStatus.info),
-                                if (s['bisa_dijual'] != true) ...[
-                                  const SizedBox(width: 8),
-                                  const BadgeStatus('Belum bisa dijual', jenis: JenisStatus.peringatan),
-                                ],
-                              ],
-                            ),
-                            subtitle: Text(
-                              [
-                                if (s['adalah_dasar'] != true) 'isi ${FormatTani.jumlah('${s['faktor']}')} ${_dasar?['nama'] ?? ''}',
-                                if (s['barcode'] != null) 'barcode ${s['barcode']}',
-                                'E ${_rp(s['harga_eceran'])} · L ${_rp(s['harga_langganan'])} · G ${_rp(s['harga_grosir'])}',
-                              ].join(' · '),
-                            ),
-                            trailing: PopupMenuButton<String>(
-                              onSelected: (a) => switch (a) {
-                                'harga' => _formHarga(s),
-                                'ubah' => _formSatuan(s),
-                                _ => _hapusSatuan(s),
-                              },
-                              itemBuilder: (_) => [
-                                if (kelolaHarga) const PopupMenuItem(value: 'harga', child: Text('Atur harga')),
-                                if (kelola) const PopupMenuItem(value: 'ubah', child: Text('Ubah satuan')),
-                                if (kelola && s['adalah_dasar'] != true) const PopupMenuItem(value: 'hapus', child: Text('Hapus satuan')),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Wrap(
+                                        crossAxisAlignment: WrapCrossAlignment.center,
+                                        spacing: 8,
+                                        runSpacing: 4,
+                                        children: [
+                                          Text(s['nama'] as String, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                                          if (s['adalah_dasar'] == true) const BadgeStatus('Dasar', jenis: JenisStatus.info),
+                                          if (s['bisa_dijual'] != true) const BadgeStatus('Belum bisa dijual', jenis: JenisStatus.peringatan),
+                                        ],
+                                      ),
+                                    ),
+                                    PopupMenuButton<String>(
+                                      onSelected: (a) => switch (a) {
+                                        'harga' => _formHarga(s),
+                                        'ubah' => _formSatuan(s),
+                                        _ => _hapusSatuan(s),
+                                      },
+                                      itemBuilder: (_) => [
+                                        if (kelolaHarga) const PopupMenuItem(value: 'harga', child: Text('Atur harga')),
+                                        if (kelola) const PopupMenuItem(value: 'ubah', child: Text('Ubah satuan')),
+                                        if (kelola && s['adalah_dasar'] != true) const PopupMenuItem(value: 'hapus', child: Text('Hapus satuan')),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                                if (s['adalah_dasar'] != true || s['barcode'] != null)
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 10),
+                                    child: Text(
+                                      [
+                                        if (s['adalah_dasar'] != true) 'Isi ${FormatTani.jumlah('${s['faktor']}')} ${_dasar?['nama'] ?? ''}',
+                                        if (s['barcode'] != null) 'Barcode ${s['barcode']}',
+                                      ].join(' · '),
+                                      style: const TextStyle(color: WarnaTani.arang600, fontSize: 13),
+                                    ),
+                                  )
+                                else
+                                  const SizedBox(height: 8),
+                                Row(
+                                  children: [
+                                    Expanded(child: _KotakHarga('Eceran', _rp(s['harga_eceran']))),
+                                    const SizedBox(width: 8),
+                                    Expanded(child: _KotakHarga('Langganan', _rp(s['harga_langganan']))),
+                                    const SizedBox(width: 8),
+                                    Expanded(child: _KotakHarga('Grosir', _rp(s['harga_grosir']))),
+                                  ],
+                                ),
                               ],
                             ),
                           ),
@@ -482,9 +662,40 @@ class _LayarDetailProdukState extends ConsumerState<LayarDetailProduk> {
             ),
           ],
         ),
-      ),
+      );
+    if (widget.sematkan) return isiForm;
+    return Scaffold(
+      appBar: AppBar(title: Text(_produk == null ? 'Produk baru' : _produk!['nama'] as String)),
+      body: isiForm,
     );
   }
 
   static String _rp(Object? v) => v == null ? '–' : FormatTani.rupiah(v as int);
+}
+
+class _KotakHarga extends StatelessWidget {
+  const _KotakHarga(this.label, this.nilai);
+
+  final String label;
+  final String nilai;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: WarnaTani.krem50,
+        borderRadius: BorderRadius.circular(UkuranTani.radiusInput),
+        border: Border.all(color: WarnaTani.arang300),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: const TextStyle(fontSize: 11, color: WarnaTani.arang600, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 2),
+          Text(nilai, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, fontFeatures: TemaTani.angka)),
+        ],
+      ),
+    );
+  }
 }

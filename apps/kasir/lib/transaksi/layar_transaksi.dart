@@ -318,6 +318,7 @@ class _LayarTransaksiState extends ConsumerState<LayarTransaksi> {
   Widget _kiri(Keranjang k) {
     final hariIni = DateTime.now();
     final edHari = widget.edHari ?? int.tryParse(ref.watch(pengaturanServerProvider).value?['ed_peringatan_kasir_hari'] ?? '') ?? 30;
+    const gayaKepala = TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: WarnaTani.arang600);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Padding(
         padding: const EdgeInsets.all(16),
@@ -326,8 +327,10 @@ class _LayarTransaksiState extends ConsumerState<LayarTransaksi> {
           focusNode: _fokusScan,
           autofocus: true,
           decoration: InputDecoration(
-            prefixIcon: const Icon(Icons.search),
-            hintText: 'Scan barcode / ketik nama produk…  F2',
+            prefixIcon: const Icon(LucideIcons.scanBarcode, color: WarnaTani.daun700),
+            hintText: 'Scan barcode atau ketik nama produk…',
+            suffixIcon: const Padding(padding: EdgeInsets.only(right: 10), child: LencanaPintasan('F2')),
+            suffixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
             errorText: _pesanScan,
           ),
           onChanged: _ketik,
@@ -336,23 +339,58 @@ class _LayarTransaksiState extends ConsumerState<LayarTransaksi> {
       ),
       if (_saran.isNotEmpty) _daftarSaran(k),
       Expanded(
-        child: k.kosong
-            ? const Center(child: Text('Keranjang kosong. Scan barang untuk mulai.', style: TextStyle(color: WarnaTani.arang600)))
-            : ListView.builder(
-                itemCount: k.baris.length,
-                itemBuilder: (c, i) => _BarisView(
-                  key: ValueKey('baris-${k.baris[i].satuan.id}-${k.baris[i].harga}'),
-                  nomor: i + 1,
-                  baris: k.baris[i],
-                  aktif: i == _aktif,
-                  peringatan: k.peringatan(i, hariIni: hariIni, edHari: edHari),
-                  saatTap: () => setState(() => _aktif = i),
-                ),
+        child: Container(
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          decoration: BoxDecoration(
+            color: WarnaTani.putih,
+            borderRadius: BorderRadius.circular(UkuranTani.radiusKartu),
+            border: Border.all(color: WarnaTani.arang300),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              decoration: const BoxDecoration(
+                color: WarnaTani.krem50,
+                border: Border(bottom: BorderSide(color: WarnaTani.arang300)),
               ),
-      ),
-      const Padding(
-        padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
-        child: Text('Esc hapus baris · +/− jumlah · F3 satuan · ↑↓ pindah baris', style: TextStyle(color: WarnaTani.arang600, fontSize: 13)),
+              child: const Row(children: [
+                SizedBox(width: 28, child: Text('#', style: gayaKepala)),
+                Expanded(child: Text('Produk', style: gayaKepala)),
+                SizedBox(width: 70, child: Text('Satuan', style: gayaKepala)),
+                SizedBox(width: 70, child: Text('Qty', textAlign: TextAlign.right, style: gayaKepala)),
+                SizedBox(width: 100, child: Text('Harga', textAlign: TextAlign.right, style: gayaKepala)),
+                SizedBox(width: 110, child: Text('Subtotal', textAlign: TextAlign.right, style: gayaKepala)),
+              ]),
+            ),
+            Expanded(
+              child: k.kosong
+                  ? const Center(child: Text('Keranjang kosong. Scan barang untuk mulai.', style: TextStyle(color: WarnaTani.arang600)))
+                  : ListView.builder(
+                      itemCount: k.baris.length,
+                      itemBuilder: (c, i) => _BarisView(
+                        key: ValueKey('baris-${k.baris[i].satuan.id}-${k.baris[i].harga}'),
+                        nomor: i + 1,
+                        baris: k.baris[i],
+                        aktif: i == _aktif,
+                        peringatan: k.peringatan(i, hariIni: hariIni, edHari: edHari),
+                        saatTap: () => setState(() => _aktif = i),
+                      ),
+                    ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              decoration: const BoxDecoration(
+                color: WarnaTani.krem50,
+                border: Border(top: BorderSide(color: WarnaTani.arang300)),
+              ),
+              child: const Text(
+                '↑↓ pindah baris · +/− jumlah · F3 ganti satuan · Esc hapus baris · Ctrl+Del kosongkan',
+                style: TextStyle(color: WarnaTani.arang600, fontSize: 12),
+              ),
+            ),
+          ]),
+        ),
       ),
     ]);
   }
@@ -384,24 +422,57 @@ class _LayarTransaksiState extends ConsumerState<LayarTransaksi> {
     final p = k.pelanggan;
     final menunggu = ref.watch(antreanProvider).menunggu;
     return Container(
-      color: WarnaTani.putih,
+      decoration: const BoxDecoration(
+        color: WarnaTani.putih,
+        border: Border(left: BorderSide(color: WarnaTani.arang300)),
+      ),
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text('PELANGGAN   F4', style: TextStyle(fontWeight: FontWeight.w700, color: WarnaTani.arang600)),
-        const SizedBox(height: 4),
+        const Row(children: [
+          Text('PELANGGAN', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: WarnaTani.arang600, letterSpacing: 0.4)),
+          Spacer(),
+          LencanaPintasan('F4'),
+        ]),
+        const SizedBox(height: 6),
         InkWell(
           onTap: _pilihPelanggan,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Text('${p?.nama ?? 'Umum'} · ${labelTingkat(k.tingkat)} ▾', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+          borderRadius: BorderRadius.circular(UkuranTani.radiusInput),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: WarnaTani.krem50,
+              borderRadius: BorderRadius.circular(UkuranTani.radiusInput),
+              border: Border.all(color: WarnaTani.arang300),
+            ),
+            child: Row(children: [
+              Expanded(
+                child: Text(p?.nama ?? 'Umum', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis),
+              ),
+              const SizedBox(width: 8),
+              BadgeStatus(
+                '${labelTingkat(k.tingkat)} ▾',
+                jenis: k.tingkat == 'eceran' ? JenisStatus.sukses : JenisStatus.aksen,
+              ),
+            ]),
           ),
         ),
-        TextButton(onPressed: _pelangganBaru, child: const Text('Pelanggan baru  F5')),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(onPressed: _pelangganBaru, child: const Text('Pelanggan baru  F5')),
+        ),
         const Divider(),
-        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Barang'), Text('${k.jumlahItem} item')]),
-        const SizedBox(height: 8),
-        const Text('TOTAL', style: TextStyle(fontWeight: FontWeight.w700)),
-        AngkaBesar(FormatTani.rupiah(k.total), ukuran: 48),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          const Text('Barang', style: TextStyle(color: WarnaTani.arang600)),
+          Text('${k.jumlahItem} item', style: const TextStyle(fontWeight: FontWeight.w600, fontFeatures: TemaTani.angka)),
+        ]),
+        const SizedBox(height: 6),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          const Text('Subtotal', style: TextStyle(color: WarnaTani.arang600)),
+          Text(FormatTani.rupiah(k.total), style: const TextStyle(fontWeight: FontWeight.w600, fontFeatures: TemaTani.angka)),
+        ]),
+        const SizedBox(height: 12),
+        const Text('TOTAL', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: WarnaTani.arang600, letterSpacing: 0.4)),
+        AngkaBesar(FormatTani.rupiah(k.total), ukuran: 46),
         const Spacer(),
         if (menunggu > 0)
           Padding(
@@ -456,15 +527,21 @@ class _BarisViewState extends State<_BarisView> {
         constraints: const BoxConstraints(minHeight: 56),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         decoration: BoxDecoration(
-          color: _kedip ? WarnaTani.tanah100 : null,
+          color: _kedip ? WarnaTani.tanah100 : (widget.aktif ? WarnaTani.daun100 : null),
           border: Border(left: BorderSide(color: widget.aktif ? WarnaTani.daun700 : Colors.transparent, width: 4), bottom: const BorderSide(color: WarnaTani.arang300)),
         ),
         child: Row(children: [
-          SizedBox(width: 28, child: Text('${widget.nomor}')),
+          SizedBox(width: 28, child: Text('${widget.nomor}', style: const TextStyle(fontFeatures: TemaTani.angka))),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
               Text(b.produk.nama, style: const TextStyle(fontWeight: FontWeight.w600)),
-              if (widget.peringatan != null) Text('⚠ ${widget.peringatan}', style: const TextStyle(color: WarnaTani.bata600, fontSize: 13, fontWeight: FontWeight.w600)),
+              if (widget.peringatan != null)
+                Container(
+                  margin: const EdgeInsets.only(top: 4),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(color: WarnaTani.bata100, borderRadius: BorderRadius.circular(6)),
+                  child: Text('⚠ ${widget.peringatan}', style: const TextStyle(color: WarnaTani.bata600, fontSize: 12, fontWeight: FontWeight.w600)),
+                ),
             ]),
           ),
           SizedBox(width: 70, child: Text(b.satuan.nama)),

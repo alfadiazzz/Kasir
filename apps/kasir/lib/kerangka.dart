@@ -72,15 +72,19 @@ class _Sidebar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final akhir = menuKasir.length - 1;
     return Container(
       width: 72,
       color: WarnaTani.daun800,
       child: Column(children: [
         const SizedBox(height: 12),
         const LogoTani(ukuran: 40, denganTeks: false),
-        const SizedBox(height: 16),
-        for (var i = 0; i < menuKasir.length; i++)
+        const SizedBox(height: 14),
+        for (var i = 0; i < akhir; i++)
           _ItemSidebar(ikon: menuKasir[i].$1, label: menuKasir[i].$2, aktif: i == pilih, tekan: () => ubah(i)),
+        const Spacer(),
+        _ItemSidebar(ikon: menuKasir[akhir].$1, label: menuKasir[akhir].$2, aktif: akhir == pilih, tekan: () => ubah(akhir)),
+        const SizedBox(height: 12),
       ]),
     );
   }
@@ -96,24 +100,28 @@ class _ItemSidebar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final warna = aktif ? WarnaTani.putih : WarnaTani.putih.withValues(alpha: 0.7);
+    final warna = aktif ? WarnaTani.putih : WarnaTani.putih.withValues(alpha: 0.72);
     return Semantics(
       selected: aktif,
       button: true,
-      child: InkWell(
-        onTap: tekan,
-        child: Container(
-          width: 72,
-          height: 64,
-          decoration: BoxDecoration(
-            color: aktif ? WarnaTani.daun700 : null,
-            border: Border(left: BorderSide(color: aktif ? WarnaTani.gabah500 : Colors.transparent, width: 3)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+        child: Material(
+          color: aktif ? WarnaTani.daun700 : Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: tekan,
+            child: SizedBox(
+              width: 60,
+              height: 58,
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(ikon, color: warna, size: 22),
+                const SizedBox(height: 4),
+                Text(label, style: TextStyle(color: warna, fontSize: 11, fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
+              ]),
+            ),
           ),
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(ikon, color: warna, size: 24),
-            const SizedBox(height: 4),
-            Text(label, style: TextStyle(color: warna, fontSize: 11, fontWeight: FontWeight.w600)),
-          ]),
         ),
       ),
     );

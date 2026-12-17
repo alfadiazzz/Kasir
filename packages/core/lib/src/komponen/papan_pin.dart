@@ -67,19 +67,29 @@ class _PapanPinState extends State<PapanPin> {
 
   @override
   Widget build(BuildContext context) {
-    Widget tombol(String label, {VoidCallback? aksi, IconData? ikon, String? semantik}) => Padding(
+    Widget tombol(
+      String label, {
+      VoidCallback? aksi,
+      IconData? ikon,
+      String? semantik,
+      bool aksenSekunder = false,
+    }) =>
+        Padding(
           padding: const EdgeInsets.all(6),
           child: SizedBox(
-            width: 76,
-            height: 64,
+            width: 80,
+            height: 60,
             child: OutlinedButton(
               onPressed: widget.sibuk ? null : aksi,
               style: OutlinedButton.styleFrom(
-                backgroundColor: WarnaTani.putih,
+                backgroundColor: aksenSekunder ? WarnaTani.putih : WarnaTani.krem50,
+                foregroundColor: aksenSekunder ? WarnaTani.arang600 : WarnaTani.arang900,
+                side: const BorderSide(color: WarnaTani.arang300),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(UkuranTani.radiusInput)),
                 padding: EdgeInsets.zero,
-                textStyle: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600),
+                textStyle: TextStyle(fontSize: aksenSekunder ? 14 : 22, fontWeight: FontWeight.w700),
               ),
-              child: ikon != null ? Icon(ikon, semanticLabel: semantik) : Text(label),
+              child: ikon != null ? Icon(ikon, size: 22, semanticLabel: semantik) : Text(label),
             ),
           ),
         );
@@ -94,27 +104,43 @@ class _PapanPinState extends State<PapanPin> {
             mainAxisSize: MainAxisSize.min,
             children: List.generate(widget.panjang, (i) {
               final terisi = i < _pin.length;
+              final aktif = i == _pin.length && !widget.sibuk;
               return Container(
                 key: ValueKey('titik-$i'),
-                margin: const EdgeInsets.symmetric(horizontal: 8),
-                width: 16,
-                height: 16,
+                margin: const EdgeInsets.symmetric(horizontal: 5),
+                width: 44,
+                height: 50,
+                alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: terisi ? WarnaTani.daun700 : Colors.transparent,
-                  border: Border.all(color: terisi ? WarnaTani.daun700 : WarnaTani.arang300, width: 2),
+                  color: terisi ? WarnaTani.krem50 : WarnaTani.putih,
+                  borderRadius: BorderRadius.circular(UkuranTani.radiusInput),
+                  border: Border.all(
+                    color: aktif ? WarnaTani.daun700 : WarnaTani.arang300,
+                    width: aktif ? 2 : 1,
+                  ),
                 ),
+                child: terisi
+                    ? Container(
+                        width: 10,
+                        height: 10,
+                        decoration: const BoxDecoration(shape: BoxShape.circle, color: WarnaTani.arang900),
+                      )
+                    : null,
               );
             }),
           ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 20),
         for (final baris in const [['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9']])
           Row(mainAxisSize: MainAxisSize.min, children: [for (final d in baris) tombol(d, aksi: () => _tekan(d))]),
         Row(mainAxisSize: MainAxisSize.min, children: [
-          const SizedBox(width: 88),
+          tombol(
+            'Ulang',
+            aksi: _pin.isEmpty ? null : () => setState(() => _pin = ''),
+            aksenSekunder: true,
+          ),
           tombol('0', aksi: () => _tekan('0')),
-          tombol('', aksi: _hapus, ikon: LucideIcons.delete, semantik: 'Hapus satu digit'),
+          tombol('', aksi: _hapus, ikon: LucideIcons.delete, semantik: 'Hapus satu digit', aksenSekunder: true),
         ]),
       ]),
     );

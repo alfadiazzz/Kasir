@@ -50,17 +50,72 @@ class _KerangkaManajemenState extends ConsumerState<KerangkaManajemen> {
       ],
     );
     if (lebar) {
+      final nPersetujuan = ref.watch(persetujuanMenungguProvider).value?.length ?? 0;
+      final pengguna = widget.sesi.pengguna;
       return Scaffold(
         body: Row(
           children: [
-            NavigationRail(
-              selectedIndex: _tab,
-              onDestinationSelected: (i) => setState(() => _tab = i),
-              labelType: NavigationRailLabelType.all,
-              leading: const Padding(padding: EdgeInsets.symmetric(vertical: 16), child: LogoTani(ukuran: 36, denganTeks: false)),
-              destinations: [for (final (a, b, l, _) in menu) NavigationRailDestination(icon: _ikon(a, l), selectedIcon: _ikon(b, l), label: Text(l))],
+            Container(
+              width: 220,
+              color: WarnaTani.daun800,
+              padding: const EdgeInsets.fromLTRB(14, 18, 14, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const LogoTani(
+                    ukuran: 36,
+                    warnaTeks: WarnaTani.putih,
+                    subjudul: 'Manajemen',
+                    warnaSubjudul: WarnaTani.daun100,
+                  ),
+                  const SizedBox(height: 18),
+                  Divider(color: WarnaTani.putih.withValues(alpha: 0.14), height: 1),
+                  const SizedBox(height: 14),
+                  for (var i = 0; i < menu.length; i++)
+                    _ItemSidebarManajemen(
+                      ikon: menu[i].$1,
+                      label: menu[i].$3,
+                      aktif: i == _tab,
+                      badge: menu[i].$3 == 'Persetujuan' ? nPersetujuan : 0,
+                      onTap: () => setState(() => _tab = i),
+                    ),
+                  const Spacer(),
+                  if (pengguna != null)
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: WarnaTani.daun700,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                pengguna.nama,
+                                style: const TextStyle(color: WarnaTani.putih, fontWeight: FontWeight.w700, fontSize: 13),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              Text(
+                                pengguna.peranLabel,
+                                style: const TextStyle(color: WarnaTani.daun100, fontSize: 11),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Keluar',
+                          onPressed: () => ref.read(sesiProvider.notifier).keluar(),
+                          icon: const Icon(LucideIcons.logOut, size: 18, color: WarnaTani.putih),
+                        ),
+                      ]),
+                    ),
+                ],
+              ),
             ),
-            const VerticalDivider(width: 1),
             Expanded(child: isi),
           ],
         ),
@@ -72,6 +127,64 @@ class _KerangkaManajemenState extends ConsumerState<KerangkaManajemen> {
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
         destinations: [for (final (a, b, l, _) in menu) NavigationDestination(icon: _ikon(a, l), selectedIcon: _ikon(b, l), label: l)],
+      ),
+    );
+  }
+}
+
+class _ItemSidebarManajemen extends StatelessWidget {
+  const _ItemSidebarManajemen({
+    required this.ikon,
+    required this.label,
+    required this.aktif,
+    required this.badge,
+    required this.onTap,
+  });
+
+  final IconData ikon;
+  final String label;
+  final bool aktif;
+  final int badge;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final warna = aktif ? WarnaTani.putih : WarnaTani.putih.withValues(alpha: 0.78);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Material(
+        color: aktif ? WarnaTani.daun700 : Colors.transparent,
+        borderRadius: BorderRadius.circular(8),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            height: 44,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(children: [
+                Icon(ikon, size: 20, color: warna),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: TextStyle(color: warna, fontSize: 14, fontWeight: aktif ? FontWeight.w700 : FontWeight.w500),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (badge > 0)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(color: WarnaTani.gabah500, borderRadius: BorderRadius.circular(12)),
+                    child: Text(
+                      '$badge',
+                      style: const TextStyle(color: WarnaTani.arang900, fontSize: 12, fontWeight: FontWeight.w700, fontFeatures: TemaTani.angka),
+                    ),
+                  ),
+              ]),
+            ),
+          ),
+        ),
       ),
     );
   }

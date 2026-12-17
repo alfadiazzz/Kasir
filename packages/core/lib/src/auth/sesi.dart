@@ -10,7 +10,14 @@ enum JenisAplikasi { kasir, gudang, manajemen }
 enum TahapSesi { memuat, belumTerdaftar, perluPin, masuk }
 
 class StatusSesi {
-  const StatusSesi({required this.tahap, this.perangkat, this.pengguna, this.hak = const {}, this.galat});
+  const StatusSesi({
+    required this.tahap,
+    this.perangkat,
+    this.pengguna,
+    this.hak = const {},
+    this.galat,
+    this.terkunciSampai,
+  });
 
   final TahapSesi tahap;
   final InfoPerangkat? perangkat;
@@ -20,15 +27,26 @@ class StatusSesi {
   /// Pesan untuk ditampilkan di layar saat ini (mis. "PIN salah. Sisa 3 percobaan…").
   final String? galat;
 
+  /// Waktu berakhirnya kunci perangkat sementara (HTTP 429 setelah 5× PIN salah).
+  final DateTime? terkunciSampai;
+
   bool boleh(String h) => hak.contains(h);
 
-  StatusSesi salin({TahapSesi? tahap, InfoPerangkat? perangkat, Pengguna? pengguna, Set<String>? hak, String? galat}) =>
+  StatusSesi salin({
+    TahapSesi? tahap,
+    InfoPerangkat? perangkat,
+    Pengguna? pengguna,
+    Set<String>? hak,
+    String? galat,
+    DateTime? terkunciSampai,
+  }) =>
       StatusSesi(
         tahap: tahap ?? this.tahap,
         perangkat: perangkat ?? this.perangkat,
         pengguna: pengguna ?? this.pengguna,
         hak: hak ?? this.hak,
         galat: galat,
+        terkunciSampai: terkunciSampai,
       );
 }
 
@@ -128,7 +146,13 @@ class PengelolaSesi extends Notifier<StatusSesi> {
       _terapkanSesi(r);
       return true;
     } on GalatApi catch (e) {
-      state = state.salin(tahap: TahapSesi.perluPin, galat: e.pesan);
+      DateTime? terkunciSampai;
+      if (e.status == 429) {
+        final cocok = RegExp(r'(\d+)\s*detik').firstMatch(e.pesan);
+        final detik = int.tryParse(cocok?.group(1) ?? '') ?? 60;
+        terkunciSampai = DateTime.now().add(Duration(seconds: detik));
+      }
+      state = state.salin(tahap: TahapSesi.perluPin, galat: e.pesan, terkunciSampai: terkunciSampai);
       return false;
     }
   }
