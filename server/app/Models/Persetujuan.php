@@ -13,12 +13,12 @@ class Persetujuan extends Model
     protected $table = 'persetujuan';
 
     protected $fillable = [
-        'jenis', 'lokasi_id', 'diminta_oleh', 'perangkat_id', 'data', 'status', 'diputuskan_oleh', 'diputuskan_pada', 'catatan',
+        'jenis', 'lokasi_id', 'diminta_oleh', 'perangkat_id', 'data', 'status', 'diputuskan_oleh', 'diputuskan_pada', 'catatan', 'berlaku_sampai', 'dipakai_pada',
     ];
 
     protected function casts(): array
     {
-        return ['data' => 'array', 'diputuskan_pada' => 'datetime'];
+        return ['data' => 'array', 'diputuskan_pada' => 'datetime', 'berlaku_sampai' => 'datetime', 'dipakai_pada' => 'datetime'];
     }
 
     public function lokasi(): BelongsTo

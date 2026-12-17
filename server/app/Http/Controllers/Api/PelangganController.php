@@ -54,6 +54,7 @@ class PelangganController extends Controller
             'catatan' => 'nullable|string|max:255',
             'tingkat' => ['sometimes', Rule::in(['eceran', 'langganan', 'grosir'])],
             'aktif' => 'sometimes|boolean',
+            'batas_bon' => 'sometimes|integer|min:0',
         ]);
 
         return new PelangganResource($this->layanan->ubah($request->user(), $pelanggan, $v));

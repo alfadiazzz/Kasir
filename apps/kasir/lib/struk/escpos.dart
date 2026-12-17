@@ -8,19 +8,26 @@ const _labelTingkat = {'eceran': 'Eceran', 'langganan': 'Langganan', 'grosir': '
 /// Penyusun struk ESC/POS (desain §3.5), Dart murni supaya bisa diuji byte demi byte.
 /// 58 mm = 32 kolom, 80 mm = 48 kolom. Semua teks dipaksa ASCII (code page printer berbeda-beda).
 class StrukEscPos {
-  const StrukEscPos({required this.namaToko, required this.tagline, required this.catatanKaki});
+  const StrukEscPos({required this.namaToko, required this.tagline, required this.catatanKaki, this.returMaksHari = 7});
 
   final String namaToko;
   final String tagline;
   final String catatanKaki;
 
+  /// Pengaturan `retur_maks_hari`; 0 = catatan retur tidak dicetak.
+  final int returMaksHari;
+
+  void _kepala(_Penulis o, String lokasi, bool ulang, bool bukaLaci) {
+    if (bukaLaci) o.mentah(laci);
+    o..tengah(namaToko, tebal: true)..tengah(tagline)..tengah(lokasi);
+    if (ulang) o.tengah('*** CETAK ULANG ***', tebal: true);
+    o.garis();
+  }
+
   List<int> struk(Transaksi t, {required int kolom, bool ulang = false, bool bukaLaci = false}) {
     final o = _Penulis(kolom)..awal();
-    if (bukaLaci) o.mentah(laci);
-    o..tengah(namaToko, tebal: true)..tengah(tagline)..tengah(t.namaLokasi);
-    if (ulang) o.tengah('*** CETAK ULANG ***', tebal: true);
+    _kepala(o, t.namaLokasi, ulang, bukaLaci);
     o
-      ..garis()
       ..kiri(t.nomor)
       ..kiri(_tanggal(t.dibuatPada.toLocal()))
       ..kiri('Kasir: ${t.namaKasir}');
@@ -39,6 +46,88 @@ class StrukEscPos {
       o.kananKiri(label, FormatTani.ribuan(p.metode == 'tunai' ? (p.uangDiterima ?? p.jumlah) : p.jumlah));
     }
     if (t.kembalian > 0) o.kananKiri('Kembali', FormatTani.ribuan(t.kembalian));
+    if (t.bon > 0) o.kananKiri('Bon', FormatTani.ribuan(t.bon), tebal: true);
+    final p = t.pelanggan;
+    if (p != null) {
+      // Cetak ulang menampilkan saldo poin & sisa bon SAAT INI (bukan saat transaksi).
+      o
+        ..garis()
+        ..kiri('Poin ${t.poin > 0 ? '+${t.poin}' : '0'} - Saldo poin ${FormatTani.ribuan(p.saldoPoin)}');
+      final sisa = t.sisaBonPelanggan ?? 0;
+      if (sisa > 0) o.kiri('Sisa bon ${FormatTani.rupiah(sisa)}');
+    }
+    o.garis();
+    if (returMaksHari > 0) o.tengah('Barang tersegel dapat diretur maks. $returMaksHari hari dengan struk ini.');
+    o
+      ..tengah(catatanKaki)
+      ..akhir();
+    return o.bytes;
+  }
+
+  /// Struk pelunasan bon (rencana Tahap 4 C4): alokasi per bon (tertua dulu) dan sisa bon pelanggan.
+  List<int> pelunasan(Pelunasan l, {required int kolom, bool ulang = false, bool bukaLaci = false}) {
+    final o = _Penulis(kolom)..awal();
+    _kepala(o, l.namaLokasi, ulang, bukaLaci);
+    o
+      ..tengah('PELUNASAN BON', tebal: true)
+      ..kiri(l.nomor)
+      ..kiri(_tanggal(l.dibuatPada.toLocal()))
+      ..kiri('Kasir: ${l.namaKasir}')
+      ..kiri('Pelanggan: ${l.namaPelanggan}');
+    if (l.status == 'batal') o.tengah('*** DIBATALKAN ***', tebal: true);
+    o.garis();
+    for (final a in l.alokasi) {
+      o
+        ..kiri('${a.nomorTransaksi} (${_tgl(a.tanggal.toLocal())})')
+        ..kananKiri(a.lunas ? '  lunas' : '  sisa ${FormatTani.ribuan(a.sisaBon)}', FormatTani.ribuan(a.jumlah));
+    }
+    o
+      ..garis()
+      ..kananKiri('DIBAYAR', FormatTani.ribuan(l.jumlah), tebal: true);
+    if (l.metode == 'tunai') {
+      o.kananKiri('Tunai', FormatTani.ribuan(l.uangDiterima ?? l.jumlah));
+      if (l.kembalian > 0) o.kananKiri('Kembali', FormatTani.ribuan(l.kembalian));
+    } else {
+      o.kananKiri('Transfer${l.bank != null ? ' ${l.bank}' : ''}', FormatTani.ribuan(l.jumlah));
+    }
+    o
+      ..garis()
+      ..kiri(l.sisaBonPelanggan > 0 ? 'Sisa bon ${FormatTani.rupiah(l.sisaBonPelanggan)}' : 'Semua bon LUNAS')
+      ..kiri('Saldo poin ${FormatTani.ribuan(l.saldoPoin)}')
+      ..garis()
+      ..tengah(catatanKaki)
+      ..akhir();
+    return o.bytes;
+  }
+
+  /// Struk retur: barang, nilai, berapa mengurangi bon, berapa uang kembali dan caranya.
+  List<int> retur(Retur r, {required int kolom, bool ulang = false, bool bukaLaci = false}) {
+    final o = _Penulis(kolom)..awal();
+    _kepala(o, r.namaLokasi, ulang, bukaLaci);
+    o
+      ..tengah('RETUR PENJUALAN', tebal: true)
+      ..kiri(r.nomor)
+      ..kiri(_tanggal(r.dibuatPada.toLocal()))
+      ..kiri('Kasir: ${r.namaKasir}')
+      ..kiri('Struk asal: ${r.nomorTransaksi}');
+    if (r.namaPelanggan != null) o.kiri('Pelanggan: ${r.namaPelanggan}');
+    if (r.status == 'batal') o.tengah('*** DIBATALKAN ***', tebal: true);
+    o.garis();
+    for (final b in r.baris) {
+      o
+        ..kiri(b.namaProduk)
+        ..kananKiri('  ${FormatTani.jumlah(b.jumlah)} ${b.namaSatuan}${b.kondisi == 'rusak' ? ' (rusak)' : ''}', FormatTani.ribuan(b.nilai));
+    }
+    o
+      ..garis()
+      ..kananKiri('NILAI RETUR', FormatTani.ribuan(r.nilai), tebal: true);
+    if (r.kurangiBon > 0) o.kananKiri('Mengurangi bon', FormatTani.ribuan(r.kurangiBon));
+    if (r.uangKembali > 0) o.kananKiri('Uang kembali (${r.metodeUang == 'tunai' ? 'tunai' : 'transfer'})', FormatTani.ribuan(r.uangKembali), tebal: true);
+    if (r.saldoPoin != null) {
+      o
+        ..garis()
+        ..kiri('Saldo poin ${FormatTani.ribuan(r.saldoPoin!)}');
+    }
     o
       ..garis()
       ..tengah(catatanKaki)
@@ -74,6 +163,8 @@ class StrukEscPos {
     o.akhir();
     return o.bytes;
   }
+
+  static String _tgl(DateTime d) => '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year % 100}';
 
   static String _tanggal(DateTime d) {
     String p(int n) => n.toString().padLeft(2, '0');

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tani99_core/tani99_core.dart';
@@ -17,6 +18,10 @@ Transaksi _trx({List<Map<String, dynamic>>? bayar, int kembalian = 13250}) => Tr
       'pembayaran': bayar ?? [{'metode': 'tunai', 'jumlah': 186750, 'uang_diterima': 200000, 'rekening': null, 'referensi': null}],
     });
 
+/// Respons server sungguhan dari fixture core (K-317).
+Map<String, dynamic> _fixture(String nama) =>
+    ((jsonDecode(File('../../packages/core/test/fixture/$nama.json').readAsStringSync()) as Map)['data'] as Map).cast<String, dynamic>();
+
 /// Buang perintah ESC/GS (beserta parameternya) lalu pecah per baris.
 List<String> _teks(List<int> b) {
   final t = <int>[];
@@ -33,6 +38,7 @@ List<String> _teks(List<int> b) {
 }
 
 void main() {
+  _tahap4();
   const bangun = StrukEscPos(namaToko: 'TANI 99', tagline: 'Pestisida & Alat Pertanian', catatanKaki: 'Terima kasih, panen berlimpah!');
 
   for (final lebar in [32, 48]) {
@@ -125,3 +131,59 @@ bool _hasSub(List<int> a, List<int> sub) {
   }
   return false;
 }
+
+void _tahap4() {
+  const bangun = StrukEscPos(namaToko: 'TANI 99', tagline: 'Pestisida & Alat Pertanian', catatanKaki: 'Terima kasih!', returMaksHari: 7);
+
+  for (final lebar in [32, 48]) {
+    test('struk bon $lebar kolom: baris Bon, poin, sisa bon, catatan retur', () {
+      final t = Transaksi.dariJson(_fixture('transaksi_bon'));
+      final baris = _teks(bangun.struk(t, kolom: lebar));
+      for (final l in baris) {
+        expect(l.length, lessThanOrEqualTo(lebar), reason: '"$l"');
+      }
+      final semua = baris.join('\n');
+      expect(baris.any((l) => l.startsWith('Bon') && l.endsWith(FormatTani.ribuan(t.bon))), isTrue);
+      expect(semua, contains('Poin +${t.poin} - Saldo poin ${FormatTani.ribuan(t.pelanggan!.saldoPoin)}'));
+      expect(semua, contains('Sisa bon ${FormatTani.rupiah(t.sisaBonPelanggan!)}'));
+      expect(semua, contains('maks. 7 hari'));
+    });
+
+    test('struk pelunasan $lebar kolom: alokasi per bon + sisa bon', () {
+      final l = Pelunasan.dariJson(_fixture('pelunasan'));
+      final baris = _teks(bangun.pelunasan(l, kolom: lebar, bukaLaci: true));
+      for (final x in baris) {
+        expect(x.length, lessThanOrEqualTo(lebar), reason: '"$x"');
+      }
+      final semua = baris.join('\n');
+      expect(semua, contains('PELUNASAN BON'));
+      expect(semua, contains(l.nomor));
+      for (final a in l.alokasi) {
+        expect(semua, contains(a.nomorTransaksi));
+      }
+      expect(baris.any((x) => x.startsWith('DIBAYAR') && x.endsWith(FormatTani.ribuan(l.jumlah))), isTrue);
+      expect(semua, contains(l.sisaBonPelanggan > 0 ? 'Sisa bon' : 'LUNAS'));
+    });
+
+    test('struk retur $lebar kolom: barang, nilai, cara pengembalian', () {
+      final r = Retur.dariJson(_fixture('retur'));
+      final baris = _teks(bangun.retur(r, kolom: lebar, ulang: true));
+      for (final x in baris) {
+        expect(x.length, lessThanOrEqualTo(lebar), reason: '"$x"');
+      }
+      final semua = baris.join('\n');
+      expect(semua, contains('RETUR PENJUALAN'));
+      expect(semua, contains('CETAK ULANG'));
+      expect(semua, contains(r.nomorTransaksi));
+      expect(baris.any((x) => x.startsWith('NILAI RETUR') && x.endsWith(FormatTani.ribuan(r.nilai))), isTrue);
+      if (r.uangKembali > 0) expect(semua, contains('Uang kembali'));
+    });
+  }
+
+  test('struk umum tanpa pelanggan: tanpa baris poin; retur_maks_hari 0 = tanpa catatan retur', () {
+    const tanpa = StrukEscPos(namaToko: 'T', tagline: 't', catatanKaki: 'k', returMaksHari: 0);
+    final semua = _teks(tanpa.struk(_trx(), kolom: 32)).join(' ');
+    expect(semua, isNot(contains('diretur')));
+  });
+}
+

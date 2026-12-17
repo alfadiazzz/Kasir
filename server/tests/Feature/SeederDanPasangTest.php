@@ -3,16 +3,20 @@
 namespace Tests\Feature;
 
 use App\Models\BatchStok;
+use App\Models\Bon;
 use App\Models\HargaCabang;
 use App\Models\Lokasi;
 use App\Models\MutasiStok;
 use App\Models\Pelanggan;
+use App\Models\Pelunasan;
 use App\Models\Pembayaran;
 use App\Models\Pengguna;
 use App\Models\Perangkat;
 use App\Models\PermintaanBarang;
 use App\Models\Persetujuan;
+use App\Models\PoinRiwayat;
 use App\Models\Rekening;
+use App\Models\Retur;
 use App\Models\SesiKas;
 use App\Models\StokMinimum;
 use App\Models\Supplier;
@@ -36,7 +40,7 @@ class SeederDanPasangTest extends TestCase
         // Setiap batch punya mutasi stok_awal (tidak ada stok tanpa jejak)
         $this->assertSame(BatchStok::count(), MutasiStok::distinct('batch_id')->count('batch_id'));
         $this->assertSame(2, HargaCabang::count());
-        $this->assertSame(1, Persetujuan::where('status', 'menunggu')->count());
+        $this->assertSame(1, Persetujuan::where('status', 'menunggu')->where('jenis', 'harga_cabang')->count());
 
         // Tahap 2: pelanggan, rekening, kas kemarin yang sudah ditutup, transaksi, dan satu void
         $this->assertSame(20, Pelanggan::count());
@@ -55,6 +59,15 @@ class SeederDanPasangTest extends TestCase
         $this->assertSame(2, SuratJalan::where('status', 'dikirim')->count());
         $this->assertSame(1, PermintaanBarang::where('status', 'menunggu')->count());
         $this->assertSame(3, StokMinimum::count());
+
+        // Tahap 4: bon (satu > 60 hari), pelunasan, retur, izin bon menunggu
+        $this->assertSame(3, Bon::count());
+        $this->assertTrue(Bon::where('status', 'belum_lunas')->where('created_at', '<', now()->subDays(60))->exists());
+        $this->assertSame(1, Pelunasan::count());
+        $this->assertSame('selesai', Retur::sole()->status);
+        $this->assertSame(1, Persetujuan::where('status', 'menunggu')->where('jenis', 'bon_lewat_batas')->count());
+        $this->assertGreaterThan(0, Pelanggan::where('saldo_poin', '>', 0)->count());
+        $this->assertSame((int) PoinRiwayat::sum('perubahan'), (int) Pelanggan::sum('saldo_poin'));
 
         $mutasi = MutasiStok::count();
         $transaksi = Transaksi::count();

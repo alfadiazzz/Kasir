@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Pelanggan;
 use App\Models\Persetujuan;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -55,6 +56,16 @@ class HakAksesTest extends TestCase
             'minta barang' => ['POST', '/api/v1/permintaan-barang', [], false, false, true, false],
             'hampir kedaluwarsa' => ['GET', '/api/v1/stok/hampir-ed', [], true, true, true, true],
             'atur stok minimum' => ['PUT', '/api/v1/stok-minimum', [], true, true, false, false],
+            'bon pelanggan' => ['GET', '/api/v1/pelanggan/{pelanggan}/bon', [], true, true, true, false],
+            'riwayat poin' => ['GET', '/api/v1/pelanggan/{pelanggan}/poin', [], true, true, true, false],
+            'laporan bon terlama' => ['GET', '/api/v1/bon', [], true, true, false, false],
+            'ringkasan piutang' => ['GET', '/api/v1/bon/ringkasan', [], true, true, false, false],
+            'terima pelunasan' => ['POST', '/api/v1/pelunasan', [], false, false, true, false],
+            'lihat pelunasan' => ['GET', '/api/v1/pelunasan', [], true, true, true, false],
+            'cari transaksi untuk retur' => ['GET', '/api/v1/retur/cari?nomor=X', [], false, false, true, false],
+            'ajukan retur' => ['POST', '/api/v1/retur', [], false, false, true, false],
+            'lihat retur' => ['GET', '/api/v1/retur', [], true, true, true, false],
+            'minta izin bon' => ['POST', '/api/v1/persetujuan/bon', [], false, false, true, false],
             'lihat pengaturan' => ['GET', '/api/v1/pengaturan', [], true, true, true, true],
             'ubah pengaturan' => ['PATCH', '/api/v1/pengaturan', ['nilai' => ['retur_maks_hari' => 7]], true, false, false, false],
             'log aktivitas' => ['GET', '/api/v1/log-aktivitas', [], true, false, false, false],
@@ -90,7 +101,8 @@ class HakAksesTest extends TestCase
             'gudang' => $this->masukSebagai('staf', $this->pusat()),
         };
         $isi = json_decode(str_replace(['"{satuan}"', '"kategori_id":1'], [(string) $satuan->id, '"kategori_id":'.$kategori->id], json_encode($data)), true);
-        $u = str_replace(['{satuan}', '{persetujuan}'], [$satuan->id, $persetujuan->id], $url);
+        $pelanggan = Pelanggan::create(['nama' => 'Pak Uji']);
+        $u = str_replace(['{satuan}', '{persetujuan}', '{pelanggan}'], [$satuan->id, $persetujuan->id, $pelanggan->id], $url);
         $r = $this->json($metode, $u, $isi, ['Idempotency-Key' => (string) Str::uuid()]);
 
         if ($boleh) {

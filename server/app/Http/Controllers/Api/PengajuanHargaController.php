@@ -44,11 +44,11 @@ class PengajuanHargaController extends Controller
             $v['harga_baru'], $v['alasan'], $v['berlaku_sampai'] ?? null,
         );
 
-        return (new PersetujuanResource($p))->response()->setStatusCode(201);
+        return (new PersetujuanResource($p))->bungkus(201);
     }
 
     public function batalkan(Request $request, Persetujuan $persetujuan)
     {
-        return new PersetujuanResource($this->layanan->batalkan($request->user(), $persetujuan));
+        return (new PersetujuanResource($this->layanan->batalkan($request->user(), $persetujuan)))->bungkus();
     }
 }

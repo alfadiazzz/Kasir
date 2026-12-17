@@ -22,6 +22,7 @@ class PelangganService
             'alamat' => $data['alamat'] ?? null,
             'catatan' => $data['catatan'] ?? null,
             'tingkat' => $tingkat,
+            'batas_bon' => (int) app(PengaturanService::class)->get('bon_batas_bawaan'),
             'didaftarkan_di' => Konteks::saat()->lokasiId(),
             'dibuat_oleh' => $oleh->id,
         ]);
@@ -36,6 +37,12 @@ class PelangganService
         if (array_key_exists('tingkat', $data)) {
             $perubahan['tingkat'] = $this->tingkatBoleh($oleh, $data['tingkat'], $p->tingkat);
         }
+        if (array_key_exists('batas_bon', $data)) {
+            if (! Gate::forUser($oleh)->allows('pelanggan.atur_batas_bon')) {
+                throw new AturanBisnisException('Hanya Owner yang bisa mengatur batas bon.', 403);
+            }
+            $perubahan['batas_bon'] = (int) $data['batas_bon'];
+        }
         if (array_key_exists('aktif', $data)) {
             $this->wajibAturTingkat($oleh);
             $perubahan['aktif'] = $data['aktif'];
@@ -48,7 +55,7 @@ class PelangganService
     /** Pencarian nama atau nomor HP (boleh ditulis +62…/62…). */
     public function cari(?string $kata, bool $termasukNonaktif = false)
     {
-        $q = Pelanggan::query()->orderBy('nama')->limit(50);
+        $q = Pelanggan::query()->withSum(['bon as sisa_bon' => fn ($b) => $b->where('status', 'belum_lunas')], 'sisa')->orderBy('nama')->limit(50);
         if (! $termasukNonaktif) {
             $q->where('aktif', true);
         }
