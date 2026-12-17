@@ -15,7 +15,10 @@ Future<void> _pasang(WidgetTester t, Lokasi l) async {
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
   await t.pumpWidget(ProviderScope(
-    overrides: [koneksiProvider.overrideWithValue(const AsyncData(true))],
+    overrides: [
+      koneksiProvider.overrideWithValue(const AsyncData(true)),
+      ringkasanGudangProvider.overrideWith((ref) async => const RingkasanGudang(suratJalanMasuk: 2, hampirEd: 7)),
+    ],
     child: MaterialApp(theme: TemaTani.buat(skala: SkalaTani.pda), home: BerandaGudang(sesi: _sesi(l))),
   ));
 }
@@ -26,6 +29,10 @@ void main() {
     expect(find.text('📍 Cabang Ngawi'), findsOneWidget);
     expect(find.text('Terima kiriman'), findsOneWidget);
     expect(find.text('Kirim ke cabang'), findsNothing);
+    await t.pumpAndSettle();
+    expect(find.text('2'), findsOneWidget, reason: 'badge surat jalan masuk');
+    expect(find.text('7'), findsOneWidget, reason: 'badge hampir ED');
+    expect(find.text('Hadir di Tahap 6'), findsOneWidget);
   });
 
   testWidgets('beranda pusat menampilkan GUDANG PUSAT dan menu pusat', (t) async {
