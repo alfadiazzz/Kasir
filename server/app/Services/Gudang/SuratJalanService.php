@@ -20,6 +20,7 @@ use App\Support\Jumlah;
 use App\Support\Pda;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -29,6 +30,14 @@ use Illuminate\Support\Facades\DB;
 class SuratJalanService
 {
     public function __construct(private StokService $stok, private Penomoran $nomor, private PengaturanService $pengaturan) {}
+
+    /** Baris nomor surat jalan hari itu (selalu atas nama gudang pusat). Panggil di luar DB::transaction (K-318). */
+    public function siapkanNomor(?Carbon $tanggal = null): void
+    {
+        if ($pusat = Lokasi::pusat()) {
+            $this->nomor->siapkan($pusat->id, 'surat_jalan', $tanggal ?? today());
+        }
+    }
 
     /**
      * Admin/staf pusat: pusat → cabang. Staf cabang: hanya kembali ke pusat dari cabangnya sendiri.
@@ -47,9 +56,10 @@ class SuratJalanService
             }
             [$asal, $tujuan, $arah] = [$pusat->id, $tujuan->id, 'kirim'];
         }
+        $tanggal = today();
+        $this->siapkanNomor($tanggal); // tidak melindungi bila dipanggil dari dalam transaksi lain, lihat PermintaanService::proses
 
-        return DB::transaction(function () use ($oleh, $in, $permintaan, $asal, $tujuan, $arah, $pusat) {
-            $tanggal = today();
+        return DB::transaction(function () use ($oleh, $in, $permintaan, $asal, $tujuan, $arah, $pusat, $tanggal) {
             $sj = SuratJalan::create([
                 'nomor' => sprintf('SJ-%s-%03d', $tanggal->format('ymd'), $this->nomor->berikut($pusat->id, 'surat_jalan', $tanggal)),
                 'asal_lokasi_id' => $asal, 'tujuan_lokasi_id' => $tujuan, 'arah' => $arah, 'status' => 'draf', 'ada_selisih' => false,

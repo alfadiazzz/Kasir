@@ -144,6 +144,29 @@ void main() {
       throwsA(isA<GalatApi>().having((e) => e.terputus, 'terputus', true).having((e) => e.pesan, 'pesan', contains('Koneksi terputus'))),
     );
   });
+
+  // K-319: aplikasi membedakan 409 "sedang diproses" dari 409 lain lewat data.kode, bukan lewat pesan.
+  test('409 dari server: kode sedang_diproses dikenali, 409 harga berubah tidak', () async {
+    server.rute['POST /transaksi'] = (409, {'pesan': 'Permintaan yang sama sedang diproses. Tunggu sebentar.', 'data': {'kode': 'sedang_diproses'}});
+    final api = KlienApi(alamatServer: 'https://tani99.test', token: simpan, dio: Dio()..httpClientAdapter = server);
+    await expectLater(
+      api.post('/transaksi', data: {}, kunciIdempotensi: 'k1'),
+      throwsA(isA<GalatApi>().having((e) => e.sedangDiproses, 'sedangDiproses', true).having((e) => e.kode, 'kode', 'sedang_diproses')),
+    );
+
+    server.rute['POST /transaksi'] = (409, {
+      'pesan': 'Harga berubah. Keranjang diperbarui, periksa lagi sebelum membayar.',
+      'data': {
+        'harga': [
+          {'satuan_produk_id': 1, 'harga_satuan': 38000, 'sumber_harga': 'eceran'}
+        ]
+      },
+    });
+    await expectLater(
+      api.post('/transaksi', data: {}, kunciIdempotensi: 'k2'),
+      throwsA(isA<GalatApi>().having((e) => e.sedangDiproses, 'sedangDiproses', false).having((e) => e.kode, 'kode', isNull)),
+    );
+  });
 }
 
 class _Putus implements HttpClientAdapter {

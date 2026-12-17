@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\BatchStok;
 use App\Models\HargaCabang;
+use App\Models\KunciIdempotensi;
 use App\Models\Impor;
 use App\Models\LogAktivitas;
 use App\Models\MutasiStok;
@@ -21,10 +22,13 @@ use App\Services\StokService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Tests\Concerns\MengamatiPenomoran;
 use Tests\TestCase;
 
 class TransaksiTest extends TestCase
 {
+    use MengamatiPenomoran;
+
     private $ngw;
 
     private Perangkat $kasir;
@@ -124,6 +128,52 @@ class TransaksiTest extends TestCase
         $this->assertSame(1, $n->berikut($this->ngw->id, 'lain', $hari));
     }
 
+    /**
+     * K-318: baris penomoran hari itu dibuat dengan INSERT IGNORE SEBELUM transaksi database dibuka.
+     * Kalau dibuat di dalam transaksi (SELECT ... FOR UPDATE lalu INSERT), transaksi pertama hari itu
+     * yang datang bersamaan bisa deadlock (uji paralel 17 Des 2026: 33 dari 102 gagal 500).
+     */
+    public function test_baris_penomoran_dibuat_di_luar_transaksi_database(): void
+    {
+        $this->pastikanPenomoranDisiapkanDiLuarTransaksi(function () {
+            $this->kirim([$this->baris($this->decis, '1')], $this->tunai(38000))->assertCreated();
+            $this->kirim([$this->baris($this->decis, '1')], $this->tunai(38000))->assertCreated()
+                ->assertJsonPath('data.nomor', 'T99-NGW-'.today()->format('ymd').'-002');
+        }, 2);
+        $this->assertSame(2, Penomoran::sole()->terakhir);
+    }
+
+    public function test_siapkan_penomoran_aman_diulang_dan_tidak_mengubah_nomor_terakhir(): void
+    {
+        $n = app(Nomor::class);
+        $hari = Carbon::parse('2026-12-17');
+        $n->siapkan($this->ngw->id, 'transaksi', $hari);
+        $n->siapkan($this->ngw->id, 'transaksi', $hari);
+        $this->assertSame(1, $n->berikut($this->ngw->id, 'transaksi', $hari));
+        $n->siapkan($this->ngw->id, 'transaksi', $hari);
+        $this->assertSame(2, $n->berikut($this->ngw->id, 'transaksi', $hari));
+        $this->assertSame(1, Penomoran::count());
+    }
+
+    /** K-319: 409 "sedang diproses" membawa data.kode supaya aplikasi Kasir menunggu, bukan menolak penjualan. */
+    public function test_kunci_yang_masih_diproses_dijawab_409_dengan_kode_sedang_diproses(): void
+    {
+        $kunci = (string) Str::uuid();
+        $b = [$this->baris($this->decis, '1')];
+        $this->kirim($b, $this->tunai(38000), null, $kunci)->assertCreated();
+        // Tiru request pertama yang belum selesai: catatan kunci ada tetapi responsnya belum tersimpan.
+        KunciIdempotensi::where('kunci', $kunci)->update(['status_respons' => null, 'isi_respons' => null]);
+
+        $this->kirim($b, $this->tunai(38000), null, $kunci)->assertStatus(409)
+            ->assertJsonPath('pesan', 'Permintaan yang sama sedang diproses. Tunggu sebentar.')
+            ->assertJsonPath('data.kode', 'sedang_diproses');
+        $this->assertSame(1, Transaksi::count());
+
+        // Isi berbeda dengan kunci yang sama: kode lain, tetap ditolak.
+        $this->kirim([$this->baris($this->decis, '2')], $this->tunai(76000), null, $kunci)->assertStatus(409)
+            ->assertJsonPath('data.kode', 'kunci_dipakai');
+    }
+
     public function test_harga_mengikuti_tingkat_pelanggan_dan_tingkat_kosong_memakai_eceran(): void
     {
         $langganan = Pelanggan::create(['nama' => 'Pak Budi', 'tingkat' => 'langganan']);
@@ -145,7 +195,8 @@ class TransaksiTest extends TestCase
     {
         $this->kirim([$this->baris($this->decis, '1', 37000)], $this->tunai(50000))->assertStatus(409)
             ->assertJsonPath('pesan', 'Harga berubah. Keranjang diperbarui, periksa lagi sebelum membayar.')
-            ->assertJsonPath('data.harga.0.satuan_produk_id', $this->decis->satuan[0]->id)->assertJsonPath('data.harga.0.harga_satuan', 38000);
+            ->assertJsonPath('data.harga.0.satuan_produk_id', $this->decis->satuan[0]->id)->assertJsonPath('data.harga.0.harga_satuan', 38000)
+            ->assertJsonMissingPath('data.kode'); // beda dengan 409 "sedang diproses" (K-319): yang ini memang ditolak
         $this->assertSame(0, Transaksi::count());
         $this->assertSame('24.000', $this->dasar($this->decis));
     }
@@ -305,7 +356,8 @@ class TransaksiTest extends TestCase
         // Barang B tanpa stok: baris kedua gagal setelah baris pertama valid
         $this->kirim([$this->baris($this->decis, '1'), $this->baris($lain, '1')], $this->tunai(99999))->assertStatus(422);
         $this->assertSame(0, Transaksi::count());
-        $this->assertSame(0, Penomoran::count());
+        // Baris nomor hari ini sudah dibuat di luar transaksi (K-318), tetapi nomornya tidak terpakai.
+        $this->assertSame(0, (int) Penomoran::sum('terakhir'));
         $this->assertSame('24.000', $this->dasar($this->decis));
         $this->assertSame(0, MutasiStok::where('jenis', 'penjualan')->count());
     }

@@ -10,10 +10,13 @@ use App\Models\Produk;
 use App\Models\Supplier;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
+use Tests\Concerns\MengamatiPenomoran;
 use Tests\TestCase;
 
 class PenerimaanTest extends TestCase
 {
+    use MengamatiPenomoran;
+
     private Pengguna $staf;
 
     private Supplier $supplier;
@@ -82,6 +85,11 @@ class PenerimaanTest extends TestCase
         $this->kirim([$this->dus(), ['satuan_produk_id' => 999999, 'jumlah' => '1']])->assertStatus(422);
         $this->assertSame(0, BatchStok::count());
         $this->assertSame(0, MutasiStok::count());
+    }
+
+    public function test_baris_penomoran_barang_masuk_dibuat_di_luar_transaksi(): void
+    {
+        $this->pastikanPenomoranDisiapkanDiLuarTransaksi(fn () => $this->kirim([$this->dus('1')])->assertCreated()->assertJsonPath('data.nomor', 'PB-261218-001'));
     }
 
     public function test_hanya_dari_pda_pusat(): void

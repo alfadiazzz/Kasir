@@ -36,6 +36,8 @@ class PermintaanService
 
     public function proses(PermintaanBarang $p, Pengguna $oleh): SuratJalan
     {
+        $this->suratJalan->siapkanNomor(); // di luar transaksi (K-318); buatDraf di bawah berjalan di dalam transaksi ini
+
         return DB::transaction(function () use ($p, $oleh) {
             $p = PermintaanBarang::lockForUpdate()->findOrFail($p->id);
             $this->pastikanMenunggu($p);

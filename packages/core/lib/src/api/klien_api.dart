@@ -22,6 +22,13 @@ class GalatApi implements Exception {
 
   bool get tidakBerwenang => status == 401;
 
+  /// Kode mesin dari server (`data.kode`), mis. `sedang_diproses` atau `kunci_dipakai`. Pesan tetap untuk manusia.
+  String? get kode => data['kode'] is String ? data['kode'] as String : null;
+
+  /// 409 dari middleware Idempotensi: request dengan kunci yang sama masih berjalan di server (K-319).
+  /// Bukan penolakan: tunggu lalu kirim ulang dengan kunci yang SAMA.
+  bool get sedangDiproses => status == 409 && kode == 'sedang_diproses';
+
   @override
   String toString() => pesan;
 }
