@@ -214,12 +214,12 @@ class _LayarTransaksiState extends ConsumerState<LayarTransaksi> {
       }
       if (!mounted) return;
       final cepat = (ref.read(pengaturanServerProvider).value?['kas_tombol_cepat'] ?? '').split(';').map(int.tryParse).whereType<int>().toList();
-      final r = await DialogBayar.tampil(context, total: _k.total, rekening: rekening, tombolCepat: cepat.isEmpty ? tombolCepatBawaan : cepat);
+      final r = await DialogBayar.tampil(context, total: _k.total, rekening: rekening, tombolCepat: cepat.isEmpty ? tombolCepatBawaan : cepat, pelanggan: _k.pelanggan, api: api);
       if (r == null || !mounted) return;
       final k = _k;
       final item = ItemKirim(
         kunci: KlienApi.kunciBaru(),
-        isi: {'pelanggan_id': k.pelanggan?.id, 'baris': k.keJsonBaris(), 'pembayaran': r.keJson()},
+        isi: {'pelanggan_id': k.pelanggan?.id, 'baris': k.keJsonBaris(), 'pembayaran': r.keJson(), ...r.keJsonBon()},
         keranjang: k.keJson(),
       );
       final hasil = await ref.read(antreanProvider).kirimSekarang(item);
@@ -418,6 +418,31 @@ class _LayarTransaksiState extends ConsumerState<LayarTransaksi> {
         ]),
       );
 
+  /// Sisa bon / batas / poin pelanggan (prd §7.6). Lewat batas: warna gabah + ikon, bukan warna saja.
+  Widget _infoBon(Pelanggan p) {
+    final lewat = p.lewatBatas;
+    return Container(
+      key: const Key('info-bon'),
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: lewat ? WarnaTani.gabah100 : WarnaTani.krem50,
+        borderRadius: BorderRadius.circular(UkuranTani.radiusInput),
+        border: Border.all(color: lewat ? WarnaTani.gabah500 : WarnaTani.arang300),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          if (lewat) const Padding(padding: EdgeInsets.only(right: 6), child: Icon(LucideIcons.triangleAlert, size: 16)),
+          Expanded(child: Text('Sisa bon ${FormatTani.rupiah(p.sisaBon)}', style: const TextStyle(fontWeight: FontWeight.w700, fontFeatures: TemaTani.angka))),
+          Text('Batas ${FormatTani.rupiah(p.batasBon)}', style: const TextStyle(color: WarnaTani.arang600, fontFeatures: TemaTani.angka)),
+        ]),
+        if (lewat) const Text('Melewati batas bon', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 2),
+        Text('Poin ${FormatTani.ribuan(p.saldoPoin)}', style: const TextStyle(color: WarnaTani.arang600, fontFeatures: TemaTani.angka)),
+      ]),
+    );
+  }
+
   Widget _kanan(Keranjang k) {
     final p = k.pelanggan;
     final menunggu = ref.watch(antreanProvider).menunggu;
@@ -456,6 +481,7 @@ class _LayarTransaksiState extends ConsumerState<LayarTransaksi> {
             ]),
           ),
         ),
+        if (p != null) _infoBon(p),
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton(onPressed: _pelangganBaru, child: const Text('Pelanggan baru  F5')),

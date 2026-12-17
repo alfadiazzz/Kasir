@@ -40,6 +40,7 @@ final layananStrukProvider = Provider<LayananStruk>((ref) {
         namaToko: p['toko_nama'] ?? 'TANI 99',
         tagline: p['toko_tagline'] ?? 'Pestisida & Alat Pertanian',
         catatanKaki: p['struk_catatan_kaki'] ?? 'Terima kasih, panen berlimpah!',
+        returMaksHari: int.tryParse(p['retur_maks_hari'] ?? '') ?? 7,
       );
     },
   );
@@ -167,8 +168,13 @@ final antreanProvider = Provider<AntreanKirim>((ref) {
       ref.read(layananStrukProvider).cetak(hasil.transaksi, bukaLaci: tunai).catchError((Object e) {
         ref.read(kejadianProvider.notifier).state = KejadianKasir('Transaksi tersimpan, tetapi struk gagal dicetak: $e', galat: true);
       });
-      ref.read(kejadianProvider.notifier).state = KejadianKasir(
-          'Transaksi ${hasil.transaksi.nomor} tersimpan${hasil.transaksi.kembalian > 0 ? ' · Kembalian ${FormatTani.rupiah(hasil.transaksi.kembalian)}' : ''}');
+      final t = hasil.transaksi;
+      ref.read(kejadianProvider.notifier).state = KejadianKasir([
+        'Transaksi ${t.nomor} tersimpan',
+        if (t.kembalian > 0) 'Kembalian ${FormatTani.rupiah(t.kembalian)}',
+        if (t.bon > 0) 'Bon ${FormatTani.rupiah(t.bon)}',
+        if (t.poin > 0) '+${t.poin} poin',
+      ].join(' · '));
       ref.invalidate(kasProvider);
     },
     saatDitolak: (item, galat) {

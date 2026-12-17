@@ -19,6 +19,12 @@ class _Struk implements LayananStruk {
 
   @override
   Future<void> cetakLabel({required String nama, required String barcode, required int harga, int salinan = 1}) async {}
+
+  @override
+  Future<void> cetakPelunasan(Pelunasan p, {bool ulang = false, bool bukaLaci = false}) async {}
+
+  @override
+  Future<void> cetakRetur(Retur r, {bool ulang = false, bool bukaLaci = false}) async {}
 }
 
 void main() {
