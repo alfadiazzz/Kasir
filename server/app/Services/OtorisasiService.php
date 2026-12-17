@@ -6,8 +6,8 @@ use App\Exceptions\AturanBisnisException;
 use App\Models\LogAktivitas;
 use App\Models\Otorisasi;
 use App\Models\Pengguna;
-use App\Models\PercobaanPin;
 use App\Models\Perangkat;
+use App\Models\PercobaanPin;
 use App\Support\Konteks;
 use App\Support\Pin;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +19,7 @@ use Illuminate\Support\Str;
  */
 class OtorisasiService
 {
-    public const AKSI = ['batalkan_transaksi'];
+    public const AKSI = ['batalkan_transaksi', 'batalkan_penerimaan'];
 
     public function __construct(private PengaturanService $pengaturan) {}
 

@@ -30,7 +30,7 @@ class AppServiceProvider extends ServiceProvider
         // Nama pendek untuk kolom *_type (referensi mutasi, subjek log).
         Relation::enforceMorphMap([
             'lokasi' => Models\Lokasi::class,
-            'pengguna' => Models\Pengguna::class,
+            'pengguna' => Pengguna::class,
             'perangkat' => Models\Perangkat::class,
             'kategori' => Models\Kategori::class,
             'produk' => Models\Produk::class,
@@ -43,6 +43,11 @@ class AppServiceProvider extends ServiceProvider
             'rekening' => Models\Rekening::class,
             'sesi_kas' => Models\SesiKas::class,
             'transaksi' => Models\Transaksi::class,
+            'supplier' => Models\Supplier::class,
+            'penerimaan' => Models\Penerimaan::class,
+            'surat_jalan' => Models\SuratJalan::class,
+            'permintaan_barang' => Models\PermintaanBarang::class,
+            'stok_minimum' => Models\StokMinimum::class,
         ]);
 
         foreach (Hak::daftar() as $hak => $cek) {

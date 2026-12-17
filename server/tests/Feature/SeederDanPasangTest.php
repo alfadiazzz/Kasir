@@ -10,9 +10,13 @@ use App\Models\Pelanggan;
 use App\Models\Pembayaran;
 use App\Models\Pengguna;
 use App\Models\Perangkat;
+use App\Models\PermintaanBarang;
 use App\Models\Persetujuan;
 use App\Models\Rekening;
 use App\Models\SesiKas;
+use App\Models\StokMinimum;
+use App\Models\Supplier;
+use App\Models\SuratJalan;
 use App\Models\Transaksi;
 use App\Support\Pin;
 use Database\Seeders\DemoSeeder;
@@ -45,6 +49,12 @@ class SeederDanPasangTest extends TestCase
         $this->assertTrue(Transaksi::where('status', 'batal')->exists());
         $this->assertSame(1, MutasiStok::where('jenis', 'void')->distinct('referensi_id')->count('referensi_id'));
         $this->assertSame(0, SesiKas::where('status', 'buka')->count(), 'kas hari ini belum dibuka');
+
+        // Tahap 3: supplier, 2 surat jalan dalam perjalanan ke Ngawi, 1 permintaan, stok minimum
+        $this->assertSame(3, Supplier::count());
+        $this->assertSame(2, SuratJalan::where('status', 'dikirim')->count());
+        $this->assertSame(1, PermintaanBarang::where('status', 'menunggu')->count());
+        $this->assertSame(3, StokMinimum::count());
 
         $mutasi = MutasiStok::count();
         $transaksi = Transaksi::count();

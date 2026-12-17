@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\GudangController;
 use App\Http\Controllers\Api\ImporController;
 use App\Http\Controllers\Api\KasController;
 use App\Http\Controllers\Api\KatalogSinkronController;
@@ -17,6 +18,7 @@ use App\Http\Controllers\Api\PersetujuanController;
 use App\Http\Controllers\Api\ProdukController;
 use App\Http\Controllers\Api\RekeningController;
 use App\Http\Controllers\Api\StokController;
+use App\Http\Controllers\Api\SuratJalanController;
 use App\Http\Controllers\Api\TransaksiController;
 use App\Http\Controllers\Api\VersiController;
 use Illuminate\Support\Facades\Route;
@@ -114,7 +116,7 @@ Route::middleware(['auth:sanctum', 'pengguna', 'idempotensi'])->group(function (
     Route::get('transaksi', [TransaksiController::class, 'index'])->can('transaksi.lihat');
     Route::get('transaksi/{transaksi}', [TransaksiController::class, 'show'])->can('transaksi.lihat')->whereNumber('transaksi');
     Route::post('transaksi/{transaksi}/batalkan', [TransaksiController::class, 'batalkan'])->can('transaksi.batalkan')->whereNumber('transaksi');
-    Route::post('otorisasi', [OtorisasiController::class, 'store'])->can('transaksi.batalkan');
+    Route::post('otorisasi', [OtorisasiController::class, 'store'])->can('otorisasi.minta');
     Route::post('transaksi/{transaksi}/cetak-ulang', [TransaksiController::class, 'cetakUlang'])->can('transaksi.buat')->whereNumber('transaksi');
 
     // Rekening transfer
@@ -124,6 +126,35 @@ Route::middleware(['auth:sanctum', 'pengguna', 'idempotensi'])->group(function (
 
     // Stok (baca)
     Route::get('stok', [StokController::class, 'index'])->can('stok.lihat');
+
+    // Tahap 3 · Gudang
+    Route::get('supplier', [GudangController::class, 'supplier'])->can('supplier.lihat');
+    Route::post('supplier', [GudangController::class, 'tambahSupplier'])->can('supplier.lihat');
+    Route::patch('supplier/{supplier}', [GudangController::class, 'ubahSupplier'])->can('supplier.kelola');
+    Route::post('penerimaan', [GudangController::class, 'simpanPenerimaan'])->can('penerimaan.buat')->middleware('idempotensi:wajib');
+    Route::get('penerimaan', [GudangController::class, 'penerimaan'])->can('penerimaan.lihat');
+    Route::get('penerimaan/{penerimaan}', [GudangController::class, 'lihatPenerimaan'])->can('penerimaan.lihat')->whereNumber('penerimaan');
+    Route::post('penerimaan/{penerimaan}/batalkan', [GudangController::class, 'batalkanPenerimaan'])->can('penerimaan.batalkan')->whereNumber('penerimaan');
+    Route::post('produk/draft', [GudangController::class, 'produkDraft'])->can('produk.draft');
+    Route::post('produk/{produk}/hubungkan-barcode', [GudangController::class, 'hubungkanBarcode'])->can('produk.draft');
+    Route::get('stok/hampir-ed', [GudangController::class, 'hampirEd'])->can('stok.lihat');
+    Route::get('stok/menipis', [GudangController::class, 'menipis'])->can('stok.lihat');
+    Route::get('stok/ringkasan-gudang', [GudangController::class, 'ringkasan'])->can('stok.lihat');
+    Route::get('stok-minimum', [GudangController::class, 'stokMinimum'])->can('stok.lihat');
+    Route::put('stok-minimum', [GudangController::class, 'aturStokMinimum'])->can('stok.atur_minimum');
+
+    Route::get('surat-jalan', [SuratJalanController::class, 'index'])->can('suratjalan.lihat');
+    Route::post('surat-jalan', [SuratJalanController::class, 'store'])->can('suratjalan.buat');
+    Route::get('surat-jalan/{suratJalan}', [SuratJalanController::class, 'show'])->can('suratjalan.lihat')->whereNumber('suratJalan');
+    Route::patch('surat-jalan/{suratJalan}', [SuratJalanController::class, 'update'])->can('suratjalan.buat')->whereNumber('suratJalan');
+    Route::post('surat-jalan/{suratJalan}/batal', [SuratJalanController::class, 'batal'])->can('suratjalan.buat')->whereNumber('suratJalan');
+    Route::post('surat-jalan/{suratJalan}/kirim', [SuratJalanController::class, 'kirim'])->can('suratjalan.kirim')->whereNumber('suratJalan')->middleware('idempotensi:wajib');
+    Route::post('surat-jalan/{suratJalan}/terima', [SuratJalanController::class, 'terima'])->can('suratjalan.terima')->whereNumber('suratJalan')->middleware('idempotensi:wajib');
+    Route::post('surat-jalan/{suratJalan}/selisih-dicek', [SuratJalanController::class, 'selisihDicek'])->can('suratjalan.cek_selisih')->whereNumber('suratJalan');
+    Route::get('permintaan-barang', [SuratJalanController::class, 'permintaan'])->can('permintaan.lihat');
+    Route::post('permintaan-barang', [SuratJalanController::class, 'mintaBarang'])->can('permintaan.buat')->middleware('idempotensi:wajib');
+    Route::post('permintaan-barang/{permintaan}/proses', [SuratJalanController::class, 'prosesPermintaan'])->can('permintaan.proses')->whereNumber('permintaan');
+    Route::post('permintaan-barang/{permintaan}/tolak', [SuratJalanController::class, 'tolakPermintaan'])->can('permintaan.proses')->whereNumber('permintaan');
 
     // Impor
     Route::middleware('can:impor.kelola')->group(function () {
