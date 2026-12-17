@@ -42,24 +42,46 @@ class BerandaGudang extends ConsumerWidget {
     final pusat = lokasi?.adalahPusat ?? false;
     final online = ref.watch(koneksiProvider).value ?? true;
     final ringkasan = ref.watch(ringkasanGudangProvider).value;
+    final daftar = menuUntuk(pusat);
+    final jumlahGrid = daftar.length.isOdd ? daftar.length - 1 : daftar.length;
+    final sisaBawah = daftar.length.isOdd ? daftar.last : null;
+
+    Future<void> bukaMenu(Widget Function() pembuat) async {
+      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => pembuat()));
+      ref.invalidate(ringkasanGudangProvider);
+    }
+
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: WarnaTani.daun700,
+        backgroundColor: WarnaTani.daun800,
         foregroundColor: WarnaTani.putih,
+        toolbarHeight: 72,
         title: Text('📍 ${pusat ? 'GUDANG PUSAT' : (lokasi?.nama ?? '-')}', style: const TextStyle(fontWeight: FontWeight.w700)),
         actions: [
-          PopupMenuButton<String>(
-            onSelected: (v) {
-              if (v == 'keluar') ref.read(sesiProvider.notifier).keluar();
-              if (v == 'bunyi') BunyiPda.aktif = !BunyiPda.aktif;
-            },
-            itemBuilder: (_) => [
-              PopupMenuItem(value: 'bunyi', child: Text(BunyiPda.aktif ? 'Matikan bunyi' : 'Nyalakan bunyi')),
-              const PopupMenuItem(value: 'keluar', child: Text('Keluar')),
-            ],
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(children: [Text(sesi.pengguna?.nama ?? ''), const Icon(LucideIcons.chevronDown)]),
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: PopupMenuButton<String>(
+              onSelected: (v) {
+                if (v == 'keluar') ref.read(sesiProvider.notifier).keluar();
+                if (v == 'bunyi') BunyiPda.aktif = !BunyiPda.aktif;
+              },
+              itemBuilder: (_) => [
+                PopupMenuItem(value: 'bunyi', child: Text(BunyiPda.aktif ? 'Matikan bunyi' : 'Nyalakan bunyi')),
+                const PopupMenuItem(value: 'keluar', child: Text('Keluar')),
+              ],
+              child: Container(
+                height: 44,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                decoration: BoxDecoration(
+                  color: WarnaTani.daun700,
+                  borderRadius: BorderRadius.circular(UkuranTani.radiusInput),
+                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Text(sesi.pengguna?.nama ?? '', style: const TextStyle(color: WarnaTani.putih, fontWeight: FontWeight.w600)),
+                  const SizedBox(width: 6),
+                  const Icon(LucideIcons.chevronDown, size: 18, color: WarnaTani.putih),
+                ]),
+              ),
             ),
           ),
         ],
@@ -69,24 +91,45 @@ class BerandaGudang extends ConsumerWidget {
         Expanded(
           child: RefreshIndicator(
             onRefresh: () => ref.refresh(ringkasanGudangProvider.future),
-            child: GridView.count(
+            child: ListView(
               padding: const EdgeInsets.all(16),
-              crossAxisCount: 2,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
               children: [
-                for (final m in menuUntuk(pusat))
-                  _Kartu(
-                    ikon: m.ikon,
-                    label: m.label,
-                    badge: ringkasan == null ? 0 : (m.badge?.call(ringkasan) ?? 0),
-                    onTap: m.buka == null
-                        ? null
-                        : () async {
-                            await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => m.buka!()));
-                            ref.invalidate(ringkasanGudangProvider);
-                          },
+                GridView.count(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  crossAxisCount: 2,
+                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 12,
+                  childAspectRatio: 1.05,
+                  children: [
+                    for (var i = 0; i < jumlahGrid; i++)
+                      _Kartu(
+                        ikon: daftar[i].ikon,
+                        label: daftar[i].label,
+                        badge: ringkasan == null ? 0 : (daftar[i].badge?.call(ringkasan) ?? 0),
+                        utama: i == 0,
+                        peringatan: daftar[i].label == 'Hampir ED',
+                        onTap: daftar[i].buka == null ? null : () => bukaMenu(daftar[i].buka!),
+                      ),
+                  ],
+                ),
+                if (sisaBawah != null) ...[
+                  const SizedBox(height: 12),
+                  _KartuMendatar(
+                    ikon: sisaBawah.ikon,
+                    label: sisaBawah.label,
+                    badge: ringkasan == null ? 0 : (sisaBawah.badge?.call(ringkasan) ?? 0),
+                    onTap: sisaBawah.buka == null ? null : () => bukaMenu(sisaBawah.buka!),
                   ),
+                ],
+                const SizedBox(height: 16),
+                const Center(
+                  child: Text(
+                    'Scanner barcode PDA aktif otomatis di setiap layar scan',
+                    style: TextStyle(color: WarnaTani.arang600, fontSize: 12),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
               ],
             ),
           ),
@@ -97,7 +140,74 @@ class BerandaGudang extends ConsumerWidget {
 }
 
 class _Kartu extends StatelessWidget {
-  const _Kartu({required this.ikon, required this.label, required this.badge, required this.onTap});
+  const _Kartu({
+    required this.ikon,
+    required this.label,
+    required this.badge,
+    required this.onTap,
+    this.utama = false,
+    this.peringatan = false,
+  });
+
+  final IconData ikon;
+  final String label;
+  final int badge;
+  final VoidCallback? onTap;
+  final bool utama;
+  final bool peringatan;
+
+  @override
+  Widget build(BuildContext context) {
+    final latar = utama ? WarnaTani.daun700 : (peringatan ? WarnaTani.gabah100 : WarnaTani.putih);
+    final batas = utama ? WarnaTani.daun800 : (peringatan ? WarnaTani.gabah500 : WarnaTani.arang300);
+    final warnaTeks = utama ? WarnaTani.putih : WarnaTani.arang900;
+    final warnaIkon = utama ? WarnaTani.putih : (peringatan ? WarnaTani.tanah600 : WarnaTani.daun700);
+
+    return Card(
+      color: latar,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(UkuranTani.radiusKartu),
+        side: BorderSide(color: batas, width: peringatan ? 1.2 : 1),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Opacity(
+            opacity: onTap == null ? 0.5 : 1,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+              Row(children: [
+                Icon(ikon, size: 30, color: warnaIkon),
+                const Spacer(),
+                if (badge > 0)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: utama ? WarnaTani.gabah500 : WarnaTani.bata600,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      '$badge',
+                      style: TextStyle(color: utama ? WarnaTani.arang900 : WarnaTani.putih, fontWeight: FontWeight.w700, fontFeatures: TemaTani.angka),
+                    ),
+                  ),
+              ]),
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(label, style: Theme.of(context).textTheme.titleMedium?.copyWith(color: warnaTeks, fontWeight: FontWeight.w700)),
+                if (onTap == null)
+                  Text('Hadir di Tahap 6', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: utama ? WarnaTani.daun100 : WarnaTani.arang600)),
+              ]),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _KartuMendatar extends StatelessWidget {
+  const _KartuMendatar({required this.ikon, required this.label, required this.badge, required this.onTap});
 
   final IconData ikon;
   final String label;
@@ -108,28 +218,26 @@ class _Kartu extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       color: WarnaTani.putih,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(UkuranTani.radiusKartu),
+        side: const BorderSide(color: WarnaTani.arang300),
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Opacity(
-            opacity: onTap == null ? 0.5 : 1,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              Row(children: [
-                Icon(ikon, size: 32, color: WarnaTani.daun700),
-                const Spacer(),
-                if (badge > 0)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-                    decoration: BoxDecoration(color: WarnaTani.bata600, borderRadius: BorderRadius.circular(12)),
-                    child: Text('$badge', style: const TextStyle(color: WarnaTani.putih, fontWeight: FontWeight.w700)),
-                  ),
-              ]),
-              Text(label, style: Theme.of(context).textTheme.titleMedium),
-              if (onTap == null) Text('Hadir di Tahap 6', style: Theme.of(context).textTheme.bodySmall),
-            ]),
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+          child: Row(children: [
+            Icon(ikon, size: 28, color: WarnaTani.daun700),
+            const SizedBox(width: 14),
+            Expanded(child: Text(label, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+            if (badge > 0)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                decoration: BoxDecoration(color: WarnaTani.bata600, borderRadius: BorderRadius.circular(12)),
+                child: Text('$badge', style: const TextStyle(color: WarnaTani.putih, fontWeight: FontWeight.w700, fontFeatures: TemaTani.angka)),
+              ),
+          ]),
         ),
       ),
     );

@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tani99_core/tani99_core.dart';
 import 'package:tani99_manajemen/layar/data.dart';
 import 'package:tani99_manajemen/layar/pengaturan.dart';
+import 'package:tani99_manajemen/layar/produk.dart';
 
 class _Server implements HttpClientAdapter {
   _Server(this.rute);
@@ -35,6 +36,7 @@ class _Server implements HttpClientAdapter {
 Widget _app(Widget anak, _Server server) {
   final token = PenyimpananTokenMemori();
   return ProviderScope(
+    key: UniqueKey(),
     overrides: [
       jenisAplikasiProvider.overrideWithValue(JenisAplikasi.manajemen),
       penyimpananTokenProvider.overrideWithValue(token),
@@ -81,5 +83,50 @@ void main() {
       'nilai': {'toko_nama': 'Tani 99 Ngawi'},
     });
     expect(patch.headers['Idempotency-Key'], isNotNull);
+  });
+
+  testWidgets('detail produk menampilkan banner HPP hanya bila server mengirim hpp_rata (Owner)', (t) async {
+    final produkDasar = {
+      'id': 7,
+      'nama': 'Regent 50 SC',
+      'kode': 'PRD-007',
+      'kode_internal': 'INT-007',
+      'kategori_id': 1,
+      'dijual_curah': false,
+      'punya_kedaluwarsa': true,
+      'status': 'aktif',
+      'satuan': [
+        {'id': 11, 'nama': 'botol', 'faktor': '1', 'adalah_dasar': true, 'bisa_dijual': true, 'harga_eceran': 50000, 'harga_langganan': 48000, 'harga_grosir': 45000},
+      ],
+    };
+    const sesi = StatusSesi(tahap: TahapSesi.masuk, hak: {'katalog.lihat'});
+
+    // Owner: server menyertakan hpp_rata.
+    await t.pumpWidget(
+      _app(
+        const LayarDetailProduk(key: Key('detail-owner'), sesi: sesi, id: 7),
+        _Server({
+          'GET /kategori': {'data': [{'id': 1, 'nama': 'Insektisida'}]},
+          'GET /produk/7': {'data': {...produkDasar, 'hpp_rata': 36000}},
+        }),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('banner-hpp-owner')), findsOneWidget);
+    expect(find.textContaining('Rp36.000 / botol'), findsOneWidget);
+    expect(find.textContaining('Margin 28,0%'), findsOneWidget);
+
+    // Admin/Staf: server tidak menyertakan hpp_rata.
+    await t.pumpWidget(
+      _app(
+        const LayarDetailProduk(key: Key('detail-admin'), sesi: sesi, id: 7),
+        _Server({
+          'GET /kategori': {'data': [{'id': 1, 'nama': 'Insektisida'}]},
+          'GET /produk/7': {'data': produkDasar},
+        }),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('banner-hpp-owner')), findsNothing);
   });
 }

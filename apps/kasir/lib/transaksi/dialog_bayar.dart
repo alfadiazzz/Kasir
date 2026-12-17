@@ -67,10 +67,18 @@ class _DialogBayarState extends State<DialogBayar> {
         content: SizedBox(
           width: 520,
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              const Text('Total belanja', style: TextStyle(fontSize: 16)),
-              Text(FormatTani.rupiah(widget.total), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
-            ]),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: BoxDecoration(
+                color: WarnaTani.krem50,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: WarnaTani.arang300),
+              ),
+              child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                const Text('Total belanja', style: TextStyle(fontSize: 15, color: WarnaTani.arang600, fontWeight: FontWeight.w600)),
+                Text(FormatTani.rupiah(widget.total), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, fontFeatures: TemaTani.angka)),
+              ]),
+            ),
             const SizedBox(height: 16),
             Wrap(spacing: 8, runSpacing: 8, children: [
               ChoiceChip(label: const Text('Tunai  Alt+1'), selected: _tab == 0, onSelected: (_) => _pilihTab(0)),
@@ -99,7 +107,15 @@ class _DialogBayarState extends State<DialogBayar> {
         KolomRupiah(key: _kunciTunai, label: 'Uang diterima', autofocus: true, saatUbah: (n) => setState(() => r.tunai = n), saatKirim: _selesai),
         const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 8, children: [
-          OutlinedButton(onPressed: () => _kunciTunai.currentState?.aturNilai(r.sisaTunai), child: const Text('Uang pas')),
+          OutlinedButton(
+            style: OutlinedButton.styleFrom(
+              backgroundColor: WarnaTani.daun100,
+              foregroundColor: WarnaTani.daun800,
+              side: const BorderSide(color: WarnaTani.daun700),
+            ),
+            onPressed: () => _kunciTunai.currentState?.aturNilai(r.sisaTunai),
+            child: const Text('Uang pas'),
+          ),
           for (final n in nominalCepat(r.sisaTunai, widget.tombolCepat))
             OutlinedButton(onPressed: () => _kunciTunai.currentState?.aturNilai(n), child: Text(n % 1000 == 0 ? '${n ~/ 1000}rb' : FormatTani.rupiah(n))),
         ]),

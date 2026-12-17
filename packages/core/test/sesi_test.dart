@@ -97,7 +97,23 @@ void main() {
     await c.read(sesiProvider.notifier).muat();
     expect(await c.read(sesiProvider.notifier).masukPin('111112'), isFalse);
     expect(c.read(sesiProvider).galat, 'PIN salah. Sisa 4 percobaan sebelum perangkat dikunci.');
+    expect(c.read(sesiProvider).terkunciSampai, isNull);
     expect(c.read(sesiProvider).tahap, TahapSesi.perluPin);
+  });
+
+  test('PIN dikunci (429) menyimpan waktu terkunciSampai dari pesan server', () async {
+    server.rute['POST /auth/pin'] = (429, {'pesan': 'PIN salah 5 kali. Perangkat dikunci 60 detik.'});
+    simpan
+      ..server = 'https://tani99.test'
+      ..perangkat = 'tp';
+    final c = buat();
+    await c.read(sesiProvider.notifier).muat();
+    final sebelum = DateTime.now();
+    expect(await c.read(sesiProvider.notifier).masukPin('111112'), isFalse);
+    final s = c.read(sesiProvider);
+    expect(s.galat, 'PIN salah 5 kali. Perangkat dikunci 60 detik.');
+    expect(s.terkunciSampai, isNotNull);
+    expect(s.terkunciSampai!.difference(sebelum).inSeconds, greaterThanOrEqualTo(58));
   });
 
   test('kode untuk jenis perangkat lain ditolak di aplikasi', () async {
