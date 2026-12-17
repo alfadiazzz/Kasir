@@ -26,6 +26,8 @@ class PelunasanService
     /** @param  array{pelanggan_id: int, jumlah: int, metode: string, uang_diterima?: ?int, rekening_id?: ?int, referensi?: ?string, dikonfirmasi?: bool}  $in */
     public function buat(Pengguna $kasir, Perangkat $perangkat, array $in): Pelunasan
     {
+        $this->nomor->siapkan($perangkat->lokasi_id, 'pelunasan', today()); // di luar transaksi (K-318)
+
         return DB::transaction(function () use ($kasir, $perangkat, $in) {
             $sesi = $this->kas->sesiTerbuka($perangkat, 'Buka kas dulu sebelum menerima pelunasan.');
             $p = Pelanggan::lockForUpdate()->find($in['pelanggan_id']) ?? throw new AturanBisnisException('Pelanggan tidak ditemukan.');

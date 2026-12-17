@@ -11,10 +11,13 @@ use App\Models\Persetujuan;
 use App\Models\Retur;
 use App\Models\Transaksi;
 use App\Services\StokService;
+use Tests\Concerns\MengamatiPenomoran;
 use Tests\Tahap4TestCase;
 
 class ReturTest extends Tahap4TestCase
 {
+    use MengamatiPenomoran;
+
     private function jualTunai(int $botol, ?int $pelanggan = null): Transaksi
     {
         $id = $this->jual($botol, $this->tunai($botol * 38000), $pelanggan)->assertCreated()->json('data.id');
@@ -45,6 +48,12 @@ class ReturTest extends Tahap4TestCase
         $this->assertSame(2, MutasiStok::where('jenis', 'retur')->where('referensi_type', 'retur')->count());
         $this->assertSame(15, (int) Pelanggan::find($this->budi->id)->saldo_poin); // 152.000
         $this->getJson("/api/v1/kas/{$this->sesi->id}/ringkasan")->assertJsonPath('data.retur_tunai', 114000)->assertJsonPath('data.uang_seharusnya', 266000 - 114000);
+    }
+
+    public function test_nomor_retur_disiapkan_di_luar_transaksi(): void
+    {
+        $t = $this->jualTunai(1);
+        $this->pastikanPenomoranDisiapkanDiLuarTransaksi(fn () => $this->retur($t, '1')->assertCreated());
     }
 
     public function test_barang_rusak_masuk_batch_rusak_yang_tidak_bisa_dijual(): void

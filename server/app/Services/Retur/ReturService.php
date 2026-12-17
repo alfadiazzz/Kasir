@@ -72,6 +72,8 @@ class ReturService
             throw new AturanBisnisException('Centang konfirmasi bahwa kemasan masih tersegel.');
         }
 
+        $this->nomor->siapkan($perangkat->lokasi_id, 'retur', today()); // di luar transaksi (K-318)
+
         return DB::transaction(function () use ($kasir, $perangkat, $in) {
             $t = Transaksi::with('baris.produk')->lockForUpdate()->find($in['transaksi_id']) ?? throw new AturanBisnisException('Transaksi tidak ditemukan.');
             if ($t->status !== 'selesai') {

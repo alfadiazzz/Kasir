@@ -8,10 +8,13 @@ use App\Models\Pelunasan;
 use App\Models\Perangkat;
 use App\Models\PoinRiwayat;
 use App\Models\Rekening;
+use Tests\Concerns\MengamatiPenomoran;
 use Tests\Tahap4TestCase;
 
 class PelunasanTest extends Tahap4TestCase
 {
+    use MengamatiPenomoran;
+
     private function lunasi(int $jumlah, array $lain = [])
     {
         return $this->postJson('/api/v1/pelunasan', $lain + ['pelanggan_id' => $this->budi->id, 'jumlah' => $jumlah, 'metode' => 'tunai'], $this->kunci());
@@ -101,6 +104,12 @@ class PelunasanTest extends Tahap4TestCase
         $this->getJson("/api/v1/kas/{$this->sesi->id}/ringkasan")->assertJsonPath('data.pelunasan_tunai', 0);
         // void transaksi kini boleh lagi
         $this->postJson("/api/v1/transaksi/$tid/batalkan", ['token' => $this->token($this->admin, 'batalkan_transaksi'), 'alasan' => 'x'])->assertOk();
+    }
+
+    public function test_nomor_pelunasan_disiapkan_di_luar_transaksi(): void
+    {
+        $this->jualBon(1);
+        $this->pastikanPenomoranDisiapkanDiLuarTransaksi(fn () => $this->lunasi(1000)->assertCreated());
     }
 
     public function test_void_transaksi_ditolak_selama_ada_pelunasan_aktif(): void
