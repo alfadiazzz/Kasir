@@ -7,6 +7,15 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 class PersetujuanResource extends JsonResource
 {
+    /**
+     * Laravel tidak membungkus resource yang punya kunci `data` sendiri, jadi dibungkus manual
+     * supaya bentuknya sama dengan endpoint lain: {"data": {...}}.
+     */
+    public function bungkus(int $status = 200)
+    {
+        return response()->json(['data' => $this->resolve()], $status);
+    }
+
     public function toArray(Request $request): array
     {
         return [

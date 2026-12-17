@@ -34,6 +34,42 @@ class _ApiPalsu extends ApiKasir {
   @override
   Future<List<Rekening>> daftarRekening() async => const [Rekening(id: 1, bank: 'BCA', nomor: '123', atasNama: 'Tani 99')];
 
+  var batas = 500000;
+  var statusIzin = 'menunggu';
+  final panggilan = <String>[];
+
+  @override
+  Future<DaftarBon> bonPelanggan(int pelangganId, {bool semua = false}) async => DaftarBon.dariJson({
+        'pelanggan': {'id': pelangganId, 'nama': 'Pak Slamet', 'batas_bon': batas, 'saldo_poin': 40},
+        'sisa_bon': 480000,
+        'bon': [],
+      });
+
+  @override
+  Future<Persetujuan> mintaIzinBon({required int pelangganId, required int bon}) async {
+    panggilan.add('izin:$pelangganId:$bon');
+    return _izin(statusIzin);
+  }
+
+  @override
+  Future<Persetujuan> persetujuan(int id) async {
+    panggilan.add('cek:$id');
+    return _izin(statusIzin);
+  }
+
+  @override
+  Future<void> batalkanPersetujuan(int id) async => panggilan.add('batal:$id');
+
+  @override
+  Future<TokenOtorisasi> mintaOtorisasi({required String pin, required String aksi, String? subjek}) async {
+    panggilan.add('pin:$aksi:$subjek');
+    return TokenOtorisasi(token: 'tok-owner', aksi: aksi, kedaluwarsa: DateTime(2030), namaPemberi: 'Pak Harto');
+  }
+
+  Persetujuan _izin(String status) => Persetujuan.dariJson({
+        'id': 9, 'jenis': 'bon_lewat_batas', 'status': status, 'data': {}, 'diminta_oleh': {'id': 1, 'nama': 'Rina'}, 'dibuat_pada': '2026-12-17T09:00:00+07:00',
+      });
+
   @override
   Future<HasilKirimTransaksi> kirimTransaksi(Map<String, dynamic> isi, {required String kunci}) async {
     if (terputus) throw GalatApi('putus', terputus: true);
@@ -62,6 +98,12 @@ class _StrukPalsu implements LayananStruk {
 
   @override
   Future<void> cetakLabel({required String nama, required String barcode, required int harga, int salinan = 1}) async {}
+
+  @override
+  Future<void> cetakPelunasan(Pelunasan p, {bool ulang = false, bool bukaLaci = false}) async {}
+
+  @override
+  Future<void> cetakRetur(Retur r, {bool ulang = false, bool bukaLaci = false}) async {}
 }
 
 void main() {
@@ -218,5 +260,112 @@ void main() {
   testWidgets('kas belum dibuka → minta buka kas', (t) async {
     await pasang(t, kasBuka: false);
     expect(find.text('Buka kas dulu sebelum berjualan.'), findsOneWidget);
+  });
+
+  Future<void> pilihSlamet(WidgetTester t) async {
+    wadah.read(keranjangProvider.notifier).ubah((k) => k.pelanggan = Pelanggan.dariJson({
+          'id': 7, 'nama': 'Pak Slamet', 'tingkat': 'langganan', 'no_hp': null, 'batas_bon': 500000, 'sisa_bon': 480000, 'saldo_poin': 40,
+        }));
+    await t.pump();
+    await ketik(t, '8990000001');
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    await t.pump();
+  }
+
+  testWidgets('panel pelanggan menampilkan sisa bon, batas, poin', (t) async {
+    await pasang(t);
+    await pilihSlamet(t);
+    expect(find.text('Sisa bon Rp480.000'), findsOneWidget);
+    expect(find.text('Batas Rp500.000'), findsOneWidget);
+    expect(find.text('Poin 40'), findsOneWidget);
+  });
+
+  testWidgets('tab Bon nonaktif untuk pelanggan Umum', (t) async {
+    await pasang(t);
+    await ketik(t, '8990000001');
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    await t.pump();
+    await t.sendKeyEvent(LogicalKeyboardKey.f12);
+    await t.pumpAndSettle();
+    final chip = t.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Bon  Alt+3'));
+    expect(chip.onSelected, isNull);
+  });
+
+  testWidgets('Bon dalam batas dengan DP tunai: kirim bon:true, DP tanpa kembalian', (t) async {
+    await pasang(t);
+    await pilihSlamet(t); // harga langganan 37.500: 480rb + 27.500 > 500rb, jadi batas dinaikkan server
+    api.batas = 600000;
+    await t.sendKeyEvent(LogicalKeyboardKey.f12);
+    await t.pumpAndSettle();
+    await t.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+    await t.sendKeyEvent(LogicalKeyboardKey.digit3);
+    await t.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+    await t.pumpAndSettle();
+    await t.enterText(find.widgetWithText(TextField, 'DP (opsional)'), '10000');
+    await t.pump();
+    expect(find.text('Rp27.500'), findsOneWidget, reason: 'jadi bon');
+    await t.tap(find.text('Selesai  Enter'));
+    await t.pumpAndSettle();
+    expect(api.dikirim.single['bon'], isTrue);
+    expect(api.dikirim.single['pembayaran'], [
+      {'metode': 'tunai', 'uang_diterima': 10000},
+    ]);
+    expect(api.dikirim.single.containsKey('persetujuan_id'), isFalse);
+  });
+
+  testWidgets('Bon lewat batas: minta izin owner, tunggu disetujui, kirim persetujuan_id', (t) async {
+    await pasang(t);
+    await pilihSlamet(t);
+    await t.sendKeyEvent(LogicalKeyboardKey.f12);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Bon  Alt+3'));
+    await t.pumpAndSettle();
+    expect(find.text('Selesai  Enter'), findsNothing);
+    await t.tap(find.text('Minta izin owner'));
+    await t.pump();
+    await t.pump();
+    expect(find.text('Menunggu persetujuan owner…'), findsOneWidget);
+    expect(api.panggilan, ['izin:7:37500']);
+    api.statusIzin = 'disetujui';
+    await t.pump(const Duration(seconds: 5));
+    await t.pumpAndSettle();
+    expect(api.dikirim.single['bon'], isTrue);
+    expect(api.dikirim.single['persetujuan_id'], 9);
+    expect(api.dikirim.single['pembayaran'], isEmpty);
+  });
+
+  testWidgets('Bon lewat batas: batalkan permintaan → keranjang tetap', (t) async {
+    await pasang(t);
+    await pilihSlamet(t);
+    await t.sendKeyEvent(LogicalKeyboardKey.f12);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Bon  Alt+3'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Minta izin owner'));
+    await t.pump();
+    await t.pump();
+    await t.tap(find.text('Batalkan permintaan'));
+    await t.pumpAndSettle();
+    expect(api.panggilan.last, 'batal:9');
+    expect(api.dikirim, isEmpty);
+    expect(wadah.read(keranjangProvider).kosong, isFalse);
+  });
+
+  testWidgets('Bon lewat batas: PIN Owner di sini → token izin_bon untuk pelanggan', (t) async {
+    await pasang(t);
+    await pilihSlamet(t);
+    await t.sendKeyEvent(LogicalKeyboardKey.f12);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Bon  Alt+3'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('PIN Owner di sini'));
+    await t.pumpAndSettle();
+    for (final d in '123456'.split('')) {
+      await t.tap(find.text(d).last);
+      await t.pump();
+    }
+    await t.pumpAndSettle();
+    expect(api.panggilan, ['pin:izin_bon:7']);
+    expect(api.dikirim.single['token'], 'tok-owner');
   });
 }

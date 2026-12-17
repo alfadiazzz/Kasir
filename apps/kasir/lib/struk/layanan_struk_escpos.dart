@@ -39,4 +39,16 @@ class LayananStrukEscPos implements LayananStruk {
     final s = bacaSetelan();
     kirim(_printer(s), bacaToko().label(nama: nama, barcode: barcode, harga: harga, kolom: s.kolom, salinan: salinan));
   }
+
+  @override
+  Future<void> cetakPelunasan(Pelunasan p, {bool ulang = false, bool bukaLaci = false}) async {
+    final s = bacaSetelan();
+    kirim(_printer(s), bacaToko().pelunasan(p, kolom: s.kolom, ulang: ulang, bukaLaci: bukaLaci && s.laciOtomatis));
+  }
+
+  @override
+  Future<void> cetakRetur(Retur r, {bool ulang = false, bool bukaLaci = false}) async {
+    final s = bacaSetelan();
+    kirim(_printer(s), bacaToko().retur(r, kolom: s.kolom, ulang: ulang, bukaLaci: bukaLaci && s.laciOtomatis));
+  }
 }

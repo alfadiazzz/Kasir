@@ -67,6 +67,18 @@ final class Hak
             'permintaan.buat' => $stafCabang,
             'permintaan.proses' => fn (Pengguna $p) => $p->adalahAdmin() || $p->stafPusat(),
             'stok.atur_minimum' => $ownerAdmin,
+            // Tahap 4 (Bon, retur, poin). Bon bisa dilunasi di cabang mana pun.
+            'bon.lihat' => $luarGudangPusat,
+            'bon.laporan' => $ownerAdmin,
+            'pelunasan.buat' => $stafCabang,
+            'pelunasan.batalkan' => $stafCabang, // wajib token PIN Owner/Admin
+            'retur.ajukan' => $stafCabang,
+            'retur.batalkan' => $stafCabang, // wajib token PIN Owner/Admin
+            'retur.lihat' => $luarGudangPusat,
+            'pelanggan.atur_batas_bon' => $owner,
+            'persetujuan.minta' => $stafCabang,
+            'persetujuan.bon' => $owner, // izin bon lewat batas (prd.md §7.6)
+            'persetujuan.retur' => $ownerAdmin, // retur di luar syarat (prd.md §7.8)
         ];
     }
 }

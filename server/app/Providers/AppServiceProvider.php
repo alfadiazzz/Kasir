@@ -48,6 +48,9 @@ class AppServiceProvider extends ServiceProvider
             'surat_jalan' => Models\SuratJalan::class,
             'permintaan_barang' => Models\PermintaanBarang::class,
             'stok_minimum' => Models\StokMinimum::class,
+            'bon' => Models\Bon::class,
+            'pelunasan' => Models\Pelunasan::class,
+            'retur' => Models\Retur::class,
         ]);
 
         foreach (Hak::daftar() as $hak => $cek) {

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tani99_core/tani99_core.dart';
 
 import 'akun.dart';
+import 'bon.dart';
 import 'impor.dart';
 import 'kategori.dart';
 import 'lokasi.dart';
@@ -33,7 +34,8 @@ class _LayarDataState extends State<LayarData> {
       (Icons.inventory_2_outlined, 'Produk & harga', 'Katalog, satuan, barcode, harga 3 tingkat', 'katalog.lihat', () => LayarProduk(sesi: sesi)),
       (Icons.category_outlined, 'Kategori', 'Insektisida, Fungisida, Pupuk, …', 'katalog.lihat', () => LayarKategori(sesi: sesi)),
       (Icons.upload_file_outlined, 'Impor CSV/Excel', 'Katalog dan stok awal dari sistem lama', 'impor.kelola', () => const LayarImpor()),
-      (Icons.groups_outlined, 'Pelanggan', 'Cari, ubah tingkat harga, riwayat belanja', 'pelanggan.lihat', () => LayarPelanggan(sesi: sesi)),
+      (Icons.groups_outlined, 'Pelanggan', 'Cari, tingkat harga, batas bon, poin, riwayat belanja', 'pelanggan.lihat', () => LayarPelanggan(sesi: sesi)),
+      (Icons.receipt_long_outlined, 'Bon', 'Piutang per cabang, bon tertua', 'bon.laporan', () => LayarBonManajemen(sesi: sesi)),
       (Icons.local_shipping_outlined, 'Supplier', 'Pemasok barang masuk gudang pusat', 'supplier.lihat', () => LayarSupplier(sesi: sesi)),
       (Icons.account_balance_outlined, 'Rekening', 'Rekening tujuan transfer pembayaran', 'rekening.lihat', () => LayarRekening(sesi: sesi)),
       (Icons.point_of_sale_outlined, 'Tutup kas', 'Kas per cabang: seharusnya, dihitung, selisih', 'kas.lihat', () => const LayarTutupKas()),

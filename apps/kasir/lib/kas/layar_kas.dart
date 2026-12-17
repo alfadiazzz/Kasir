@@ -5,6 +5,7 @@ import 'package:tani99_core/tani99_core.dart';
 
 import '../transaksi/state.dart';
 import '../umum/kolom_rupiah.dart';
+import '../umum/otorisasi.dart';
 import 'pecahan.dart';
 
 final ringkasanKasProvider = FutureProvider<SesiKas?>((ref) async {
@@ -138,7 +139,10 @@ class _TabKasState extends ConsumerState<_TabKas> {
               baris('Modal awal', r?.modalAwal ?? sesi.modalAwal),
               baris('Penjualan tunai', r?.tunai),
               baris('Penjualan transfer', r?.transfer),
-              baris('Pengeluaran kas', r?.pengeluaran),
+              baris('Pelunasan bon tunai', r?.pelunasanTunai),
+              baris('Pelunasan bon transfer', r?.pelunasanTransfer),
+              baris('Retur dibayar tunai', r?.returTunai == null ? null : -r!.returTunai!),
+              baris('Pengeluaran kas', r?.pengeluaran == null ? null : -r!.pengeluaran!),
               const Divider(),
               baris('Uang seharusnya di laci', r?.uangSeharusnya, tebal: true),
               Text('${r?.jumlahTransaksi ?? 0} transaksi hari ini', style: const TextStyle(color: WarnaTani.arang600)),
@@ -323,30 +327,19 @@ class _TabTransaksi extends ConsumerWidget {
 
   /// Void (B2): alasan → PIN Owner/Admin → token sekali pakai → batalkan. PIN tidak pernah disimpan.
   Future<void> _batalkan(BuildContext context, WidgetRef ref, Transaksi t) async {
-    final alasan = await showDialog<String>(context: context, builder: (_) => const _DialogAlasan());
+    final alasan = await mintaAlasan(context);
     if (alasan == null || !context.mounted) return;
     final api = ref.read(apiKasirProvider);
-    String? galat;
-    while (true) {
-      if (!context.mounted) return;
-      final pin = await DialogPin.tampil(context, judul: 'PIN Owner/Admin', keterangan: 'Batalkan ${t.nomor}', galat: galat);
-      if (pin == null || !context.mounted) return;
-      try {
-        final o = await api.mintaOtorisasi(pin: pin, aksi: 'batalkan_transaksi', subjek: t.id.toString());
-        await api.batalkanTransaksi(t.id, token: o.token, alasan: alasan);
-        ref.invalidate(transaksiHariIniProvider);
-        ref.invalidate(kasProvider);
-        ref.invalidate(ringkasanKasProvider);
-        if (context.mounted) tampilkanToast(context, '${t.nomor} dibatalkan. Disetujui ${o.namaPemberi}.');
-        return;
-      } on GalatApi catch (e) {
-        if (e.status == 422 && e.pesan.contains('salah')) {
-          galat = e.pesan; // PIN salah: minta lagi (server mengunci perangkat setelah 5 kali)
-          continue;
-        }
-        if (context.mounted) tampilkanToast(context, e.pesan, galat: true);
-        return;
-      }
+    final o = await mintaTokenPin(context, api, aksi: 'batalkan_transaksi', keterangan: 'Batalkan ${t.nomor}', subjek: t.id.toString());
+    if (o == null) return;
+    try {
+      await api.batalkanTransaksi(t.id, token: o.token, alasan: alasan);
+      ref.invalidate(transaksiHariIniProvider);
+      ref.invalidate(kasProvider);
+      ref.invalidate(ringkasanKasProvider);
+      if (context.mounted) tampilkanToast(context, '${t.nomor} dibatalkan. Disetujui ${o.namaPemberi}.');
+    } on GalatApi catch (e) {
+      if (context.mounted) tampilkanToast(context, e.pesan, galat: true);
     }
   }
 
@@ -373,31 +366,4 @@ class _TabTransaksi extends ConsumerWidget {
             ]),
     );
   }
-}
-
-class _DialogAlasan extends StatefulWidget {
-  const _DialogAlasan();
-
-  @override
-  State<_DialogAlasan> createState() => _DialogAlasanState();
-}
-
-class _DialogAlasanState extends State<_DialogAlasan> {
-  final _c = TextEditingController();
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-        title: const Text('Alasan pembatalan'),
-        content: TextField(controller: _c, autofocus: true, decoration: const InputDecoration(labelText: 'Alasan'), onChanged: (_) => setState(() {})),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Batal')),
-          FilledButton(onPressed: _c.text.trim().isEmpty ? null : () => Navigator.of(context).pop(_c.text.trim()), child: const Text('Lanjut ke PIN')),
-        ],
-      );
 }

@@ -36,6 +36,8 @@ return [
         'otorisasi_berlaku_detik' => ['nilai' => 120, 'tipe' => 'integer', 'label' => 'Masa berlaku otorisasi PIN Owner/Admin (detik)'],
         'penerimaan_batal_hari' => ['nilai' => 0, 'tipe' => 'integer', 'label' => 'Barang masuk bisa dibatalkan sampai (hari setelah dibuat, 0 = hari yang sama)'],
         'suratjalan_selisih_ambang' => ['nilai' => 0, 'tipe' => 'integer', 'label' => 'Selisih surat jalan ditandai di atas (jumlah satuan dasar)'],
+        'bon_batas_bawaan' => ['nilai' => 0, 'tipe' => 'integer', 'label' => 'Batas bon pelanggan baru (Rp)'],
+        'persetujuan_kasir_berlaku_menit' => ['nilai' => 30, 'tipe' => 'integer', 'label' => 'Masa berlaku izin bon/retur dari HP (menit)'],
         'struk_catatan_kaki' => ['nilai' => 'Terima kasih, panen berlimpah!', 'tipe' => 'string', 'label' => 'Catatan kaki struk'],
     ],
 ];
