@@ -45,7 +45,10 @@ void main() {
       }
       final semua = baris.join('\n');
       expect(semua, contains('T99-NGW-261216-042'));
-      expect(semua, contains('16/12/2026 17:42'));
+      // Struk memakai jam lokal komputer (WIB di toko); di CI zonanya UTC.
+      final l = DateTime.parse('2026-12-16T17:42:00+07:00').toLocal();
+      String d2(int n) => n.toString().padLeft(2, '0');
+      expect(semua, contains('${d2(l.day)}/${d2(l.month)}/${l.year} ${d2(l.hour)}:${d2(l.minute)}'));
       expect(semua, contains('Pak Darmo (Langganan)'));
       expect(semua, contains('2 botol x 38.000'));
       expect(semua, contains('2,5 kg x 7.500'));
