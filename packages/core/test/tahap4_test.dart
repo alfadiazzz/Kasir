@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:tani99_core/tani99_core.dart';
 
 /// Fixture diambil dari respons server demo sungguhan (K-317), bukan ditulis tangan.
@@ -80,5 +81,19 @@ void main() {
     final s = SesiKas.dariJson(_d('kas_ringkasan'));
     expect(s.pelunasanTunai, 300000);
     expect(s.uangSeharusnya, s.modalAwal + s.tunai! + s.pelunasanTunai! - s.returTunai! - s.pengeluaran!);
+  });
+
+  testWidgets('KartuPersetujuan menampilkan bon lewat batas & retur sesuai jenis', (t) async {
+    final semua = _l('persetujuan_menunggu').map(Persetujuan.dariJson).toList();
+    await t.pumpWidget(MaterialApp(
+      theme: TemaTani.buat(),
+      home: Scaffold(body: SingleChildScrollView(child: Column(children: [for (final p in semua) KartuPersetujuan(persetujuan: p, pemutus: 'Owner/Admin')]))),
+    ));
+    expect(find.text('Retur'), findsOneWidget);
+    expect(find.text('Bon lewat batas'), findsNWidgets(2));
+    expect(find.text('Ubah harga'), findsOneWidget);
+    expect(find.text('Pak Warno'), findsWidgets);
+    expect(find.textContaining('perlu persetujuan'), findsOneWidget);
+    expect(find.text('Hanya Owner/Admin yang dapat memutuskan.'), findsNWidgets(4));
   });
 }

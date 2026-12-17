@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,7 +7,8 @@ import 'package:tani99_core/tani99_core.dart';
 
 const _tingkat = {'eceran': 'Eceran', 'langganan': 'Langganan', 'grosir': 'Grosir'};
 
-/// Data › Pelanggan: cari, ubah data dan tingkat harga (B1: hanya Owner/Admin), riwayat belanja semua cabang.
+/// Data › Pelanggan: cari, ubah data dan tingkat harga (B1: hanya Owner/Admin), batas bon (hanya Owner),
+/// sisa bon & poin, bon belum lunas, riwayat poin, riwayat belanja semua cabang.
 class LayarPelanggan extends ConsumerStatefulWidget {
   const LayarPelanggan({super.key, required this.sesi});
 
@@ -24,7 +26,11 @@ class _LayarPelangganState extends ConsumerState<LayarPelanggan> {
   void _cari(String t) => setState(() { _daftar = _muat(t); });
 
   Future<void> _buka(Pelanggan p) async {
-    final berubah = await showDialog<bool>(context: context, builder: (_) => _DialogPelanggan(awal: p, api: ref.read(apiKasirProvider), bolehAtur: widget.sesi.boleh('pelanggan.atur_tingkat')));
+    final berubah = await showDialog<bool>(context: context, builder: (_) => _DialogPelanggan(
+            awal: p,
+            api: ref.read(apiKasirProvider),
+            bolehAtur: widget.sesi.boleh('pelanggan.atur_tingkat'),
+            bolehBatas: widget.sesi.boleh('pelanggan.atur_batas_bon')));
     if (berubah == true) setState(() { _daftar = _muat(''); });
   }
 
@@ -45,7 +51,7 @@ class _LayarPelangganState extends ConsumerState<LayarPelanggan> {
                   for (final p in l)
                     ListTile(
                       title: Text(p.nama),
-                      subtitle: Text('${p.noHp ?? 'tanpa HP'}${p.alamat != null ? ' · ${p.alamat}' : ''}'),
+                      subtitle: Text('${p.noHp ?? 'tanpa HP'}${p.alamat != null ? ' · ${p.alamat}' : ''}${p.sisaBon > 0 ? ' · Bon ${FormatTani.rupiah(p.sisaBon)}' : ''}'),
                       trailing: BadgeStatus(_tingkat[p.tingkat] ?? p.tingkat, jenis: p.tingkat == 'eceran' ? JenisStatus.info : JenisStatus.sukses),
                       onTap: () => _buka(p),
                     ),
@@ -58,11 +64,12 @@ class _LayarPelangganState extends ConsumerState<LayarPelanggan> {
 }
 
 class _DialogPelanggan extends StatefulWidget {
-  const _DialogPelanggan({required this.awal, required this.api, required this.bolehAtur});
+  const _DialogPelanggan({required this.awal, required this.api, required this.bolehAtur, required this.bolehBatas});
 
   final Pelanggan awal;
   final ApiKasir api;
   final bool bolehAtur;
+  final bool bolehBatas;
 
   @override
   State<_DialogPelanggan> createState() => _DialogPelangganState();
@@ -74,7 +81,10 @@ class _DialogPelangganState extends State<_DialogPelanggan> {
   late final _alamat = TextEditingController(text: widget.awal.alamat ?? '');
   late String _tk = widget.awal.tingkat;
   late bool _aktif = widget.awal.aktif;
+  late final _batas = TextEditingController(text: '${widget.awal.batasBon}');
   List<Map<String, dynamic>>? _riwayat;
+  DaftarBon? _bon;
+  List<RiwayatPoin>? _poin;
   String? _galat;
   var _sibuk = false;
 
@@ -84,6 +94,12 @@ class _DialogPelangganState extends State<_DialogPelanggan> {
     widget.api.detailPelanggan(widget.awal.id).then((d) {
       if (mounted) setState(() => _riwayat = d.$2);
     }).catchError((Object _) {});
+    widget.api.bonPelanggan(widget.awal.id).then((d) {
+      if (mounted) setState(() => _bon = d);
+    }).catchError((Object _) {});
+    widget.api.poinPelanggan(widget.awal.id).then((d) {
+      if (mounted) setState(() => _poin = d.$2);
+    }).catchError((Object _) {});
   }
 
   @override
@@ -91,6 +107,7 @@ class _DialogPelangganState extends State<_DialogPelanggan> {
     _nama.dispose();
     _hp.dispose();
     _alamat.dispose();
+    _batas.dispose();
     super.dispose();
   }
 
@@ -102,6 +119,7 @@ class _DialogPelangganState extends State<_DialogPelanggan> {
         'no_hp': _hp.text.trim().isEmpty ? null : _hp.text.trim(),
         'alamat': _alamat.text.trim().isEmpty ? null : _alamat.text.trim(),
         if (widget.bolehAtur) ...{'tingkat': _tk, 'aktif': _aktif},
+        if (widget.bolehBatas && (int.tryParse(_batas.text) ?? 0) != widget.awal.batasBon) 'batas_bon': int.tryParse(_batas.text) ?? 0,
       });
       if (mounted) Navigator.of(context).pop(true);
     } on GalatApi catch (e) {
@@ -131,6 +149,45 @@ class _DialogPelangganState extends State<_DialogPelanggan> {
                 onChanged: widget.bolehAtur ? (v) => setState(() => _tk = v!) : null,
               ),
               SwitchListTile(contentPadding: EdgeInsets.zero, value: _aktif, title: const Text('Aktif'), onChanged: widget.bolehAtur ? (v) => setState(() => _aktif = v) : null),
+              TextField(
+                controller: _batas,
+                enabled: widget.bolehBatas,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: InputDecoration(labelText: 'Batas bon', prefixText: 'Rp', helperText: widget.bolehBatas ? 'Rp0 = setiap bon perlu izin Owner' : 'Hanya Owner yang bisa mengubah'),
+              ),
+              const SizedBox(height: 8),
+              Text('Sisa bon ${FormatTani.rupiah(_bon?.sisaBon ?? widget.awal.sisaBon)} · Poin ${FormatTani.ribuan(_bon?.saldoPoin ?? widget.awal.saldoPoin)}',
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
+              ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                title: Text('Bon belum lunas (${_bon?.bon.length ?? '…'})'),
+                children: [
+                  for (final b in _bon?.bon ?? const <BonPelanggan>[])
+                    ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      title: Text('${b.nomorTransaksi} · ${b.namaLokasi}'),
+                      subtitle: Text('${DateFormat('dd/MM/yyyy').format(b.tanggal.toLocal())} · ${b.umurHari} hari · bon ${FormatTani.rupiah(b.jumlah)}'),
+                      trailing: Text(FormatTani.rupiah(b.sisa), style: const TextStyle(fontWeight: FontWeight.w700)),
+                    ),
+                ],
+              ),
+              ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                title: const Text('Riwayat poin'),
+                children: [
+                  if (_poin != null && _poin!.isEmpty) const Text('Belum ada poin.'),
+                  for (final r in _poin ?? const <RiwayatPoin>[])
+                    ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      title: Text('${r.perubahan > 0 ? '+' : ''}${r.perubahan} · ${r.sumber} ${r.nomorTransaksi}'),
+                      subtitle: Text(DateFormat('dd/MM/yyyy HH:mm').format(r.dibuatPada.toLocal())),
+                      trailing: Text('Saldo ${r.saldoSetelah}'),
+                    ),
+                ],
+              ),
               const Divider(),
               const Text('Riwayat belanja (semua cabang)', style: TextStyle(fontWeight: FontWeight.w700)),
               if (_riwayat == null) const Padding(padding: EdgeInsets.all(8), child: LinearProgressIndicator()),
