@@ -30,7 +30,14 @@ typedef KirimFn = Future<HasilKirimTransaksi> Function(Map<String, dynamic> isi,
 
 /// Antrean penjualan (B3): Bayar tetap bisa ditekan saat offline; struk & laci baru bekerja setelah server menyimpan.
 class AntreanKirim {
-  AntreanKirim({required this.simpan, required this.kirim, required this.saatBerhasil, required this.saatDitolak});
+  AntreanKirim({
+    required this.simpan,
+    required this.kirim,
+    required this.saatBerhasil,
+    required this.saatDitolak,
+    this.saatLamaDiproses,
+    DateTime Function()? jam,
+  }) : _jam = jam ?? DateTime.now;
 
   static const _nama = 'antrean_kirim';
 
@@ -39,8 +46,18 @@ class AntreanKirim {
   final void Function(ItemKirim item, HasilKirimTransaksi hasil) saatBerhasil;
   final void Function(ItemKirim item, GalatApi galat) saatDitolak;
 
+  /// Dipanggil SEKALI per penjualan bila server terus menjawab "sedang diproses" lebih dari [batasDiproses].
+  /// Penjualan tetap di antrean; kasir diingatkan agar tidak membayar ulang penjualan itu.
+  final void Function(ItemKirim item)? saatLamaDiproses;
+
+  /// Aturan tampilan, bukan angka bisnis: lebih lama dari batas waktu PHP/MySQL biasa di server.
+  static const batasDiproses = Duration(minutes: 2);
+
+  final DateTime Function() _jam;
   final List<ItemKirim> _daftar = [];
   final Set<String> _sibuk = {};
+  final Map<String, DateTime> _diprosesSejak = {};
+  final Set<String> _sudahDiingatkan = {};
   Timer? _timer;
 
   int get menunggu => _daftar.length;
@@ -63,18 +80,33 @@ class AntreanKirim {
     try {
       final hasil = await kirim(item.isi, item.kunci);
       _daftar.remove(item);
+      _lupakan(item.kunci);
       await _tulis();
       saatBerhasil(item, hasil);
       return HasilAntrean.tersimpan;
     } on GalatApi catch (e) {
       if (e.terputus || (e.status ?? 0) >= 500 || e.status == 429) return HasilAntrean.menunggu;
+      if (e.sedangDiproses) {
+        // Kiriman sebelumnya dengan kunci ini masih berjalan di server (mis. melewati batas tunggu 20 detik).
+        // JANGAN dipindah ke tahanan: penjualan itu bisa saja tersimpan. Coba lagi nanti dengan kunci yang sama;
+        // begitu selesai, server mengembalikan respons tersimpan (Idempotent-Replay) dan struk tercetak sekali.
+        final sejak = _diprosesSejak.putIfAbsent(item.kunci, _jam);
+        if (_jam().difference(sejak) >= batasDiproses && _sudahDiingatkan.add(item.kunci)) saatLamaDiproses?.call(item);
+        return HasilAntrean.menunggu;
+      }
       _daftar.remove(item);
+      _lupakan(item.kunci);
       await _tulis();
       saatDitolak(item, e);
       return HasilAntrean.ditolak;
     } finally {
       _sibuk.remove(item.kunci);
     }
+  }
+
+  void _lupakan(String kunci) {
+    _diprosesSejak.remove(kunci);
+    _sudahDiingatkan.remove(kunci);
   }
 
   Future<void> prosesSekali() async {

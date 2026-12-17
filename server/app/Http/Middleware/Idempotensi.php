@@ -15,7 +15,8 @@ use Symfony\Component\HttpFoundation\Response;
  * Pengiriman ulang request yang sama (header Idempotency-Key) tidak diproses dua kali (K-112).
  * - kunci + isi sama, sudah selesai → respons tersimpan dikembalikan (header Idempotent-Replay: true)
  * - kunci sama, isi beda → 409
- * - kunci sama, masih diproses → 409
+ * - kunci sama, masih diproses → 409 dengan data.kode = "sedang_diproses" (klien menunggu lalu mencoba lagi dengan kunci sama, K-319)
+ * - kunci sama, isi beda → data.kode = "kunci_dipakai" (ditolak, bukan untuk dicoba ulang)
  * Hanya respons sukses (2xx) yang disimpan; selain itu kunci dilepas agar bisa dicoba ulang.
  * Pakai `idempotensi:wajib` untuk rute yang wajib membawa kunci.
  */
@@ -60,10 +61,10 @@ class Idempotensi
         } catch (UniqueConstraintViolationException) {
             $lama = KunciIdempotensi::where('pemilik', $pemilik)->where('kunci', $kunci)->firstOrFail();
             if ($lama->hash_isi !== $hash) {
-                throw new AturanBisnisException('Idempotency-Key ini sudah dipakai untuk permintaan lain.', 409);
+                throw new AturanBisnisException('Idempotency-Key ini sudah dipakai untuk permintaan lain.', 409, ['kode' => 'kunci_dipakai']);
             }
             if ($lama->status_respons === null) {
-                throw new AturanBisnisException('Permintaan yang sama sedang diproses. Tunggu sebentar.', 409);
+                throw new AturanBisnisException('Permintaan yang sama sedang diproses. Tunggu sebentar.', 409, ['kode' => 'sedang_diproses']);
             }
 
             return new JsonResponse(json_decode($lama->isi_respons, true), $lama->status_respons, ['Idempotent-Replay' => 'true']);

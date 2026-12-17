@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\BatchStok;
 use App\Models\HargaCabang;
+use App\Models\KunciIdempotensi;
 use App\Models\Impor;
 use App\Models\LogAktivitas;
 use App\Models\MutasiStok;
@@ -154,6 +155,25 @@ class TransaksiTest extends TestCase
         $this->assertSame(1, Penomoran::count());
     }
 
+    /** K-319: 409 "sedang diproses" membawa data.kode supaya aplikasi Kasir menunggu, bukan menolak penjualan. */
+    public function test_kunci_yang_masih_diproses_dijawab_409_dengan_kode_sedang_diproses(): void
+    {
+        $kunci = (string) Str::uuid();
+        $b = [$this->baris($this->decis, '1')];
+        $this->kirim($b, $this->tunai(38000), null, $kunci)->assertCreated();
+        // Tiru request pertama yang belum selesai: catatan kunci ada tetapi responsnya belum tersimpan.
+        KunciIdempotensi::where('kunci', $kunci)->update(['status_respons' => null, 'isi_respons' => null]);
+
+        $this->kirim($b, $this->tunai(38000), null, $kunci)->assertStatus(409)
+            ->assertJsonPath('pesan', 'Permintaan yang sama sedang diproses. Tunggu sebentar.')
+            ->assertJsonPath('data.kode', 'sedang_diproses');
+        $this->assertSame(1, Transaksi::count());
+
+        // Isi berbeda dengan kunci yang sama: kode lain, tetap ditolak.
+        $this->kirim([$this->baris($this->decis, '2')], $this->tunai(76000), null, $kunci)->assertStatus(409)
+            ->assertJsonPath('data.kode', 'kunci_dipakai');
+    }
+
     public function test_harga_mengikuti_tingkat_pelanggan_dan_tingkat_kosong_memakai_eceran(): void
     {
         $langganan = Pelanggan::create(['nama' => 'Pak Budi', 'tingkat' => 'langganan']);
@@ -175,7 +195,8 @@ class TransaksiTest extends TestCase
     {
         $this->kirim([$this->baris($this->decis, '1', 37000)], $this->tunai(50000))->assertStatus(409)
             ->assertJsonPath('pesan', 'Harga berubah. Keranjang diperbarui, periksa lagi sebelum membayar.')
-            ->assertJsonPath('data.harga.0.satuan_produk_id', $this->decis->satuan[0]->id)->assertJsonPath('data.harga.0.harga_satuan', 38000);
+            ->assertJsonPath('data.harga.0.satuan_produk_id', $this->decis->satuan[0]->id)->assertJsonPath('data.harga.0.harga_satuan', 38000)
+            ->assertJsonMissingPath('data.kode'); // beda dengan 409 "sedang diproses" (K-319): yang ini memang ditolak
         $this->assertSame(0, Transaksi::count());
         $this->assertSame('24.000', $this->dasar($this->decis));
     }

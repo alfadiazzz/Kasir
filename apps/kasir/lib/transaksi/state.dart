@@ -177,6 +177,11 @@ final antreanProvider = Provider<AntreanKirim>((ref) {
       ref.read(tahananProvider.notifier).tambah(Tahanan(nama: 'Ditolak server: ${galat.pesan}', waktu: DateTime.now(), keranjang: k));
       ref.read(kejadianProvider.notifier).state = KejadianKasir('Transaksi ditolak server: ${galat.pesan} (disimpan di tahanan, Shift+F6)', galat: true);
     },
+    saatLamaDiproses: (item) {
+      ref.read(kejadianProvider.notifier).state = KejadianKasir(
+          'Server masih memproses satu transaksi lebih dari 2 menit. Jangan bayar ulang penjualan itu: antrean terus mencoba dan struk tercetak begitu tersimpan. Bila tetap tertunda, hubungi Admin.',
+          galat: true);
+    },
   );
   ref.onDispose(a.berhenti);
   return a;
