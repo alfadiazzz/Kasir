@@ -7,6 +7,20 @@ import 'pembayaran.dart';
 
 const tombolCepatBawaan = [100000, 150000, 200000, 250000];
 
+/// Dua pembulatan ke atas dari [sisa] (ke 10rb/50rb/100rb terdekat, di atas sisa), lalu
+/// nominal pengaturan yang belum muncul dan >= sisa. Contoh 137.500 → 140rb, 150rb, …
+List<int> nominalCepat(int sisa, List<int> pengaturan) {
+  final hasil = <int>[];
+  for (final kelipatan in const [10000, 50000, 100000]) {
+    final n = (sisa + kelipatan - 1) ~/ kelipatan * kelipatan;
+    if (n > sisa && !hasil.contains(n) && hasil.length < 2) hasil.add(n);
+  }
+  for (final n in pengaturan) {
+    if (n >= sisa && !hasil.contains(n)) hasil.add(n);
+  }
+  return hasil;
+}
+
 /// Dialog Bayar (desain §3.3). Mengembalikan [RencanaBayar] yang valid, atau null kalau dibatalkan.
 /// Bon ditampilkan nonaktif: hadir di Tahap 4.
 class DialogBayar extends StatefulWidget {
@@ -86,8 +100,8 @@ class _DialogBayarState extends State<DialogBayar> {
         const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 8, children: [
           OutlinedButton(onPressed: () => _kunciTunai.currentState?.aturNilai(r.sisaTunai), child: const Text('Uang pas')),
-          for (final n in widget.tombolCepat)
-            if (n >= r.sisaTunai) OutlinedButton(onPressed: () => _kunciTunai.currentState?.aturNilai(n), child: Text('${n ~/ 1000}rb')),
+          for (final n in nominalCepat(r.sisaTunai, widget.tombolCepat))
+            OutlinedButton(onPressed: () => _kunciTunai.currentState?.aturNilai(n), child: Text(n % 1000 == 0 ? '${n ~/ 1000}rb' : FormatTani.rupiah(n))),
         ]),
       ];
 
