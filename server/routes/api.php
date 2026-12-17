@@ -2,16 +2,22 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ImporController;
+use App\Http\Controllers\Api\KasController;
+use App\Http\Controllers\Api\KatalogSinkronController;
 use App\Http\Controllers\Api\KategoriController;
 use App\Http\Controllers\Api\LogAktivitasController;
 use App\Http\Controllers\Api\LokasiController;
+use App\Http\Controllers\Api\OtorisasiController;
+use App\Http\Controllers\Api\PelangganController;
 use App\Http\Controllers\Api\PengajuanHargaController;
 use App\Http\Controllers\Api\PengaturanController;
 use App\Http\Controllers\Api\PenggunaController;
 use App\Http\Controllers\Api\PerangkatController;
 use App\Http\Controllers\Api\PersetujuanController;
 use App\Http\Controllers\Api\ProdukController;
+use App\Http\Controllers\Api\RekeningController;
 use App\Http\Controllers\Api\StokController;
+use App\Http\Controllers\Api\TransaksiController;
 use App\Http\Controllers\Api\VersiController;
 use Illuminate\Support\Facades\Route;
 
@@ -85,6 +91,36 @@ Route::middleware(['auth:sanctum', 'pengguna', 'idempotensi'])->group(function (
     Route::get('persetujuan', [PersetujuanController::class, 'index'])->can('persetujuan.lihat');
     Route::post('persetujuan/{persetujuan}/setujui', [PersetujuanController::class, 'setujui'])->can('harga.putuskan');
     Route::post('persetujuan/{persetujuan}/tolak', [PersetujuanController::class, 'tolak'])->can('harga.putuskan');
+
+    // Katalog untuk cache lokal komputer kasir
+    Route::get('katalog/sinkron', [KatalogSinkronController::class, 'index'])->can('katalog.sinkron');
+
+    // Pelanggan (berlaku di semua cabang)
+    Route::get('pelanggan', [PelangganController::class, 'index'])->can('pelanggan.lihat');
+    Route::get('pelanggan/{pelanggan}', [PelangganController::class, 'show'])->can('pelanggan.lihat');
+    Route::post('pelanggan', [PelangganController::class, 'store'])->can('pelanggan.tambah');
+    Route::patch('pelanggan/{pelanggan}', [PelangganController::class, 'update'])->can('pelanggan.tambah');
+
+    // Kas (satu sesi per komputer per hari)
+    Route::get('kas', [KasController::class, 'index'])->can('kas.lihat');
+    Route::get('kas/aktif', [KasController::class, 'aktif'])->can('kas.kelola');
+    Route::post('kas/buka', [KasController::class, 'buka'])->can('kas.kelola');
+    Route::get('kas/{sesi}/ringkasan', [KasController::class, 'ringkasan'])->can('kas.lihat')->whereNumber('sesi');
+    Route::post('kas/{sesi}/pengeluaran', [KasController::class, 'pengeluaran'])->can('kas.kelola')->whereNumber('sesi');
+    Route::post('kas/{sesi}/tutup', [KasController::class, 'tutup'])->can('kas.kelola')->whereNumber('sesi');
+
+    // Transaksi penjualan
+    Route::post('transaksi', [TransaksiController::class, 'store'])->can('transaksi.buat')->middleware('idempotensi:wajib');
+    Route::get('transaksi', [TransaksiController::class, 'index'])->can('transaksi.lihat');
+    Route::get('transaksi/{transaksi}', [TransaksiController::class, 'show'])->can('transaksi.lihat')->whereNumber('transaksi');
+    Route::post('transaksi/{transaksi}/batalkan', [TransaksiController::class, 'batalkan'])->can('transaksi.batalkan')->whereNumber('transaksi');
+    Route::post('otorisasi', [OtorisasiController::class, 'store'])->can('transaksi.batalkan');
+    Route::post('transaksi/{transaksi}/cetak-ulang', [TransaksiController::class, 'cetakUlang'])->can('transaksi.buat')->whereNumber('transaksi');
+
+    // Rekening transfer
+    Route::get('rekening', [RekeningController::class, 'index'])->can('rekening.lihat');
+    Route::post('rekening', [RekeningController::class, 'store'])->can('rekening.kelola');
+    Route::patch('rekening/{rekening}', [RekeningController::class, 'update'])->can('rekening.kelola');
 
     // Stok (baca)
     Route::get('stok', [StokController::class, 'index'])->can('stok.lihat');

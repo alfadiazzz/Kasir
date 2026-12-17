@@ -30,6 +30,10 @@ return [
         'versi_minimum_manajemen' => ['nilai' => '0.1.0', 'tipe' => 'string', 'label' => 'Versi minimum aplikasi Manajemen'],
         'toko_nama' => ['nilai' => 'TANI 99', 'tipe' => 'string', 'label' => 'Nama toko di struk'],
         'toko_tagline' => ['nilai' => 'Pestisida & Alat Pertanian', 'tipe' => 'string', 'label' => 'Baris kedua struk'],
+        'kas_tombol_cepat' => ['nilai' => '100000;150000;200000;250000', 'tipe' => 'string', 'label' => 'Tombol uang tunai cepat di kasir (Rp, pisah titik koma)'],
+        'kas_pecahan' => ['nilai' => '100000;50000;20000;10000;5000;2000;1000', 'tipe' => 'string', 'label' => 'Pecahan uang untuk tutup kas (Rp, pisah titik koma; koin selalu ada)'],
+        'katalog_sinkron_detik' => ['nilai' => 60, 'tipe' => 'integer', 'label' => 'Selang sinkron katalog kasir (detik)'],
+        'otorisasi_berlaku_detik' => ['nilai' => 120, 'tipe' => 'integer', 'label' => 'Masa berlaku otorisasi PIN Owner/Admin (detik)'],
         'struk_catatan_kaki' => ['nilai' => 'Terima kasih, panen berlimpah!', 'tipe' => 'string', 'label' => 'Catatan kaki struk'],
     ],
 ];

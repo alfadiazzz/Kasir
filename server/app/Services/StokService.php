@@ -91,10 +91,31 @@ class StokService
         return Jumlah::bulat((string) ($this->batchLayakJual($produk->id, $lokasiId)->sum('jumlah') ?: '0'));
     }
 
+    /**
+     * Stok layak jual semua produk di satu lokasi, untuk sinkron katalog kasir.
+     *
+     * @return array<int, array{jumlah: string, ed_terdekat: ?string}>
+     */
+    public function ringkasPerProduk(int $lokasiId): array
+    {
+        $hasil = [];
+        $baris = $this->layakJual($lokasiId)->reorder()->groupBy('produk_id')
+            ->selectRaw('produk_id, SUM(jumlah) AS jumlah, MIN(tgl_kedaluwarsa) AS ed')->get();
+        foreach ($baris as $b) {
+            $hasil[$b->produk_id] = ['jumlah' => Jumlah::bulat((string) $b->jumlah), 'ed_terdekat' => $b->ed];
+        }
+
+        return $hasil;
+    }
+
     private function batchLayakJual(int $produkId, int $lokasiId)
     {
-        return BatchStok::where('produk_id', $produkId)
-            ->where('lokasi_id', $lokasiId)
+        return $this->layakJual($lokasiId)->where('produk_id', $produkId);
+    }
+
+    private function layakJual(int $lokasiId)
+    {
+        return BatchStok::where('lokasi_id', $lokasiId)
             ->where('kondisi', 'baik')
             ->where('jumlah', '>', 0)
             ->where(fn ($q) => $q->whereNull('tgl_kedaluwarsa')->orWhere('tgl_kedaluwarsa', '>=', today()->toDateString()))

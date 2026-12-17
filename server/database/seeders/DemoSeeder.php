@@ -2,16 +2,25 @@
 
 namespace Database\Seeders;
 
+use App\Enums\JenisPerangkat;
 use App\Enums\Peran;
 use App\Enums\Tingkat;
 use App\Models\Impor;
 use App\Models\Kategori;
 use App\Models\Lokasi;
+use App\Models\Pelanggan;
 use App\Models\Pengguna;
+use App\Models\Perangkat;
+use App\Models\Rekening;
 use App\Models\Produk;
+use App\Services\HargaService;
+use App\Services\KasService;
 use App\Services\KatalogService;
+use App\Services\OtorisasiService;
+use App\Services\PelangganService;
 use App\Services\PengajuanHargaService;
 use App\Services\StokService;
+use App\Services\TransaksiService;
 use App\Support\Barcode;
 use App\Support\Konteks;
 use App\Support\Pin;
@@ -72,6 +81,10 @@ class DemoSeeder extends Seeder
             $produk = $this->katalog();
             $this->stokAwal($owner, $lokasi, $produk);
             $this->hargaCabang($owner, $staf, $produk);
+            $pelanggan = $this->pelanggan($owner);
+            $this->rekening();
+            $this->kasKemarin($lokasi, $staf, $produk, $pelanggan);
+            Konteks::saat()->pengguna = $owner;
         });
     }
 
@@ -216,5 +229,129 @@ class DemoSeeder extends Seeder
         $k->pengguna = $staf['MDN'][0];
         $layanan->ajukan($staf['MDN'][0], $produk['RGT50']->satuanDasar, Tingkat::Langganan, 48000, 'Pelanggan tetap minta harga lebih murah', null);
         $k->pengguna = $owner;
+    }
+
+    /** @return list<Pelanggan> ±20 pelanggan tiga tingkat, sebagian tanpa nomor HP. */
+    private function pelanggan(Pengguna $owner): array
+    {
+        if (Pelanggan::exists()) {
+            return Pelanggan::orderBy('id')->get()->all();
+        }
+        $layanan = app(PelangganService::class);
+        $owner = $owner->fresh(); // atribut `aktif` (default DB) baru ada setelah dimuat ulang; dicek Gate
+        Konteks::saat()->pengguna = $owner;
+        // [nama, no HP, tingkat, alamat]
+        $data = [
+            ['Pak Slamet', '081234500001', 'langganan', 'Desa Kedunggalar'], ['Bu Katmi', '081234500002', 'langganan', 'Desa Paron'],
+            ['Pak Darmo', '081234500003', 'langganan', 'Desa Karangjati'], ['Pak Sugeng', '085234500004', 'langganan', 'Desa Widodaren'],
+            ['Pak Harto', null, 'langganan', 'Desa Ngrambe'], ['Bu Painem', '081234500006', 'langganan', 'Desa Sine'],
+            ['Kios Tani Makmur', '082134500007', 'grosir', 'Pasar Ngawi'], ['Kios Subur Jaya', '082134500008', 'grosir', 'Pasar Madiun'],
+            ['Toko Sari Tani', '082134500009', 'grosir', 'Caruban'], ['UD Maju Bersama', '082134500010', 'grosir', 'Maospati'],
+            ['Pak Warno', '081234500011', 'eceran', null], ['Bu Tumini', null, 'eceran', 'Desa Geneng'],
+            ['Pak Mulyadi', '081234500013', 'eceran', null], ['Pak Joko Santoso', null, 'eceran', 'Desa Mantingan'],
+            ['Bu Sumarni', '081234500015', 'eceran', null], ['Pak Rohmat', '085234500016', 'eceran', 'Desa Pangkur'],
+            ['Pak Basuki', null, 'eceran', null], ['Bu Lestari', '081234500018', 'eceran', 'Desa Jogorogo'],
+            ['Pak Kasno', '081234500019', 'eceran', null], ['Pak Tarjo', null, 'eceran', 'Desa Karanganyar'],
+        ];
+        $hasil = [];
+        foreach ($data as [$nama, $hp, $tingkat, $alamat]) {
+            $hasil[] = $layanan->buat($owner, ['nama' => $nama, 'no_hp' => $hp, 'alamat' => $alamat, 'tingkat' => $tingkat]);
+        }
+
+        return $hasil;
+    }
+
+    private function rekening(): void
+    {
+        if (Rekening::exists()) {
+            return;
+        }
+        Rekening::create(['bank' => 'BCA', 'nomor' => '0123456789', 'atas_nama' => 'Toko Tani 99', 'urutan' => 1]);
+        Rekening::create(['bank' => 'BRI', 'nomor' => '009876543210', 'atas_nama' => 'Toko Tani 99', 'urutan' => 2]);
+    }
+
+    /**
+     * Kas kemarin yang sudah ditutup di Ngawi (selisih kecil, rincian pecahan) dan Madiun (selisih besar),
+     * dengan transaksi tunai/transfer/campuran dan satu void. Lewat layanan yang sama dengan aplikasi.
+     */
+    private function kasKemarin(array $lokasi, array $staf, array $produk, array $pelanggan): void
+    {
+        if (\App\Models\SesiKas::exists()) {
+            return;
+        }
+        $kas = app(KasService::class);
+        $transaksi = app(TransaksiService::class);
+        $harga = app(HargaService::class);
+        $rek = Rekening::orderBy('urutan')->get();
+        $k = Konteks::saat();
+        $langganan = collect($pelanggan)->firstWhere('tingkat', 'langganan');
+        $grosir = collect($pelanggan)->firstWhere('tingkat', 'grosir');
+
+        $baris = function (string $kode, string $jumlah, int $lokasiId, ?Pelanggan $p, int $urutSatuan = 0) use ($produk, $harga) {
+            $satuan = $produk[$kode]->satuan[$urutSatuan];
+
+            return ['satuan_produk_id' => $satuan->id, 'jumlah' => $jumlah,
+                'harga_satuan' => $harga->efektif($satuan, $lokasiId, Tingkat::from($p?->tingkat ?? 'eceran'))];
+        };
+        $total = fn (array $b) => (int) array_sum(array_map(fn ($x) => round((float) $x['jumlah'] * $x['harga_satuan']), $b));
+        $bulatkan = fn (int $n) => (int) (ceil($n / 5000) * 5000);
+
+        $kemarin = Carbon::yesterday(); // dihitung sekali: Carbon::yesterday() relatif terhadap waktu uji yang sedang diset
+        try {
+            foreach (['NGW' => ['Kasir 1 Ngawi', 100000, 5000], 'MDN' => ['Kasir 1 Madiun', 150000, -30000]] as $kode => [$namaKasir, $modal, $selisih]) {
+                Carbon::setTestNow($kemarin->copy()->setTime(7, 30));
+                $l = $lokasi[$kode];
+                $kasir = $staf[$kode][0];
+                $perangkat = Perangkat::firstOrCreate(['nama' => $namaKasir], ['jenis' => JenisPerangkat::Kasir, 'lokasi_id' => $l->id, 'terdaftar_pada' => now()]);
+                $k->pengguna = $kasir;
+                $k->perangkat = $perangkat;
+                $sesi = $kas->buka($perangkat, $kasir, $modal);
+
+                $kirim = function (array $b, array $bayar, ?Pelanggan $p = null) use ($transaksi, $kasir, $perangkat) {
+                    Carbon::setTestNow(now()->addMinutes(random_int(8, 25)));
+
+                    return $transaksi->simpan($kasir, $perangkat, ['pelanggan_id' => $p?->id, 'baris' => $b, 'pembayaran' => $bayar]);
+                };
+
+                // tunai, pelanggan Umum
+                $b = [$baris('DEC100', '2', $l->id, null), $baris('SRGT', '1', $l->id, null)];
+                $kirim($b, [['metode' => 'tunai', 'uang_diterima' => $bulatkan($total($b))]]);
+                // transfer penuh, pelanggan langganan
+                $b = [$baris('GRM1', '1', $l->id, $langganan), $baris('GDS1', '2', $l->id, $langganan)];
+                $kirim($b, [['metode' => 'transfer', 'jumlah' => $total($b), 'rekening_id' => $rek[0]->id, 'dikonfirmasi' => true, 'referensi' => 'TRF-'.$kode.'-001']], $langganan);
+                // campuran, pelanggan grosir, barang curah
+                $b = [$baris('UREA', '12.5', $l->id, $grosir), $baris('NPK16', '5', $l->id, $grosir)];
+                $t = $total($b);
+                $kirim($b, [
+                    ['metode' => 'transfer', 'jumlah' => 100000, 'rekening_id' => $rek[1]->id, 'dikonfirmasi' => true],
+                    ['metode' => 'tunai', 'uang_diterima' => $bulatkan($t - 100000)],
+                ], $grosir);
+                // satu transaksi yang dibatalkan (void) dengan PIN admin
+                if ($kode === 'NGW') {
+                    $b = [$baris('SPR16', '1', $l->id, null)];
+                    $salah = $kirim($b, [['metode' => 'tunai', 'uang_diterima' => $bulatkan($total($b))]]);
+                    [, $token] = app(OtorisasiService::class)->beri($perangkat, self::PIN_ADMIN, 'batalkan_transaksi', (string) $salah->id);
+                    $transaksi->batalkan($salah, $kasir, $perangkat, $token, 'Pelanggan batal beli');
+                }
+
+                // tutup kas: hitung uang yang seharusnya, lalu "dihitung" kasir dengan selisih contoh
+                Carbon::setTestNow($kemarin->copy()->setTime(20, 0));
+                $dihitung = $kas->ringkasan($sesi)['uang_seharusnya'] + $selisih;
+                if ($kode === 'NGW') {
+                    $sisa = $dihitung;
+                    $rincian = [];
+                    foreach ([100000, 50000, 20000, 10000, 5000, 2000, 1000] as $pecahan) {
+                        $rincian[(string) $pecahan] = intdiv($sisa, $pecahan);
+                        $sisa %= $pecahan;
+                    }
+                    $rincian['koin'] = $sisa;
+                    $kas->tutup($sesi, $kasir, $rincian, null, 'Selisih kecil, uang receh');
+                } else {
+                    $kas->tutup($sesi, $kasir, null, $dihitung, 'Selisih besar: uang kembalian salah hitung');
+                }
+            }
+        } finally {
+            Carbon::setTestNow();
+        }
     }
 }
