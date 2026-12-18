@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BonController;
 use App\Http\Controllers\Api\GudangController;
 use App\Http\Controllers\Api\ImporController;
 use App\Http\Controllers\Api\KasController;
@@ -10,6 +11,7 @@ use App\Http\Controllers\Api\LogAktivitasController;
 use App\Http\Controllers\Api\LokasiController;
 use App\Http\Controllers\Api\OtorisasiController;
 use App\Http\Controllers\Api\PelangganController;
+use App\Http\Controllers\Api\PelunasanController;
 use App\Http\Controllers\Api\PengajuanHargaController;
 use App\Http\Controllers\Api\PengaturanController;
 use App\Http\Controllers\Api\PenggunaController;
@@ -17,6 +19,7 @@ use App\Http\Controllers\Api\PerangkatController;
 use App\Http\Controllers\Api\PersetujuanController;
 use App\Http\Controllers\Api\ProdukController;
 use App\Http\Controllers\Api\RekeningController;
+use App\Http\Controllers\Api\ReturController;
 use App\Http\Controllers\Api\StokController;
 use App\Http\Controllers\Api\SuratJalanController;
 use App\Http\Controllers\Api\TransaksiController;
@@ -91,8 +94,12 @@ Route::middleware(['auth:sanctum', 'pengguna', 'idempotensi'])->group(function (
     Route::post('pengajuan-harga', [PengajuanHargaController::class, 'store'])->can('harga.ajukan')->middleware('idempotensi:wajib');
     Route::post('pengajuan-harga/{persetujuan}/batalkan', [PengajuanHargaController::class, 'batalkan'])->can('harga.ajukan');
     Route::get('persetujuan', [PersetujuanController::class, 'index'])->can('persetujuan.lihat');
-    Route::post('persetujuan/{persetujuan}/setujui', [PersetujuanController::class, 'setujui'])->can('harga.putuskan');
-    Route::post('persetujuan/{persetujuan}/tolak', [PersetujuanController::class, 'tolak'])->can('harga.putuskan');
+    // Putusan per jenis dicek di PersetujuanService (harga & bon = Owner, retur = Owner/Admin).
+    Route::post('persetujuan/{persetujuan}/setujui', [PersetujuanController::class, 'setujui'])->can('persetujuan.lihat')->whereNumber('persetujuan');
+    Route::post('persetujuan/{persetujuan}/tolak', [PersetujuanController::class, 'tolak'])->can('persetujuan.lihat')->whereNumber('persetujuan');
+    Route::get('persetujuan/{persetujuan}', [PersetujuanController::class, 'show'])->whereNumber('persetujuan');
+    Route::post('persetujuan/bon', [PersetujuanController::class, 'mintaBon'])->can('persetujuan.minta');
+    Route::post('persetujuan/{persetujuan}/batalkan', [PersetujuanController::class, 'batalkan'])->can('persetujuan.minta')->whereNumber('persetujuan');
 
     // Katalog untuk cache lokal komputer kasir
     Route::get('katalog/sinkron', [KatalogSinkronController::class, 'index'])->can('katalog.sinkron');
@@ -118,6 +125,24 @@ Route::middleware(['auth:sanctum', 'pengguna', 'idempotensi'])->group(function (
     Route::post('transaksi/{transaksi}/batalkan', [TransaksiController::class, 'batalkan'])->can('transaksi.batalkan')->whereNumber('transaksi');
     Route::post('otorisasi', [OtorisasiController::class, 'store'])->can('otorisasi.minta');
     Route::post('transaksi/{transaksi}/cetak-ulang', [TransaksiController::class, 'cetakUlang'])->can('transaksi.buat')->whereNumber('transaksi');
+
+    // Tahap 4 · Bon, pelunasan, retur, poin
+    Route::get('pelanggan/{pelanggan}/bon', [BonController::class, 'pelanggan'])->can('bon.lihat');
+    Route::get('pelanggan/{pelanggan}/poin', [BonController::class, 'poin'])->can('pelanggan.lihat');
+    Route::get('bon', [BonController::class, 'index'])->can('bon.laporan');
+    Route::get('bon/ringkasan', [BonController::class, 'ringkasan'])->can('bon.laporan');
+    Route::post('pelunasan', [PelunasanController::class, 'store'])->can('pelunasan.buat')->middleware('idempotensi:wajib');
+    Route::get('pelunasan', [PelunasanController::class, 'index'])->can('bon.lihat');
+    Route::get('pelunasan/{pelunasan}', [PelunasanController::class, 'show'])->can('bon.lihat')->whereNumber('pelunasan');
+    Route::post('pelunasan/{pelunasan}/batalkan', [PelunasanController::class, 'batalkan'])->can('pelunasan.batalkan')->whereNumber('pelunasan');
+    Route::post('pelunasan/{pelunasan}/cetak-ulang', [PelunasanController::class, 'cetakUlang'])->can('pelunasan.buat')->whereNumber('pelunasan');
+    Route::get('retur/cari', [ReturController::class, 'cari'])->can('retur.ajukan');
+    Route::post('retur', [ReturController::class, 'store'])->can('retur.ajukan')->middleware('idempotensi:wajib');
+    Route::get('retur', [ReturController::class, 'index'])->can('retur.lihat');
+    Route::get('retur/{retur}', [ReturController::class, 'show'])->can('retur.lihat')->whereNumber('retur');
+    Route::post('retur/{retur}/proses', [ReturController::class, 'proses'])->can('retur.ajukan')->whereNumber('retur')->middleware('idempotensi:wajib');
+    Route::post('retur/{retur}/batalkan', [ReturController::class, 'batalkan'])->can('retur.batalkan')->whereNumber('retur');
+    Route::post('retur/{retur}/cetak-ulang', [ReturController::class, 'cetakUlang'])->can('retur.ajukan')->whereNumber('retur');
 
     // Rekening transfer
     Route::get('rekening', [RekeningController::class, 'index'])->can('rekening.lihat');

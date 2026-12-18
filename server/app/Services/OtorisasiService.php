@@ -19,7 +19,10 @@ use Illuminate\Support\Str;
  */
 class OtorisasiService
 {
-    public const AKSI = ['batalkan_transaksi', 'batalkan_penerimaan'];
+    public const AKSI = ['batalkan_transaksi', 'batalkan_penerimaan', 'izin_bon', 'izin_retur', 'batalkan_pelunasan', 'batalkan_retur'];
+
+    /** Aksi yang hanya boleh diizinkan Owner (prd.md §7.6: bon lewat batas). Lainnya Owner atau Admin. */
+    public const KHUSUS_OWNER = ['izin_bon'];
 
     public function __construct(private PengaturanService $pengaturan) {}
 
@@ -42,6 +45,9 @@ class OtorisasiService
         }
 
         $percobaan->update(['jumlah_gagal' => 0, 'terkunci_sampai' => null]);
+        if (in_array($aksi, self::KHUSUS_OWNER, true) && ! $pemilik->adalahOwner()) {
+            throw new AturanBisnisException('Izin ini hanya bisa diberikan Owner. Masukkan PIN Owner.', 403);
+        }
         $token = Str::random(48);
         $o = Otorisasi::create([
             'pengguna_id' => $pemilik->id, 'perangkat_id' => $perangkat->id, 'aksi' => $aksi, 'token_hash' => hash('sha256', $token),

@@ -9,7 +9,7 @@ Sistem kasir dan stok untuk usaha pestisida & perlengkapan pertanian: 1 gudang p
 - `packages/core` — kode Flutter bersama (tema, klien API, login).
 - `docs/` — PRD, desain, keputusan teknis, rencana tiap tahap. `catatan.md` — log kerja lokal untuk pengembang/AI berikutnya (tidak di-commit, ada di `.gitignore`).
 
-Status: **Tahap 3 (Gudang)** selesai di sisi kode — aplikasi Gudang (PDA): barang masuk dari supplier, kirim & terima surat jalan (FEFO, selisih, rusak), permintaan barang, retur ke pusat, cek stok; di Manajemen: barang masuk, surat jalan + PDF, permintaan, stok minimum, supplier, produk draft; Kasir menampilkan stok dalam perjalanan. Uji di PDA SEUIC: `docs/uji-pda-tahap-3.md`. Tahap 2 (Kasir jualan) dan Tahap 1 (Fondasi) selesai; sisa uji perangkat keras Windows ada di `docs/uji-windows-tahap-2.md`.
+Status: **Tahap 4 (Bon, retur, poin)** selesai di sisi kode — Kasir: bayar dengan bon (DP, batas bon, izin Owner dari HP atau PIN Owner), menu Bon & Pelunasan, menu Retur (pengecualian lewat persetujuan), poin di struk, struk pelunasan & retur, kas mencatat pelunasan/retur; Manajemen: persetujuan bon & retur, batas bon/sisa bon/poin pelanggan, layar Bon (piutang per cabang, bon tertua). Rencana: `docs/rencana/tahap-4.md`. Tahap 1–3 selesai; sisa uji perangkat keras ada di `docs/uji-windows-tahap-2.md` (termasuk struk pelunasan & retur) dan `docs/uji-pda-tahap-3.md`.
 
 ## 1. Menjalankan server di Mac (untuk mencoba)
 

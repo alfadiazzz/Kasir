@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Api;
 use App\Exceptions\AturanBisnisException;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\TransaksiResource;
+use App\Models\Bon;
 use App\Models\LogAktivitas;
+use App\Models\Produk;
 use App\Models\Transaksi;
 use App\Services\StokService;
 use App\Services\TransaksiService;
@@ -14,7 +16,7 @@ use Illuminate\Http\Request;
 
 class TransaksiController extends Controller
 {
-    private const RELASI = ['lokasi', 'kasir', 'pelanggan', 'baris', 'pembayaran.rekening'];
+    private const RELASI = ['lokasi', 'kasir', 'pelanggan', 'baris', 'pembayaran.rekening', 'bonnya'];
 
     public function __construct(private TransaksiService $layanan, private StokService $stok) {}
 
@@ -26,7 +28,10 @@ class TransaksiController extends Controller
             'baris.*.satuan_produk_id' => 'required|integer',
             'baris.*.jumlah' => ['required', 'regex:/^\d+(\.\d{1,3})?$/'],
             'baris.*.harga_satuan' => 'required|integer|min:0',
-            'pembayaran' => 'required|array|min:1|max:10',
+            'pembayaran' => 'present|array|max:10',
+            'bon' => 'sometimes|boolean',
+            'persetujuan_id' => 'nullable|integer',
+            'token' => 'nullable|string|max:100',
             'pembayaran.*.metode' => 'required|in:tunai,transfer',
             'pembayaran.*.jumlah' => 'required_if:pembayaran.*.metode,transfer|integer|min:1',
             'pembayaran.*.uang_diterima' => 'required_if:pembayaran.*.metode,tunai|integer|min:1',
@@ -37,9 +42,9 @@ class TransaksiController extends Controller
 
         $k = Konteks::saat();
         $t = $this->layanan->simpan($request->user(), $k->perangkat, $v)->load(self::RELASI);
-        $stok = $t->baris->pluck('produk_id')->unique()->map(fn ($id) => ['produk_id' => $id, 'tersedia' => $this->stok->tersedia(\App\Models\Produk::find($id), $t->lokasi_id)])->values();
+        $stok = $t->baris->pluck('produk_id')->unique()->map(fn ($id) => ['produk_id' => $id, 'tersedia' => $this->stok->tersedia(Produk::find($id), $t->lokasi_id)])->values();
 
-        return response()->json(['data' => (new TransaksiResource($t))->resolve() + ['stok_terbaru' => $stok]], 201);
+        return response()->json(['data' => (new TransaksiResource($t))->resolve() + ['stok_terbaru' => $stok, 'sisa_bon_pelanggan' => $this->sisaBon($t)]], 201);
     }
 
     public function index(Request $request)
@@ -59,7 +64,7 @@ class TransaksiController extends Controller
     {
         $this->bolehBaca($request, $transaksi);
 
-        return new TransaksiResource($transaksi->load(self::RELASI));
+        return ['data' => (new TransaksiResource($transaksi->load(self::RELASI)))->resolve() + ['sisa_bon_pelanggan' => $this->sisaBon($transaksi)]];
     }
 
     public function batalkan(Request $request, Transaksi $transaksi)
@@ -81,6 +86,11 @@ class TransaksiController extends Controller
         LogAktivitas::catat('transaksi.cetak_ulang', $transaksi, ['cetak_ulang' => $lama], ['cetak_ulang' => $transaksi->cetak_ulang]);
 
         return new TransaksiResource($transaksi->load(self::RELASI));
+    }
+
+    private function sisaBon(Transaksi $t): ?int
+    {
+        return $t->pelanggan_id ? (int) Bon::where('pelanggan_id', $t->pelanggan_id)->where('status', 'belum_lunas')->sum('sisa') : null;
     }
 
     private function bolehBaca(Request $request, Transaksi $t): void

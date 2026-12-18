@@ -2,16 +2,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tani99_core/tani99_core.dart';
 
+import 'bon/layar_bon.dart';
 import 'kas/layar_kas.dart';
 import 'pengaturan/layar_pengaturan.dart';
+import 'retur/layar_retur.dart';
 import 'stok/layar_stok.dart';
 import 'transaksi/layar_transaksi.dart';
 
 /// Menu sidebar Kasir (desain.md §3.1) dan tahap rilis tempat layarnya dibuat (prd.md §11).
 const menuKasir = <(IconData, String, String)>[
   (LucideIcons.shoppingCart, 'Kasir', 'Layar transaksi hadir di Tahap 2.'),
-  (LucideIcons.notebookPen, 'Bon', 'Bon & pelunasan hadir di Tahap 4.'),
-  (LucideIcons.undo2, 'Retur', 'Retur penjualan hadir di Tahap 4.'),
+  (LucideIcons.notebookPen, 'Bon', 'Bon & pelunasan.'),
+  (LucideIcons.undo2, 'Retur', 'Retur penjualan.'),
   (LucideIcons.package, 'Stok', 'Cek stok & ajukan harga cabang.'),
   (LucideIcons.wallet, 'Kas', 'Buka/tutup kas.'),
   (LucideIcons.settings, 'Pengaturan', 'Printer struk & laci uang.'),
@@ -35,6 +37,8 @@ class _KerangkaKasirState extends ConsumerState<KerangkaKasir> {
     if (judul == 'Pengaturan') return const LayarPengaturan();
     if (judul == 'Kas') return const LayarKas();
     if (judul == 'Stok') return const LayarStok();
+    if (judul == 'Bon') return const LayarBon();
+    if (judul == 'Retur') return const LayarRetur();
     return Center(
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Text(judul, style: Theme.of(context).textTheme.headlineMedium),

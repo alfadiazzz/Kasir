@@ -106,7 +106,10 @@ class Keranjang {
       ];
 
   Map<String, dynamic> keJson() => {
-        'pelanggan': pelanggan == null ? null : {'id': pelanggan!.id, 'nama': pelanggan!.nama, 'tingkat': pelanggan!.tingkat, 'no_hp': pelanggan!.noHp},
+        'pelanggan': pelanggan == null ? null : {
+                'id': pelanggan!.id, 'nama': pelanggan!.nama, 'tingkat': pelanggan!.tingkat, 'no_hp': pelanggan!.noHp,
+                'batas_bon': pelanggan!.batasBon, 'sisa_bon': pelanggan!.sisaBon, 'saldo_poin': pelanggan!.saldoPoin,
+              },
         'baris': [for (final b in baris) {'satuan_id': b.satuan.id, 'milli': b.jumlahMilli, 'harga': b.harga}],
       };
 

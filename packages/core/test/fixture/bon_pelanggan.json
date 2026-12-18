@@ -1,0 +1,1 @@
+{"data":{"pelanggan":{"id":1,"nama":"Pak Slamet","batas_bon":2000000,"saldo_poin":32},"sisa_bon":290000,"bon":[{"id":1,"transaksi_id":9,"nomor_transaksi":"T99-NGW-261013-001","tanggal":"2026-10-13T10:15:00+07:00","umur_hari":65,"lokasi":{"id":2,"kode":"NGW","nama":"Cabang Ngawi"},"jumlah":440000,"terbayar":150000,"berkurang_retur":0,"sisa":290000,"status":"belum_lunas"}]}}

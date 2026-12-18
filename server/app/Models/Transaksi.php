@@ -6,9 +6,10 @@ use App\Models\Concerns\Tercatat;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use LogicException;
 
-/** Tidak bisa diubah setelah tersimpan, kecuali kolom pembatalan dan cetak_ulang. Tidak pernah dihapus. */
+/** Tidak bisa diubah setelah tersimpan, kecuali kolom pembatalan, cetak_ulang, dan poin_diberikan. Tidak pernah dihapus. */
 class Transaksi extends Model
 {
     use Tercatat;
@@ -19,7 +20,7 @@ class Transaksi extends Model
 
     protected $guarded = ['id'];
 
-    private const BOLEH_BERUBAH = ['status', 'dibatalkan_pada', 'dibatalkan_oleh', 'diotorisasi_oleh', 'alasan_batal', 'cetak_ulang'];
+    private const BOLEH_BERUBAH = ['status', 'dibatalkan_pada', 'dibatalkan_oleh', 'diotorisasi_oleh', 'alasan_batal', 'cetak_ulang', 'poin_diberikan'];
 
     protected function casts(): array
     {
@@ -44,6 +45,16 @@ class Transaksi extends Model
     public function pembayaran(): HasMany
     {
         return $this->hasMany(Pembayaran::class);
+    }
+
+    public function bonnya(): HasOne
+    {
+        return $this->hasOne(Bon::class);
+    }
+
+    public function retur(): HasMany
+    {
+        return $this->hasMany(Retur::class);
     }
 
     public function lokasi(): BelongsTo

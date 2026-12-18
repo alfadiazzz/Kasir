@@ -5,7 +5,18 @@ Map<String, dynamic> _peta(Object? o) => (o as Map).cast<String, dynamic>();
 List<Map<String, dynamic>> _daftar(Object? o) => ((o as List?) ?? const []).map(_peta).toList();
 
 class Pelanggan {
-  const Pelanggan({required this.id, required this.nama, this.noHp, this.alamat, this.tingkat = 'eceran', this.catatan, this.aktif = true});
+  const Pelanggan({
+    required this.id,
+    required this.nama,
+    this.noHp,
+    this.alamat,
+    this.tingkat = 'eceran',
+    this.catatan,
+    this.aktif = true,
+    this.batasBon = 0,
+    this.sisaBon = 0,
+    this.saldoPoin = 0,
+  });
 
   factory Pelanggan.dariJson(Map<String, dynamic> j) => Pelanggan(
         id: j['id'] as int,
@@ -15,7 +26,17 @@ class Pelanggan {
         tingkat: (j['tingkat'] as String?) ?? 'eceran',
         catatan: j['catatan'] as String?,
         aktif: (j['aktif'] as bool?) ?? true,
+        batasBon: (j['batas_bon'] as num?)?.toInt() ?? 0,
+        sisaBon: (j['sisa_bon'] as num?)?.toInt() ?? 0,
+        saldoPoin: (j['saldo_poin'] as num?)?.toInt() ?? 0,
       );
+
+  /// Tahap 4. `sisaBon` = total bon belum lunas di semua cabang.
+  final int batasBon;
+  final int sisaBon;
+  final int saldoPoin;
+
+  bool get lewatBatas => sisaBon > batasBon;
 
   final int id;
   final String nama;
@@ -60,6 +81,10 @@ class SesiKas {
     this.pengeluaran,
     this.lokasi,
     this.namaPerangkat,
+    this.pelunasanTunai,
+    this.pelunasanTransfer,
+    this.returTunai,
+    this.returTransfer,
   });
 
   factory SesiKas.dariJson(Map<String, dynamic> j) => SesiKas(
@@ -77,6 +102,10 @@ class SesiKas {
         pengeluaran: j['pengeluaran'] as int?,
         lokasi: j['lokasi'] is Map ? Lokasi.dariJson(_peta(j['lokasi'])) : null,
         namaPerangkat: j['perangkat'] is Map ? _peta(j['perangkat'])['nama'] as String? : null,
+        pelunasanTunai: j['pelunasan_tunai'] as int?,
+        pelunasanTransfer: j['pelunasan_transfer'] as int?,
+        returTunai: j['retur_tunai'] as int?,
+        returTransfer: j['retur_transfer'] as int?,
       );
 
   final int id;
@@ -95,6 +124,10 @@ class SesiKas {
   final int? pengeluaran;
   final Lokasi? lokasi;
   final String? namaPerangkat;
+  final int? pelunasanTunai;
+  final int? pelunasanTransfer;
+  final int? returTunai;
+  final int? returTransfer;
 
   bool get terbuka => status == 'buka';
 }
@@ -174,6 +207,10 @@ class Transaksi {
     required this.pembayaran,
     this.pelanggan,
     this.alasanBatal,
+    this.bon = 0,
+    this.bonSisa = 0,
+    this.poin = 0,
+    this.sisaBonPelanggan,
   });
 
   factory Transaksi.dariJson(Map<String, dynamic> j) => Transaksi(
@@ -193,7 +230,19 @@ class Transaksi {
         alasanBatal: j['alasan_batal'] as String?,
         baris: _daftar(j['baris']).map(BarisTransaksi.dariJson).toList(),
         pembayaran: _daftar(j['pembayaran']).map(PembayaranTransaksi.dariJson).toList(),
+        bon: (j['bon'] as num?)?.toInt() ?? 0,
+        bonSisa: (j['bon_sisa'] as num?)?.toInt() ?? 0,
+        poin: (j['poin'] as num?)?.toInt() ?? 0,
+        sisaBonPelanggan: (j['sisa_bon_pelanggan'] as num?)?.toInt(),
       );
+
+  /// Tahap 4: bon saat dibuat, sisa bon transaksi ini, poin yang didapat transaksi ini.
+  final int bon;
+  final int bonSisa;
+  final int poin;
+
+  /// Sisa bon pelanggan di semua cabang (hanya pada respons simpan/detail).
+  final int? sisaBonPelanggan;
 
   final int id;
   final String nomor;

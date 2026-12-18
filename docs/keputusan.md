@@ -138,3 +138,31 @@ Format: nomor · tanggal · keputusan · alasan.
 **K-318 · Baris penomoran dibuat di luar transaksi.** `Penomoran::siapkan()` (INSERT IGNORE) dipanggil sebelum `DB::transaction` di penjualan, barang masuk, dan surat jalan; `berikut()` lalu hanya mengunci baris yang sudah ada. Alasan: `SELECT ... FOR UPDATE` pada baris yang belum ada memasang gap lock dan menyebabkan deadlock pada transaksi pertama hari itu (uji paralel 17 Des 2026: 33 dari 102 gagal 500). Transaksi tersebut juga diberi 3 percobaan sebagai pengaman.
 
 **K-319 · 409 "sedang diproses" bukan penolakan.** Middleware Idempotensi memberi `data.kode` (`sedang_diproses`, `kunci_dipakai`). Antrean kirim Kasir membiarkan penjualan dengan `sedang_diproses` tetap di antrean dan mengirim ulang dengan kunci yang sama; 409 lain (harga berubah, kunci dipakai) tetap ditolak ke tahanan. Bila server menjawab "sedang diproses" lebih dari 2 menit, kasir diingatkan sekali agar tidak membayar ulang.
+
+## Tahap 4 (Bon, retur, poin) — disetujui pemilik 17 Des 2026 21.33 WIB: B1–B6 sesuai rekomendasi + bagian D
+
+**K-401 · Batas bon & izin lewat batas (B1).** `pelanggan.batas_bon` hanya diubah Owner (`pelanggan.atur_batas_bon`); pelanggan baru mendapat pengaturan `bon_batas_bawaan` (Rp0). Lewat batas → server menolak 422 dengan `data.izin_bon`; izin berupa persetujuan Owner dari HP (`persetujuan_id`, sekali pakai, terikat pelanggan + cabang + bon maksimum, berlaku `persetujuan_kasir_berlaku_menit` = 30) atau token PIN **Owner saja** (aksi `izin_bon`, subjek = id pelanggan). Baris pelanggan dikunci `FOR UPDATE` saat transaksi bon supaya dua cabang tidak sama-sama lolos batas.
+
+**K-402 · DP bon tanpa kembalian.** Di transaksi bon, pembayaran adalah DP (tunai dan/atau transfer, boleh kosong), harus lebih kecil dari total, dan **tidak menghasilkan kembalian**: uang tunai yang diterima dicatat seluruhnya sebagai DP. Kalau pembayaran menutup total, kasir memakai tab Tunai/Transfer. *Detail yang tidak disebut rencana.*
+
+**K-403 · Poin (B2).** Poin transaksi = ⌊uang bersih masuk ÷ tarif⌋, uang bersih = pembayaran di muka + alokasi pelunasan − uang kembali retur. Setiap perubahan dihitung ulang dan selisihnya ditulis ke `poin_riwayat` (hanya tambah). Tarif dipotret di `transaksi.poin_tarif`. Umum tanpa poin; void mengembalikan semua poin transaksi.
+
+**K-404 · Saldo poin & sisa bon di struk cetak ulang** menampilkan angka **saat dicetak ulang**, bukan saat transaksi (server tidak memotret saldo per transaksi). Baris "Poin +X" tetap poin transaksi itu.
+
+**K-405 · Retur: nilai, urutan uang, dan stok (B3).** Nilai = jumlah × harga di transaksi asal. Nilai mengurangi sisa bon transaksi dulu, sisanya uang tunai (bawaan, kas harus buka) atau transfer (keterangan). Stok kembali dengan **ED batch asal** ke **cabang tempat retur dilakukan** (batch baik atau rusak sesuai kondisi). Untuk retur di cabang yang sama ini berarti batch asal; untuk retur beda cabang (pengecualian yang disetujui) barang masuk stok cabang yang menerimanya, karena barangnya memang ada di sana. *Menyempurnakan B3 ("batch asal") untuk kasus beda cabang.*
+
+**K-406 · Pengecualian retur (B4)** — lewat `retur_maks_hari`, beda cabang, atau nilai ≥ `retur_batas_persetujuan` — menjadi retur **menunggu** + persetujuan jenis `retur` (Owner/Admin, hak `persetujuan.retur`), atau langsung selesai dengan token PIN Owner/Admin (aksi `izin_retur`, subjek = id transaksi). Menunggu/disetujui belum mengubah stok/uang; kasir menekan **Proses** setelah disetujui. Pelanggan terdaftar tanpa struk: Kasir memilih transaksi dari riwayat belanja pelanggan.
+
+**K-407 · Koreksi (B5).** Batalkan pelunasan dan batalkan retur yang selesai = aturan void (hari yang sama, kas buka, PIN Owner/Admin, alasan wajib) dan membalik semua efek. Retur menunggu/disetujui cukup dibatalkan kasir dengan alasan. Void transaksi ditolak bila ada retur aktif atau bon sudah terbayar.
+
+**K-408 · Persetujuan satu pintu.** `PersetujuanService` memutuskan semua jenis: harga & bon = Owner (`harga.putuskan`, `persetujuan.bon`), retur = Owner/Admin (`persetujuan.retur`). Rute setujui/tolak kini `can:persetujuan.lihat` lalu hak per jenis dicek di layanan. Kasir meminta izin bon dengan hak `persetujuan.minta` (staf cabang) dan menanyakan status tiap 5 detik; Manajemen menyegarkan tab Persetujuan tiap 30 detik. Hak baca retur untuk kasir: `retur.lihat`. *Nama hak `persetujuan.minta` dan `retur.lihat` ditambahkan di luar daftar rencana.*
+
+**K-409 · `PersetujuanResource` dibungkus `{data}` secara manual** (`bungkus()`): Laravel tidak membungkus resource yang array-nya sudah punya kunci `data`. Ini juga memperbaiki bug laten Tahap 2: Kasir `ajukanHarga` membaca `data` yang salah.
+
+**K-410 · Pelunasan dan retur hanya online** (tombol nonaktif saat terputus), dengan Idempotency-Key tetap per formulir. Transaksi bon tetap lewat antrean offline B3; kalau server menolak (mis. lewat batas), penjualan masuk tahanan.
+
+**K-411 · Alokasi pelunasan bon tertua dulu**, lintas cabang; uang pelunasan masuk kas cabang tempat membayar (`ringkasan kas`: `pelunasan_tunai/transfer`, `retur_tunai/transfer`; uang seharusnya = modal + tunai + pelunasan tunai − retur tunai − pengeluaran).
+
+**K-412 · Satu commit server** untuk rencana C5 langkah 1–3 (migrasi, layanan, API) karena ketiganya saling bergantung dan test-nya ditulis bersama; branch Tahap 4 berisi 6 commit. *Menyimpang dari pembagian langkah C5 (hanya pembagian commit, isinya sama).*
+
+**K-413 · Pola K-318 untuk nomor Tahap 4.** Pelunasan (`PL-`) dan retur (`RT-`) memanggil `Penomoran::siapkan()` sebelum `DB::transaction`, sama seperti penjualan, supaya pelunasan/retur pertama hari itu tidak deadlock. Diuji dengan `MengamatiPenomoran`.

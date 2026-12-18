@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Enums\JenisPerangkat;
 use App\Enums\Peran;
 use App\Enums\Tingkat;
+use App\Models\Bon;
 use App\Models\Impor;
 use App\Models\Kategori;
 use App\Models\Lokasi;
@@ -17,6 +18,8 @@ use App\Models\Rekening;
 use App\Models\SesiKas;
 use App\Models\StokMinimum;
 use App\Models\Supplier;
+use App\Services\Bon\BonService;
+use App\Services\Bon\PelunasanService;
 use App\Services\Gudang\PermintaanService;
 use App\Services\Gudang\SuratJalanService;
 use App\Services\HargaService;
@@ -25,6 +28,7 @@ use App\Services\KatalogService;
 use App\Services\OtorisasiService;
 use App\Services\PelangganService;
 use App\Services\PengajuanHargaService;
+use App\Services\Retur\ReturService;
 use App\Services\StokService;
 use App\Services\TransaksiService;
 use App\Support\Barcode;
@@ -92,6 +96,7 @@ class DemoSeeder extends Seeder
             $this->rekening();
             $this->kasKemarin($lokasi, $staf, $produk, $pelanggan);
             $this->gudang($lokasi, $staf, $produk);
+            $this->bonDanRetur($lokasi, $staf, $produk, $pelanggan);
             Konteks::saat()->pengguna = $owner;
         });
     }
@@ -358,6 +363,80 @@ class DemoSeeder extends Seeder
                     $kas->tutup($sesi, $kasir, null, $dihitung, 'Selisih besar: uang kembalian salah hitung');
                 }
             }
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    /**
+     * Tahap 4: batas bon pelanggan langganan/grosir, bon di Ngawi (satu berumur 65 hari) dan Madiun, satu pelunasan
+     * di Madiun untuk bon Ngawi, satu retur di Ngawi, dan satu permintaan izin bon yang menunggu owner.
+     */
+    private function bonDanRetur(array $lokasi, array $staf, array $produk, array $pelanggan): void
+    {
+        if (Bon::exists()) {
+            return;
+        }
+        foreach ($pelanggan as $p) {
+            $p->update(['batas_bon' => match ($p->tingkat) {
+                'langganan' => 2000000, 'grosir' => 5000000, default => 0
+            }]);
+        }
+        $kas = app(KasService::class);
+        $transaksi = app(TransaksiService::class);
+        $harga = app(HargaService::class);
+        $k = Konteks::saat();
+        $cari = fn (string $nama) => collect($pelanggan)->firstWhere('nama', $nama)->fresh();
+        $slamet = $cari('Pak Slamet');
+        $kios = $cari('Kios Tani Makmur');
+        $katmi = $cari('Bu Katmi');
+        $baris = function (string $kode, string $jumlah, int $lokasiId, Pelanggan $p) use ($produk, $harga) {
+            $satuan = $produk[$kode]->satuan[0];
+
+            return ['satuan_produk_id' => $satuan->id, 'jumlah' => $jumlah, 'harga_satuan' => $harga->efektif($satuan, $lokasiId, Tingkat::from($p->tingkat))];
+        };
+        // Satu hari kerja di satu kasir: buka kas, jalankan $isi, tutup kas tanpa selisih.
+        $hariIni = Carbon::today(); // sekali: Carbon::today() ikut setTestNow yang sedang aktif
+        $hari = function (int $mundur, string $kode, callable $isi) use ($kas, $k, $lokasi, $staf, $hariIni) {
+            $tgl = $hariIni->copy()->subDays($mundur);
+            Carbon::setTestNow($tgl->copy()->setTime(8, 0));
+            $kasir = $staf[$kode][0];
+            $perangkat = Perangkat::where('jenis', JenisPerangkat::Kasir)->where('lokasi_id', $lokasi[$kode]->id)->firstOrFail();
+            $k->pengguna = $kasir;
+            $k->perangkat = $perangkat;
+            $sesi = $kas->buka($perangkat, $kasir, 100000);
+            Carbon::setTestNow($tgl->copy()->setTime(10, 15));
+            $isi($kasir, $perangkat);
+            Carbon::setTestNow($tgl->copy()->setTime(20, 0));
+            $kas->tutup($sesi, $kasir, null, $kas->ringkasan($sesi)['uang_seharusnya'], null);
+        };
+
+        try {
+            $hari(65, 'NGW', function ($kasir, $perangkat) use ($transaksi, $baris, $slamet, $kios) {
+                $l = $perangkat->lokasi_id;
+                $transaksi->simpan($kasir, $perangkat, ['pelanggan_id' => $slamet->id, 'bon' => true, 'pembayaran' => [['metode' => 'tunai', 'uang_diterima' => 100000]],
+                    'baris' => [$baris('GRM1', '4', $l, $slamet), $baris('NPK16', '10', $l, $slamet)]]);
+                $transaksi->simpan($kasir, $perangkat, ['pelanggan_id' => $kios->id, 'bon' => true, 'pembayaran' => [],
+                    'baris' => [$baris('DEC100', '12', $l, $kios)]]);
+            });
+            $hari(10, 'MDN', function ($kasir, $perangkat) use ($transaksi, $baris, $katmi, $slamet) {
+                $transaksi->simpan($kasir, $perangkat, ['pelanggan_id' => $katmi->id, 'bon' => true, 'pembayaran' => [['metode' => 'tunai', 'uang_diterima' => 50000]],
+                    'baris' => [$baris('GRM1', '3', $perangkat->lokasi_id, $katmi)]]);
+                // Pak Slamet melunasi sebagian bon Ngawi-nya di Madiun
+                app(PelunasanService::class)->buat($kasir, $perangkat, ['pelanggan_id' => $slamet->id, 'jumlah' => 150000, 'metode' => 'tunai', 'uang_diterima' => 150000]);
+            });
+            $hari(3, 'NGW', function ($kasir, $perangkat) use ($transaksi, $baris, $slamet) {
+                $t = $transaksi->simpan($kasir, $perangkat, ['pelanggan_id' => $slamet->id, 'pembayaran' => [['metode' => 'tunai', 'uang_diterima' => 200000]],
+                    'baris' => [$baris('DEC100', '3', $perangkat->lokasi_id, $slamet)]]);
+                Carbon::setTestNow(now()->addHours(3));
+                app(ReturService::class)->ajukan($kasir, $perangkat, ['transaksi_id' => $t->id, 'tersegel' => true, 'alasan' => 'Kelebihan beli',
+                    'baris' => [['transaksi_baris_id' => $t->baris()->first()->id, 'jumlah' => '1', 'kondisi' => 'baik']]]);
+            });
+            // Menunggu owner: Pak Warno (eceran, batas Rp0) ingin bon Rp250.000 di Ngawi.
+            Carbon::setTestNow();
+            $perangkat = Perangkat::where('jenis', JenisPerangkat::Kasir)->where('lokasi_id', $lokasi['NGW']->id)->firstOrFail();
+            $k->perangkat = $perangkat;
+            app(BonService::class)->mintaIzin($staf['NGW'][0], $perangkat, $cari('Pak Warno'), 250000);
         } finally {
             Carbon::setTestNow();
         }
