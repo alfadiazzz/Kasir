@@ -95,6 +95,19 @@ class KasTest extends TestCase
         $this->getJson('/api/v1/kas/aktif')->assertOk()->assertJsonPath('data.status', 'buka');
     }
 
+    /** K-415: setelah ditutup, kas/aktif tetap mengembalikan sesi hari ini (status tutup) agar Kasir tidak menawarkan buka kas kedua (K-209). */
+    public function test_kas_aktif_setelah_ditutup_berstatus_tutup_dan_tidak_bisa_dibuka_lagi(): void
+    {
+        $this->masukKasir();
+        $s = $this->sesi(['modal_awal' => 100000]);
+        $this->postJson("/api/v1/kas/{$s->id}/tutup", ['uang_dihitung' => 100000])->assertOk();
+        $this->getJson('/api/v1/kas/aktif')->assertOk()
+            ->assertJsonPath('data.id', $s->id)->assertJsonPath('data.status', 'tutup')
+            ->assertJsonPath('data.uang_dihitung', 100000)->assertJsonPath('data.selisih', 0)
+            ->assertJsonPath('belum_ditutup', null);
+        $this->postJson('/api/v1/kas/buka', ['modal_awal' => 0])->assertStatus(422)->assertJsonPath('pesan', 'Kas komputer ini hari ini sudah dibuka.');
+    }
+
     public function test_pengeluaran_kas_dicatat_dan_mengurangi_uang_seharusnya(): void
     {
         $this->masukKasir();

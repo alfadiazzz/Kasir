@@ -111,7 +111,7 @@ void main() {
   late _StrukPalsu struk;
   late ProviderContainer wadah;
 
-  Future<void> pasang(WidgetTester t, {bool kasBuka = true}) async {
+  Future<void> pasang(WidgetTester t, {bool kasBuka = true, bool kasTutup = false}) async {
     t.view.physicalSize = const Size(1366, 768);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
@@ -125,7 +125,7 @@ void main() {
       layananStrukProvider.overrideWithValue(struk),
       katalogProvider.overrideWithValue(katalog),
       bunyiAktifProvider.overrideWith((ref) => false),
-      kasProvider.overrideWith((ref) async => KasAktif(aktif: kasBuka ? const SesiKas(id: 1, tanggal: '2026-12-17', status: 'buka', modalAwal: 100000) : null)),
+      kasProvider.overrideWith((ref) async => KasAktif(aktif: kasBuka ? SesiKas(id: 1, tanggal: '2026-12-17', status: kasTutup ? 'tutup' : 'buka', modalAwal: 100000) : null)),
       sinkronProvider.overrideWithValue(SinkronKatalog(katalog: katalog, simpan: simpan, ambil: ({sejak, setelah, batas = 1000}) async => HalamanKatalog.dariJson({
             'waktu_server': 'w', 'penuh': true, 'segarkan_pada': null, 'jumlah_produk': 3, 'jumlah_satuan': 3, 'lanjut': null, 'dihapus': [],
             'produk': [
@@ -233,6 +233,24 @@ void main() {
     expect(wadah.read(keranjangProvider).kosong, isTrue);
   });
 
+  testWidgets('Uang pas lalu Enter langsung menyelesaikan pembayaran', (t) async {
+    await pasang(t);
+    await ketik(t, '8990000001');
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    await t.pump();
+    await t.sendKeyEvent(LogicalKeyboardKey.f12);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Uang pas'));
+    await t.pump();
+    // Fokus harus kembali ke kolom uang; kalau tertinggal di tombol, Enter hanya menekan "Uang pas" lagi.
+    final kolom = find.descendant(of: find.widgetWithText(TextField, 'Uang diterima'), matching: find.byType(EditableText));
+    expect(t.widget<EditableText>(kolom).focusNode.hasFocus, isTrue);
+    await t.testTextInput.receiveAction(TextInputAction.done); // Enter di kolom uang
+    await t.pumpAndSettle();
+    expect(find.text('Pembayaran'), findsNothing);
+    expect(api.dikirim, hasLength(1));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows)); // di desktop, klik di luar kolom melepas fokusnya
+
   testWidgets('Bayar saat offline: dialog tetap bisa, keranjang masuk antrean, struk setelah tersambung dengan kunci sama', (t) async {
     await pasang(t);
     api.terputus = true;
@@ -260,6 +278,12 @@ void main() {
   testWidgets('kas belum dibuka → minta buka kas', (t) async {
     await pasang(t, kasBuka: false);
     expect(find.text('Buka kas dulu sebelum berjualan.'), findsOneWidget);
+  });
+
+  testWidgets('B4: kas hari ini sudah ditutup → tidak bisa berjualan, pesan sama dengan server', (t) async {
+    await pasang(t, kasTutup: true);
+    expect(find.text('Buka kas dulu sebelum berjualan.'), findsOneWidget);
+    expect(find.text('BAYAR  F12'), findsNothing);
   });
 
   Future<void> pilihSlamet(WidgetTester t) async {
@@ -321,6 +345,8 @@ void main() {
     await t.tap(find.text('Bon  Alt+3'));
     await t.pumpAndSettle();
     expect(find.text('Selesai  Enter'), findsNothing);
+    // Sisa 480.000 + bon 37.500 = 517.500, batas 500.000 (B2, keputusan pemilik 22-12-2026).
+    expect(find.text('Lebih Rp17.500 dari batas Rp500.000. Perlu izin Owner.'), findsOneWidget);
     await t.tap(find.text('Minta izin owner'));
     await t.pump();
     await t.pump();

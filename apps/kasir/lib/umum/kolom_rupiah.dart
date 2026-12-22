@@ -18,15 +18,20 @@ class KolomRupiah extends StatefulWidget {
 
 class KolomRupiahState extends State<KolomRupiah> {
   late final TextEditingController _c = TextEditingController(text: widget.awal > 0 ? FormatTani.ribuan(widget.awal) : '');
+  final _fokus = FocusNode();
 
+  /// Dipanggil tombol "Uang pas"/nominal cepat. Fokus dikembalikan ke kolom: di Windows klik tombol melepas
+  /// fokus kolom, sehingga Enter berikutnya tidak menyelesaikan pembayaran.
   void aturNilai(int n) {
     _c.text = n > 0 ? FormatTani.ribuan(n) : '';
     _c.selection = TextSelection.collapsed(offset: _c.text.length);
     widget.saatUbah(n);
+    _fokus.requestFocus();
   }
 
   @override
   void dispose() {
+    _fokus.dispose();
     _c.dispose();
     super.dispose();
   }
@@ -34,6 +39,7 @@ class KolomRupiahState extends State<KolomRupiah> {
   @override
   Widget build(BuildContext context) => TextField(
         controller: _c,
+        focusNode: _fokus,
         autofocus: widget.autofocus,
         keyboardType: TextInputType.number,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],

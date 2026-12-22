@@ -72,7 +72,7 @@ Data demo (`DemoSeeder`): Pak Slamet (Langganan, batas bon Rp2.000.000) punya bo
 |---|-------|
 | 17 | Lulus: panel "Sisa bon Rp13.000 · Batas Rp2.000.000 · Poin 67" |
 | 18 | Lulus tanpa printer: T99-NGW-261217-004 tersimpan, bon Rp26.500 + DP Rp10.000, +1 poin. Alt+3 lewat SendKeys tidak berpindah tab (Alt membuka mode menu Windows); diklik langsung berhasil. Pintasan Alt+3 lulus di widget test |
-| 20 | Lulus sebagian: Pak Warno → "Melewati batas … Perlu izin Owner" → Minta izin owner; persetujuan #7 disetujui lewat API Owner (bukan dari HP) → T99-NGW-261217-005 tersimpan otomatis |
+| 20 | Lulus sebagian: Pak Warno → "Melewati batas … Perlu izin Owner" (sejak 22-12-2026 teksnya "Lebih Rp… dari batas Rp…. Perlu izin Owner.", K-414) → Minta izin owner; persetujuan #7 disetujui lewat API Owner (bukan dari HP) → T99-NGW-261217-005 tersimpan otomatis |
 | 23 | Lulus tanpa printer: Lunasi semua Rp39.500 tunai → PL-NGW-261217-002, 2 bon lunas, sisa bon Rp0, poin 68 → 71 |
 | 25 | Lulus tanpa printer: retur 1 botol dari #005 (tersegel) → RT-NGW-261217-003 selesai, nilai Rp36.000 mengurangi bon, uang kembali Rp0 |
 | 27 | Lulus: modal 200.000 + tunai 10.000 (DP) + pelunasan tunai 39.500 = Rp249.500 |

@@ -166,3 +166,15 @@ Format: nomor · tanggal · keputusan · alasan.
 **K-412 · Satu commit server** untuk rencana C5 langkah 1–3 (migrasi, layanan, API) karena ketiganya saling bergantung dan test-nya ditulis bersama; branch Tahap 4 berisi 6 commit. *Menyimpang dari pembagian langkah C5 (hanya pembagian commit, isinya sama).*
 
 **K-413 · Pola K-318 untuk nomor Tahap 4.** Pelunasan (`PL-`) dan retur (`RT-`) memanggil `Penomoran::siapkan()` sebelum `DB::transaction`, sama seperti penjualan, supaya pelunasan/retur pertama hari itu tidak deadlock. Diuji dengan `MengamatiPenomoran`.
+
+## Perbaikan hasil uji Tahap 4 — disetujui pemilik 22 Des 2026
+
+**K-414 · Teks lewat batas bon** (keputusan pemilik): "Lebih Rp<kelebihan> dari batas Rp<batas>. Perlu izin Owner." menggantikan "Melewati batas RpX. Perlu izin Owner." di dialog Bayar.
+
+**K-415 · Kas yang sudah ditutup tetap dikembalikan `GET /kas/aktif`** (status `tutup`), tidak diubah menjadi `null`. Alasannya: K-209 (satu kas per komputer per hari) membuat buka kas kedua ditolak, jadi Kasir tidak boleh menawarkannya. Klien yang membedakan: layar Kas menampilkan "· ditutup" dengan uang dihitung dan selisih, tanpa tombol Tutup kas/Catat pengeluaran; layar Transaksi hanya terbuka bila `status == 'buka'`. Bon/Retur tetap memakai pesan "Buka kas dulu…" dari server. Server tidak berubah; kontrak ini dikunci oleh test `KasTest`.
+
+**K-416 · Satu percobaan kirim per Idempotency-Key di antrean Kasir.** Penyebab B1: `kirimSekarang` memasukkan penjualan ke antrean lalu menunggu tulis disk (lambat di Windows). Kalau detak timer 5 detik jatuh di tengahnya, timer ikut mengirim penjualan yang sama, dan `kirimSekarang` mendapati kunci sedang dipakai sehingga mengembalikan "menunggu"; toast "Menunggu koneksi…" menimpa toast sukses. Kalau timer sudah selesai lebih dulu, penjualan terkirim dua kali dengan kunci sama (server aman karena idempotensi, tetapi struk/laci bisa dua kali). Sekarang percobaan yang sedang berjalan disimpan sebagai `Future` per kunci dan dipegang sebelum tulis disk; pemanggil kedua menunggu hasil yang sama. Hasilnya: tepat satu kiriman, satu struk/laci, dan toast sesuai hasil sebenarnya.
+
+**K-417 · "Transaksi hari ini" diambil ulang setiap tab dibuka** (`FutureProvider.autoDispose`), disegarkan setelah penjualan dari antrean tersimpan, dan punya tombol Muat ulang.
+
+**K-418 · Temuan kecil uji Tahap 4 ikut diperbaiki.** (a) Tombol "Uang pas"/nominal cepat mengembalikan fokus ke kolom uang, jadi Enter langsung menyelesaikan pembayaran; di Windows klik tombol melepas fokus kolom. (b) Jumlah retur di atas "maks" ditandai di kolom dan tombol simpan dimatikan (dihitung dalam perseribu tanpa float); server tetap memeriksa ulang. (c) Retur yang menunggu/disetujui hanya tampil di "Belum diproses", tidak diulang di "Retur hari ini".

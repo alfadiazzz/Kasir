@@ -14,8 +14,6 @@ final ringkasanKasProvider = FutureProvider<SesiKas?>((ref) async {
   return sesi == null ? null : ref.watch(apiKasirProvider).ringkasanKas(sesi.id);
 });
 
-final transaksiHariIniProvider = FutureProvider<List<Transaksi>>((ref) => ref.watch(apiKasirProvider).daftarTransaksi());
-
 /// Menu Kas: buka kas, pengeluaran, tutup kas, dan daftar transaksi hari ini (cetak ulang & batalkan).
 class LayarKas extends ConsumerWidget {
   const LayarKas({super.key});
@@ -123,6 +121,10 @@ class _TabKasState extends ConsumerState<_TabKas> {
           );
         }
         final r = ringkasan.value;
+        // B4: GET /kas/aktif tetap mengembalikan sesi hari ini setelah ditutup (K-209: satu kas per komputer per hari).
+        final terbuka = sesi.status == 'buka';
+        final dihitung = r?.uangDihitung ?? sesi.uangDihitung;
+        final selisih = r?.selisih ?? sesi.selisih;
         Widget baris(String l, int? v, {bool tebal = false}) => Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
@@ -134,7 +136,7 @@ class _TabKasState extends ConsumerState<_TabKas> {
           child: SizedBox(
             width: 460,
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text('Kas ${_tanggalID(sesi.tanggal)} · buka', style: Theme.of(context).textTheme.headlineSmall),
+              Text('Kas ${_tanggalID(sesi.tanggal)} · ${terbuka ? 'buka' : 'ditutup'}', style: Theme.of(context).textTheme.headlineSmall),
               const SizedBox(height: 16),
               baris('Modal awal', r?.modalAwal ?? sesi.modalAwal),
               baris('Penjualan tunai', r?.tunai),
@@ -147,11 +149,18 @@ class _TabKasState extends ConsumerState<_TabKas> {
               baris('Uang seharusnya di laci', r?.uangSeharusnya, tebal: true),
               Text('${r?.jumlahTransaksi ?? 0} transaksi hari ini', style: const TextStyle(color: WarnaTani.arang600)),
               const SizedBox(height: 24),
-              Row(children: [
-                Expanded(child: OutlinedButton(onPressed: () => _pengeluaran(sesi), child: const Text('Catat pengeluaran'))),
-                const SizedBox(width: 12),
-                Expanded(child: FilledButton(onPressed: () => _tutup(sesi), child: const Text('Tutup kas'))),
-              ]),
+              if (terbuka)
+                Row(children: [
+                  Expanded(child: OutlinedButton(onPressed: () => _pengeluaran(sesi), child: const Text('Catat pengeluaran'))),
+                  const SizedBox(width: 12),
+                  Expanded(child: FilledButton(onPressed: () => _tutup(sesi), child: const Text('Tutup kas'))),
+                ])
+              else ...[
+                baris('Uang dihitung', dihitung),
+                baris('Selisih', selisih, tebal: true),
+                const SizedBox(height: 8),
+                const Text('Kas hari ini sudah ditutup. Penjualan, pelunasan, dan retur bisa lagi setelah buka kas besok.', style: TextStyle(color: WarnaTani.arang600)),
+              ],
             ]),
           ),
         );
@@ -349,9 +358,13 @@ class _TabTransaksi extends ConsumerWidget {
     return daftar.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => StatusKosong(pesan: e is GalatApi ? e.pesan : 'Gagal memuat transaksi.', aksi: () => ref.invalidate(transaksiHariIniProvider)),
-      data: (l) => l.isEmpty
-          ? const StatusKosong(pesan: 'Belum ada transaksi hari ini.')
-          : ListView(children: [
+      data: (l) => ListView(children: [
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                    onPressed: () => ref.invalidate(transaksiHariIniProvider), icon: const Icon(LucideIcons.refreshCw, size: 16), label: const Text('Muat ulang')),
+              ),
+              if (l.isEmpty) const StatusKosong(pesan: 'Belum ada transaksi hari ini.'),
               for (final t in l)
                 ListTile(
                   title: Text('${t.nomor} · ${FormatTani.rupiah(t.total)}'),
