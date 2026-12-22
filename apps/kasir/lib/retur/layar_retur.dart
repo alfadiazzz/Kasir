@@ -299,7 +299,7 @@ class _TabBaruState extends ConsumerState<_TabBaru> {
                                 decoration: InputDecoration(
                                   hintText: 'maks ${FormatTani.jumlah(b.bisaRetur)}',
                                   isDense: true,
-                                  errorText: lewatMaks.contains(b.id) ? 'Lebih dari maks ${FormatTani.jumlah(b.bisaRetur)}' : null,
+                                  errorText: lewatMaks.contains(b.id) ? '' : null, // bingkai merah; pesannya di bawah tabel
                                 ),
                                 onChanged: (_) => setState(() {}),
                               ),
@@ -320,6 +320,9 @@ class _TabBaruState extends ConsumerState<_TabBaru> {
                   ],
                 ),
               ),
+              for (final b in c.baris)
+                if (lewatMaks.contains(b.id))
+                  Text('${b.namaProduk}: lebih dari maks ${FormatTani.jumlah(b.bisaRetur)}.', style: const TextStyle(color: WarnaTani.bata600)),
             ],
           ),
         ),
