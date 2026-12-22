@@ -27,7 +27,7 @@ class PelunasanResource extends JsonResource
             'alasan_batal' => $this->alasan_batal,
             'cetak_ulang' => $this->cetak_ulang,
             'alokasi' => $this->alokasi->map(fn ($a) => [
-                'bon_id' => $a->bon_id, 'nomor_transaksi' => $a->bon->transaksi->nomor, 'tanggal' => $a->bon->transaksi->dibuat_pada->toIso8601String(),
+                'bon_id' => $a->bon_id, 'nomor_transaksi' => $a->bon->sumber(), 'tanggal' => $a->bon->tanggal()->toIso8601String(),
                 'jumlah' => (int) $a->jumlah, 'sisa_bon' => (int) $a->bon->sisa, 'lunas' => $a->bon->status === 'lunas',
             ])->values(),
             'sisa_bon_pelanggan' => (int) $this->pelanggan->bon()->where('status', 'belum_lunas')->sum('sisa'),

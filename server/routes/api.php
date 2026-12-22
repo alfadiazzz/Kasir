@@ -218,7 +218,7 @@ Route::middleware(['auth:sanctum', 'pengguna', 'idempotensi'])->group(function (
     // Impor
     Route::middleware('can:impor.kelola')->group(function () {
         Route::get('impor/templat/{jenis}', [ImporController::class, 'templat']);
-        Route::post('impor/{jenis}', [ImporController::class, 'unggah'])->whereIn('jenis', ['katalog', 'stok_awal']);
+        Route::post('impor/{jenis}', [ImporController::class, 'unggah'])->whereIn('jenis', ['katalog', 'stok_awal', 'pelanggan']);
         Route::get('impor/{impor}', [ImporController::class, 'show'])->whereNumber('impor');
         Route::post('impor/{impor}/terapkan', [ImporController::class, 'terapkan'])->whereNumber('impor')->middleware('idempotensi:wajib');
         Route::post('impor/{impor}/batalkan', [ImporController::class, 'batalkan'])->whereNumber('impor');

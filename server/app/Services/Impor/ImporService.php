@@ -10,13 +10,16 @@ use Illuminate\Support\Facades\DB;
 /** Alur dua langkah: unggah → pratinjau (tidak menulis data) → terapkan (semua-atau-tidak). */
 class ImporService
 {
-    public function __construct(private PembacaBerkas $pembaca, private ImporKatalog $katalog, private ImporStokAwal $stokAwal) {}
+    public function __construct(private PembacaBerkas $pembaca, private ImporKatalog $katalog, private ImporStokAwal $stokAwal, private ImporPelanggan $pelanggan) {}
 
     public function pratinjau(string $jenis, string $path, string $namaFile, Pengguna $oleh): Impor
     {
         $berkas = $this->pembaca->baca($path, $namaFile);
-        $kolom = $jenis === 'katalog' ? ImporKatalog::KOLOM : ImporStokAwal::KOLOM;
-        $wajib = $jenis === 'katalog' ? ImporKatalog::WAJIB : ['kode_lokasi', 'jumlah'];
+        [$kolom, $wajib] = match ($jenis) {
+            'katalog' => [ImporKatalog::KOLOM, ImporKatalog::WAJIB],
+            'stok_awal' => [ImporStokAwal::KOLOM, ['kode_lokasi', 'jumlah']],
+            'pelanggan' => [ImporPelanggan::KOLOM, ['nama']],
+        };
         $kurang = array_diff($wajib, $berkas['kolom']);
         if ($kurang) {
             throw new AturanBisnisException('Kolom berikut tidak ditemukan di file: '.implode(', ', $kurang).'. Unduh templat untuk melihat susunan kolom.');
@@ -26,7 +29,11 @@ class ImporService
         }
         $tidakDikenal = array_values(array_diff($berkas['kolom'], $kolom));
 
-        $hasil = $this->pemeriksa($jenis)->periksa($berkas['baris'], $berkas['desimal']);
+        $hasil = match ($jenis) {
+            'katalog' => $this->katalog->periksa($berkas['baris'], $berkas['desimal']),
+            'stok_awal' => $this->stokAwal->periksa($berkas['baris'], $berkas['desimal']),
+            'pelanggan' => $this->pelanggan->periksa($berkas['baris'], $berkas['desimal'], $oleh),
+        };
         if ($tidakDikenal) {
             $hasil['peringatan'][] = ['baris' => 1, 'pesan' => 'Kolom diabaikan karena tidak dikenal: '.implode(', ', $tidakDikenal).'.'];
         }
@@ -43,9 +50,9 @@ class ImporService
         ]);
     }
 
-    public function terapkan(Impor $impor): Impor
+    public function terapkan(Impor $impor, Pengguna $oleh): Impor
     {
-        return DB::transaction(function () use ($impor) {
+        return DB::transaction(function () use ($impor, $oleh) {
             $impor = Impor::lockForUpdate()->findOrFail($impor->id);
             if ($impor->status !== 'pratinjau') {
                 throw new AturanBisnisException("Impor ini sudah {$impor->status}.", 409);
@@ -59,11 +66,12 @@ class ImporService
             match ($impor->jenis) {
                 'katalog' => $this->katalog->terapkan($impor->baris),
                 'stok_awal' => $this->stokAwal->terapkan($impor->baris, $impor),
+                'pelanggan' => $this->pelanggan->terapkan($impor->baris, $impor, $oleh),
             };
             $impor->update(['status' => 'diterapkan', 'diterapkan_pada' => now()]);
 
             return $impor;
-        });
+        }, 3);
     }
 
     public function templat(string $jenis): string
@@ -71,6 +79,7 @@ class ImporService
         [$kolom, $contoh] = match ($jenis) {
             'katalog' => [ImporKatalog::KOLOM, ImporKatalog::CONTOH],
             'stok_awal' => [ImporStokAwal::KOLOM, ImporStokAwal::CONTOH],
+            'pelanggan' => [ImporPelanggan::KOLOM, ImporPelanggan::CONTOH],
             default => throw new AturanBisnisException('Jenis impor tidak dikenal.', 404),
         };
         $f = fopen('php://temp', 'r+');
@@ -82,10 +91,5 @@ class ImporService
         rewind($f);
 
         return stream_get_contents($f);
-    }
-
-    private function pemeriksa(string $jenis): ImporKatalog|ImporStokAwal
-    {
-        return $jenis === 'katalog' ? $this->katalog : $this->stokAwal;
     }
 }

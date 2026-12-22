@@ -36,8 +36,7 @@ class PelunasanService
             $sesi = $this->kas->sesiTerbuka($perangkat, 'Buka kas dulu sebelum menerima pelunasan.');
             $p = Pelanggan::lockForUpdate()->find($in['pelanggan_id']) ?? throw new AturanBisnisException('Pelanggan tidak ditemukan.');
             $bon = Bon::where('bon.pelanggan_id', $p->id)->where('bon.status', 'belum_lunas')
-                ->join('transaksi', 'transaksi.id', '=', 'bon.transaksi_id')
-                ->orderBy('transaksi.dibuat_pada')->orderBy('bon.id')->select('bon.*')->lockForUpdate()->get();
+                ->tertuaDulu()->lockForUpdate()->get();
             $sisa = (int) $bon->sum('sisa');
             $jumlah = (int) $in['jumlah'];
             if ($sisa === 0) {
@@ -85,7 +84,9 @@ class PelunasanService
                 $ambil = min((int) $b->sisa, $tersisa);
                 $b->update(['terbayar' => (int) $b->terbayar + $ambil, 'status' => (int) $b->sisa === $ambil ? 'lunas' : 'belum_lunas']);
                 $pl->alokasi()->create(['bon_id' => $b->id, 'jumlah' => $ambil]);
-                $this->poin->hitungUlang(Transaksi::findOrFail($b->transaksi_id), 'pelunasan', $pl->id, $kasir->id);
+                if ($b->transaksi_id !== null) { // bon awal tidak memberi poin
+                    $this->poin->hitungUlang(Transaksi::findOrFail($b->transaksi_id), 'pelunasan', $pl->id, $kasir->id);
+                }
                 $tersisa -= $ambil;
             }
 
@@ -112,7 +113,9 @@ class PelunasanService
             foreach ($pl->alokasi as $a) {
                 $b = Bon::lockForUpdate()->findOrFail($a->bon_id);
                 $b->update(['terbayar' => (int) $b->terbayar - (int) $a->jumlah, 'status' => 'belum_lunas']);
-                $this->poin->hitungUlang(Transaksi::findOrFail($b->transaksi_id), 'batal_pelunasan', $pl->id, $kasir->id);
+                if ($b->transaksi_id !== null) {
+                    $this->poin->hitungUlang(Transaksi::findOrFail($b->transaksi_id), 'batal_pelunasan', $pl->id, $kasir->id);
+                }
             }
             LogAktivitas::catat('pelunasan.dibatalkan', $pl, null, ['dibatalkan_oleh' => $kasir->id, 'diotorisasi_oleh' => $izin->pengguna_id, 'alasan' => $alasan]);
 

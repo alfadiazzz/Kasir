@@ -48,6 +48,11 @@ void main() {
     expect((poin['riwayat'] as List).map((e) => RiwayatPoin.dariJson((e as Map).cast<String, dynamic>())).first.sumber, isNotEmpty);
   });
 
+  test('bon awal dari impor tidak punya transaksi', () {
+    final b = BonPelanggan.dariJson({..._l('bon_laporan').first, 'transaksi_id': null, 'nomor_transaksi': 'Bon awal'});
+    expect(b.nomorTransaksi, 'Bon awal');
+  });
+
   test('pelunasan dengan alokasi bon tertua', () {
     final p = Pelunasan.dariJson(_d('pelunasan'));
     expect(p.nomor, startsWith('PL-NGW-'));

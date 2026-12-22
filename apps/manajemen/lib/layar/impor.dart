@@ -10,6 +10,8 @@ import '../umum.dart';
 const _keterangan = {
   'katalog': 'Satu baris per satuan. Baris dengan kode_produk yang sama digabung jadi satu produk; tepat satu satuan per produk bertanda satuan_dasar = ya.',
   'stok_awal': 'Hanya untuk lokasi yang belum punya transaksi stok. harga_modal_per_satuan boleh kosong.',
+  'pelanggan': 'Satu baris per pelanggan, atau satu baris per bon kalau bonnya lebih dari satu. sisa_bon butuh tanggal_bon dan kode_lokasi. '
+      'Pelanggan yang sudah terdaftar tidak diubah, hanya bon awalnya yang ditambahkan. batas_bon hanya bisa diisi Owner.',
 };
 
 /// Impor CSV/Excel: unggah → pratinjau (galat & peringatan) → terapkan (K-115).
@@ -118,6 +120,7 @@ class _LayarImporState extends ConsumerState<LayarImpor> {
             segments: const [
               ButtonSegment(value: 'katalog', label: Text('Katalog produk')),
               ButtonSegment(value: 'stok_awal', label: Text('Stok awal')),
+              ButtonSegment(value: 'pelanggan', label: Text('Pelanggan & bon')),
             ],
             selected: {_jenis},
             onSelectionChanged: h == null
