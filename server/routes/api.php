@@ -64,6 +64,7 @@ Route::middleware(['auth:sanctum', 'pengguna', 'idempotensi'])->group(function (
     });
 
     // Perangkat
+    Route::put('perangkat/token-push', [PerangkatController::class, 'tokenPush'])->can('persetujuan.lihat');
     Route::middleware('can:perangkat.kelola')->group(function () {
         Route::get('perangkat', [PerangkatController::class, 'index']);
         Route::post('perangkat', [PerangkatController::class, 'store']);

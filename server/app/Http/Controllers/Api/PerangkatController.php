@@ -8,6 +8,7 @@ use App\Http\Resources\LokasiResource;
 use App\Http\Resources\PerangkatResource;
 use App\Models\Perangkat;
 use App\Services\PerangkatService;
+use App\Support\Konteks;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -58,6 +59,15 @@ class PerangkatController extends Controller
     public function cabut(Perangkat $perangkat)
     {
         return new PerangkatResource($this->layanan->cabut($perangkat)->load('lokasi'));
+    }
+
+    /** HP Manajemen mendaftarkan alamat notifikasinya setelah masuk PIN. */
+    public function tokenPush(Request $request)
+    {
+        $v = $request->validate(['token' => 'required|string|max:512', 'platform' => 'required|in:android,ios']);
+        $this->layanan->aturTokenPush(Konteks::saat()->perangkat, $request->user(), $v['token'], $v['platform']);
+
+        return response()->noContent();
     }
 
     /** Dipanggil aplikasi yang baru dipasang, dengan kode dari owner/admin. */

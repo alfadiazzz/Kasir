@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Gate;
  */
 class PersetujuanService
 {
-    private const HAK = ['harga_cabang' => 'harga.putuskan', 'bon_lewat_batas' => 'persetujuan.bon', 'retur' => 'persetujuan.retur'];
+    public const HAK = ['harga_cabang' => 'harga.putuskan', 'bon_lewat_batas' => 'persetujuan.bon', 'retur' => 'persetujuan.retur'];
 
     public function __construct(private PengajuanHargaService $harga, private PengaturanService $pengaturan) {}
 

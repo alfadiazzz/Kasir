@@ -31,6 +31,7 @@ class HakAksesTest extends TestCase
             'atur harga pusat' => ['PUT', '/api/v1/satuan/{satuan}/harga', ['harga_eceran' => 40000, 'harga_langganan' => null, 'harga_grosir' => null], true, true, false, false],
             'ajukan harga cabang' => ['POST', '/api/v1/pengajuan-harga', ['satuan_produk_id' => '{satuan}', 'tingkat' => 'eceran', 'harga_baru' => 36000, 'alasan' => 'x'], false, false, true, false],
             'lihat persetujuan' => ['GET', '/api/v1/persetujuan', [], true, true, false, false],
+            'daftar notifikasi HP' => ['PUT', '/api/v1/perangkat/token-push', ['token' => 'x', 'platform' => 'android'], true, true, false, false],
             'setujui harga cabang' => ['POST', '/api/v1/persetujuan/{persetujuan}/setujui', [], true, false, false, false],
             'lihat stok' => ['GET', '/api/v1/stok', [], true, true, true, true],
             'templat impor' => ['GET', '/api/v1/impor/templat/katalog', [], true, true, false, false],
