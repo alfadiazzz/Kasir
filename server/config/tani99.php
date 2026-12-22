@@ -14,6 +14,17 @@ return [
         'manajemen' => 24 * 30,
     ],
 
+    // Backup harian (docs/panduan-server.md). `tujuan` = alamat rclone di luar server ini, misalnya "cadangan:tani99".
+    'backup' => [
+        'tujuan' => env('BACKUP_TUJUAN'),
+        'jam' => env('BACKUP_JAM', '23:30'),
+        'db_uji' => env('BACKUP_DB_UJI'), // kosong = <database>_uji_backup
+        'rclone' => env('BACKUP_RCLONE', 'rclone'),
+        'rclone_config' => env('BACKUP_RCLONE_CONFIG'),
+        'mysqldump' => env('BACKUP_MYSQLDUMP', 'mysqldump'),
+        'mysql' => env('BACKUP_MYSQL', 'mysql'),
+    ],
+
     // Nilai awal pengaturan yang bisa diubah owner (prd.md: angka [usulan]).
     // Disimpan di tabel `pengaturan` saat diubah; kalau belum, nilai di sini yang dipakai.
     'pengaturan' => [
@@ -41,6 +52,7 @@ return [
         'beranda_terlaris_jumlah' => ['nilai' => 10, 'tipe' => 'integer', 'label' => 'Jumlah produk terlaris yang ditampilkan'],
         'laporan_maks_hari' => ['nilai' => 366, 'tipe' => 'integer', 'label' => 'Periode laporan paling panjang (hari)'],
         'laporan_ekspor_maks_baris' => ['nilai' => 50000, 'tipe' => 'integer', 'label' => 'Baris paling banyak per berkas Excel'],
+        'backup_simpan_hari' => ['nilai' => 30, 'tipe' => 'integer', 'label' => 'Backup database disimpan (hari)'],
         'struk_catatan_kaki' => ['nilai' => 'Terima kasih, panen berlimpah!', 'tipe' => 'string', 'label' => 'Catatan kaki struk'],
     ],
 ];
