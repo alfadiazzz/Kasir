@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tani99_core/tani99_core.dart';
 
+import '../pindai_kamera.dart';
 import '../umum.dart';
 
 /// Isian barang masuk yang belum terkirim. Disimpan di memori aplikasi (bukan di layar), jadi koneksi putus
@@ -210,7 +211,7 @@ class _LayarBarangMasukState extends ConsumerState<LayarBarangMasuk> {
             ),
             TextField(controller: _faktur, decoration: const InputDecoration(labelText: 'No. faktur'), onChanged: (v) => setState(() => d.noFaktur = v)),
             const SizedBox(height: 12),
-            KolomScan(onScan: _scan),
+            KolomScan(kamera: pindaiKamera, onScan: _scan),
           ]),
         ),
         const Divider(height: 1),

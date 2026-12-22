@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tani99_core/tani99_core.dart';
 
+import '../pindai_kamera.dart';
 import '../umum.dart';
 
 /// Draf surat jalan dari lokasi ini (pusat: kirim ke cabang + permintaan cabang; cabang: kirim balik ke pusat).
@@ -177,7 +178,7 @@ class _LayarKirimState extends ConsumerState<LayarKirim> {
                   child: Text('Rencana: ${[for (final r in sj.baris) '${r.nama} ${FormatTani.jumlah(r.rencana ?? '0')} ${r.satuan}'].join(', ')}',
                       style: Theme.of(context).textTheme.bodySmall),
                 ),
-              Padding(padding: const EdgeInsets.all(12), child: KolomScan(onScan: (k) => scanKeDaftar(context, ref, k, _daftar, () => setState(() {})))),
+              Padding(padding: const EdgeInsets.all(12), child: KolomScan(kamera: pindaiKamera, onScan: (k) => scanKeDaftar(context, ref, k, _daftar, () => setState(() {})))),
               const Divider(height: 1),
               Expanded(child: DaftarScan(daftar: _daftar, berubah: () => setState(() {}), keterangan: _keterangan)),
             ]),

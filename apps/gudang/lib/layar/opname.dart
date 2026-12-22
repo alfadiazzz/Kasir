@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tani99_core/tani99_core.dart';
 
+import '../pindai_kamera.dart';
 import '../umum.dart';
 
 /// Stok opname (desain §4.5, rencana Tahap 6A). Semua hitungan langsung tersimpan di server, jadi menutup layar = menjeda sesi.
@@ -212,7 +213,7 @@ class _LayarOpnameState extends ConsumerState<LayarOpname> {
         for (final b in _ulang) ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(LucideIcons.rotateCcw), title: Text(b.nama), trailing: const Icon(LucideIcons.chevronRight), onTap: () => _hitung(b.produkId)),
       ],
       const SizedBox(height: 8),
-      KolomScan(onScan: _scan, petunjuk: 'Scan atau ketik nama…'),
+      KolomScan(kamera: pindaiKamera, onScan: _scan, petunjuk: 'Scan atau ketik nama…'),
       if (s.putaran == 1 && (s.total ?? 0) > s.dihitung)
         Align(alignment: Alignment.centerLeft, child: TextButton(onPressed: _belum, child: Text('Lihat ${s.total! - s.dihitung} barang belum dihitung'))),
       const SizedBox(height: 8),

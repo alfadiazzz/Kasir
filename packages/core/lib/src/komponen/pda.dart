@@ -42,9 +42,12 @@ abstract final class BunyiPda {
 
 /// Kolom scan untuk scanner SEUIC mode keyboard/wedge: selalu fokus, Enter mengirim kode lalu kosong lagi.
 class KolomScan extends StatefulWidget {
-  const KolomScan({super.key, required this.onScan, this.petunjuk = 'Scan barang…', this.aktif = true});
+  const KolomScan({super.key, required this.onScan, this.petunjuk = 'Scan barang…', this.aktif = true, this.kamera});
 
   final ValueChanged<String> onScan;
+
+  /// Membuka kamera dan mengembalikan kodenya, untuk HP tanpa scanner (K-617). Null = tanpa tombol kamera.
+  final Future<String?> Function(BuildContext context)? kamera;
   final String petunjuk;
   final bool aktif;
 
@@ -71,6 +74,11 @@ class _KolomScanState extends State<KolomScan> {
     _fokus.requestFocus();
   }
 
+  Future<void> _pindai() async {
+    final kode = await widget.kamera!(context);
+    if (mounted) _kirim(kode ?? '');
+  }
+
   @override
   Widget build(BuildContext context) {
     return TextField(
@@ -80,7 +88,13 @@ class _KolomScanState extends State<KolomScan> {
       autofocus: true,
       enabled: widget.aktif,
       textInputAction: TextInputAction.done,
-      decoration: InputDecoration(prefixIcon: const Icon(LucideIcons.scanBarcode), hintText: widget.petunjuk),
+      decoration: InputDecoration(
+        prefixIcon: const Icon(LucideIcons.scanBarcode),
+        hintText: widget.petunjuk,
+        suffixIcon: widget.kamera == null
+            ? null
+            : IconButton(tooltip: 'Scan dengan kamera', onPressed: widget.aktif ? _pindai : null, icon: const Icon(LucideIcons.camera)),
+      ),
       onSubmitted: _kirim,
     );
   }
