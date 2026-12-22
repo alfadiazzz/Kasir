@@ -74,6 +74,18 @@ class KartuPersetujuan extends StatelessWidget {
           ),
       ];
 
+  /// Untuk tab Riwayat: siapa memutuskan, kapan, dan catatannya.
+  Widget _keputusan() {
+    final setuju = persetujuan.status == 'disetujui';
+    final waktu = persetujuan.diputuskanPada;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      BadgeStatus(setuju ? 'Disetujui' : 'Ditolak', jenis: setuju ? JenisStatus.sukses : JenisStatus.bahaya),
+      const SizedBox(height: 6),
+      Text('${persetujuan.pemutus ?? '-'}${waktu == null ? '' : ' · ${FormatTani.menurutTipe(waktu.toIso8601String(), 'waktu')}'}', style: _gayaKecil),
+      if (persetujuan.catatan?.isNotEmpty ?? false) Text('Catatan: ${persetujuan.catatan}'),
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
     final d = persetujuan.data;
@@ -109,7 +121,9 @@ class KartuPersetujuan extends StatelessWidget {
               child: Text('Alasan: ${d['alasan']}', style: const TextStyle(fontSize: 13)),
             ),
           const SizedBox(height: 14),
-          if (saatSetuju == null && saatTolak == null)
+          if (persetujuan.status != 'menunggu')
+            _keputusan()
+          else if (saatSetuju == null && saatTolak == null)
             Text('Hanya $pemutus yang dapat memutuskan.', style: const TextStyle(color: WarnaTani.arang600))
           else
             Row(children: [

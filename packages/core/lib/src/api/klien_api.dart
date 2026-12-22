@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:uuid/uuid.dart';
 
@@ -78,6 +81,35 @@ class KlienApi {
   Future<Map<String, dynamic>> unggah(String jalur, {required List<int> isi, required String namaFile}) =>
       _kirim('POST', jalur, data: FormData.fromMap({'file': MultipartFile.fromBytes(isi, filename: namaFile)}));
 
+  /// Unduh berkas; mengembalikan isi dan nama berkas dari server. Batas tunggunya lebih panjang karena berkasnya dibuat dulu.
+  Future<(Uint8List, String)> unduh(String jalur, {Map<String, dynamic>? query}) async {
+    try {
+      final r = await _dio.request<List<int>>(
+        jalur,
+        queryParameters: query,
+        options: Options(method: 'GET', headers: await _kepala(), responseType: ResponseType.bytes, receiveTimeout: const Duration(minutes: 3)),
+      );
+      final nama = RegExp('filename="?([^";]+)"?').firstMatch(r.headers.value('content-disposition') ?? '')?.group(1);
+      return (Uint8List.fromList(r.data!), nama ?? jalur.split('/').last);
+    } on DioException catch (e) {
+      // Galat server tetap JSON, tetapi diterima sebagai byte.
+      final isi = e.response?.data;
+      if (isi is List<int>) {
+        try {
+          e.response!.data = jsonDecode(utf8.decode(isi));
+        } on FormatException {
+          // Bukan JSON (mis. halaman galat proxy): pakai pesan umum.
+        }
+      }
+      throw _ubahGalat(e);
+    }
+  }
+
+  Future<Map<String, dynamic>> _kepala() async {
+    final bearer = await token.tokenPengguna() ?? await token.tokenPerangkat();
+    return {'X-Versi-Aplikasi': versiAplikasi, if (bearer != null) 'Authorization': 'Bearer $bearer'};
+  }
+
   /// Kunci idempotensi baru. Simpan dan pakai ulang saat mencoba ulang request yang sama.
   static String kunciBaru() => _uuid.v4();
 
@@ -88,10 +120,8 @@ class KlienApi {
     Map<String, dynamic>? query,
     String? kunci,
   }) async {
-    final bearer = await token.tokenPengguna() ?? await token.tokenPerangkat();
     final headers = <String, dynamic>{
-      'X-Versi-Aplikasi': versiAplikasi,
-      if (bearer != null) 'Authorization': 'Bearer $bearer',
+      ...await _kepala(),
       if (metode != 'GET') 'Idempotency-Key': kunci ?? kunciBaru(),
     };
     try {

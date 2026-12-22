@@ -19,8 +19,11 @@ class PersetujuanController extends Controller
 
     public function index(Request $request)
     {
-        $q = Persetujuan::with(['lokasi', 'pemohon', 'pemutus'])->latest('id');
-        $q->where('status', $request->query('status', 'menunggu'));
+        $q = Persetujuan::with(['lokasi', 'pemohon', 'pemutus']);
+        $status = $request->query('status', 'menunggu');
+        $status === 'riwayat'
+            ? $q->whereIn('status', ['disetujui', 'ditolak'])->latest('diputuskan_pada')->latest('id')
+            : $q->where('status', $status)->latest('id');
         if ($request->filled('jenis')) {
             $q->where('jenis', $request->query('jenis'));
         }

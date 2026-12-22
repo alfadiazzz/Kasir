@@ -1,0 +1,71 @@
+{
+ "data": [
+  {
+   "jenis": "penjualan",
+   "judul": "Penjualan",
+   "filter": [
+    "periode",
+    "lokasi",
+    "kategori"
+   ]
+  },
+  {
+   "jenis": "produk",
+   "judul": "Produk & kategori",
+   "filter": [
+    "periode",
+    "lokasi",
+    "kategori"
+   ]
+  },
+  {
+   "jenis": "laba",
+   "judul": "Laba kotor",
+   "filter": [
+    "periode",
+    "lokasi",
+    "kategori"
+   ]
+  },
+  {
+   "jenis": "piutang",
+   "judul": "Piutang",
+   "filter": [
+    "lokasi"
+   ]
+  },
+  {
+   "jenis": "tutup-kas",
+   "judul": "Tutup kas",
+   "filter": [
+    "periode",
+    "lokasi"
+   ]
+  },
+  {
+   "jenis": "mutasi-stok",
+   "judul": "Mutasi stok",
+   "filter": [
+    "periode",
+    "lokasi",
+    "kategori"
+   ]
+  },
+  {
+   "jenis": "nilai-stok",
+   "judul": "Nilai stok",
+   "filter": [
+    "lokasi",
+    "kategori"
+   ]
+  },
+  {
+   "jenis": "hampir-ed",
+   "judul": "Hampir kedaluwarsa",
+   "filter": [
+    "lokasi",
+    "kategori"
+   ]
+  }
+ ]
+}

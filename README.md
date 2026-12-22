@@ -9,7 +9,7 @@ Sistem kasir dan stok untuk usaha pestisida & perlengkapan pertanian: 1 gudang p
 - `packages/core` — kode Flutter bersama (tema, klien API, login).
 - `docs/` — PRD, desain, keputusan teknis, rencana tiap tahap. `catatan.md` — log kerja lokal untuk pengembang/AI berikutnya (tidak di-commit, ada di `.gitignore`).
 
-Status: **Tahap 4 (Bon, retur, poin)** selesai di sisi kode — Kasir: bayar dengan bon (DP, batas bon, izin Owner dari HP atau PIN Owner), menu Bon & Pelunasan, menu Retur (pengecualian lewat persetujuan), poin di struk, struk pelunasan & retur, kas mencatat pelunasan/retur; Manajemen: persetujuan bon & retur, batas bon/sisa bon/poin pelanggan, layar Bon (piutang per cabang, bon tertua). Rencana: `docs/rencana/tahap-4.md`. Tahap 1–3 selesai; sisa uji perangkat keras ada di `docs/uji-windows-tahap-2.md` (termasuk struk pelunasan & retur) dan `docs/uji-pda-tahap-3.md`.
+Status: **Tahap 5 (Manajemen: beranda, laporan, notifikasi)** selesai di sisi kode — beranda omzet per cabang, detail cabang, delapan laporan dengan ekspor Excel, riwayat persetujuan, dan notifikasi HP (perlu Firebase, lihat bagian 6). Rencana: `docs/rencana/tahap-5.md`. Tahap 1–4 selesai. Uji yang masih perlu perangkat asli: `docs/uji-windows-tahap-2.md`, `docs/uji-pda-tahap-3.md`, `docs/uji-manajemen-tahap-5.md`.
 
 ## 1. Menjalankan server di Mac (untuk mencoba)
 
@@ -87,3 +87,28 @@ buat akun staf (Data → Akun), daftarkan komputer kasir & PDA (Data → Perangk
 Manajemen → **Data → Impor CSV/Excel**. Simpan templat, isi di Excel, lalu unggah (`.csv` atau `.xlsx`).
 Server memeriksa semua baris dulu dan menampilkan galat/peringatan per baris; data baru masuk setelah tombol **Terapkan** ditekan.
 Urutan: impor **Katalog** dulu, baru **Stok awal**.
+
+## 6. Notifikasi persetujuan ke HP (Firebase)
+
+Opsional: tanpa langkah ini semua fitur lain tetap jalan, dan permintaan tetap tampil di tab Persetujuan. Gratis. **Android dulu**; iPhone menunggu akun Apple Developer berbayar.
+
+**a. Buat proyek** (sekali, dengan akun Google pemilik)
+1. Buka <https://console.firebase.google.com> → **Create a project**, misalnya `tani99`. Google Analytics tidak diperlukan.
+2. Di proyek itu: **Add app → Android**, nama paket `id.tani99.tani99_manajemen`.
+3. Unduh `google-services.json`, taruh di `apps/manajemen/android/app/`, lalu bangun ulang APK. Langkah Gradle yang ditampilkan Firebase tidak perlu diikuti, sudah ada di repo.
+
+**b. Kunci untuk server**
+1. **Project settings → Service accounts → Generate new private key.** Berkas JSON ini **rahasia**: simpan di server, di luar folder repo, dan jangan dikirim lewat chat.
+2. Di `server/.env`, isi alamat lengkap berkasnya: `FIREBASE_CREDENTIALS=/alamat/lengkap/kunci-firebase.json`, lalu `php artisan config:clear`.
+
+Kedua berkas sudah masuk `.gitignore`.
+
+**c. Nyalakan antrean.** Notifikasi dikirim oleh proses terpisah yang harus selalu jalan:
+```bash
+cd server && php artisan queue:work
+```
+Di server sungguhan, jalankan lewat Supervisor atau systemd supaya menyala sendiri, dan jalankan `php artisan queue:restart` setiap kali kode atau `.env` berubah. Kiriman yang gagal bisa dilihat dengan `php artisan queue:failed`.
+
+**d. Coba.** Masuk di HP Android sebagai Owner, izinkan notifikasi, lalu ajukan harga dari Kasir. HP perlu layanan Google Play.
+
+**iPhone** (setelah akun Apple berbayar aktif): daftarkan aplikasi iOS `id.tani99.tani99Manajemen` di proyek yang sama, tambahkan `GoogleService-Info.plist` ke `ios/Runner` lewat Xcode, nyalakan *Push Notifications* di Signing & Capabilities, lalu unggah kunci APNs ke Firebase.

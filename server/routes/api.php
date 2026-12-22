@@ -1,12 +1,14 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BerandaController;
 use App\Http\Controllers\Api\BonController;
 use App\Http\Controllers\Api\GudangController;
 use App\Http\Controllers\Api\ImporController;
 use App\Http\Controllers\Api\KasController;
 use App\Http\Controllers\Api\KatalogSinkronController;
 use App\Http\Controllers\Api\KategoriController;
+use App\Http\Controllers\Api\LaporanController;
 use App\Http\Controllers\Api\LogAktivitasController;
 use App\Http\Controllers\Api\LokasiController;
 use App\Http\Controllers\Api\OtorisasiController;
@@ -62,6 +64,7 @@ Route::middleware(['auth:sanctum', 'pengguna', 'idempotensi'])->group(function (
     });
 
     // Perangkat
+    Route::put('perangkat/token-push', [PerangkatController::class, 'tokenPush'])->can('persetujuan.lihat');
     Route::middleware('can:perangkat.kelola')->group(function () {
         Route::get('perangkat', [PerangkatController::class, 'index']);
         Route::post('perangkat', [PerangkatController::class, 'store']);
@@ -180,6 +183,18 @@ Route::middleware(['auth:sanctum', 'pengguna', 'idempotensi'])->group(function (
     Route::post('permintaan-barang', [SuratJalanController::class, 'mintaBarang'])->can('permintaan.buat')->middleware('idempotensi:wajib');
     Route::post('permintaan-barang/{permintaan}/proses', [SuratJalanController::class, 'prosesPermintaan'])->can('permintaan.proses')->whereNumber('permintaan');
     Route::post('permintaan-barang/{permintaan}/tolak', [SuratJalanController::class, 'tolakPermintaan'])->can('permintaan.proses')->whereNumber('permintaan');
+
+    // Tahap 5 · Beranda & laporan
+    Route::middleware('can:beranda.lihat')->group(function () {
+        Route::get('beranda', [BerandaController::class, 'index']);
+        Route::get('beranda/cabang/{lokasi}', [BerandaController::class, 'cabang'])->whereNumber('lokasi');
+    });
+
+    Route::middleware('can:laporan.lihat')->group(function () {
+        Route::get('laporan', [LaporanController::class, 'daftar']);
+        Route::get('laporan/{jenis}', [LaporanController::class, 'show']);
+        Route::get('laporan/{jenis}/ekspor', [LaporanController::class, 'ekspor']);
+    });
 
     // Impor
     Route::middleware('can:impor.kelola')->group(function () {

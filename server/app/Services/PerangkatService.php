@@ -9,6 +9,7 @@ use App\Models\Lokasi;
 use App\Models\Pengguna;
 use App\Models\Perangkat;
 use App\Models\TokenAkses;
+use App\Models\TokenPush;
 use App\Support\Konteks;
 use Illuminate\Support\Facades\DB;
 
@@ -87,6 +88,18 @@ class PerangkatService
             TokenAkses::where('perangkat_id', $p->id)->delete();
 
             return $p;
+        });
+    }
+
+    public function aturTokenPush(Perangkat $p, Pengguna $u, string $token, string $platform): void
+    {
+        if ($p->jenis !== JenisPerangkat::Manajemen) {
+            throw new AturanBisnisException('Notifikasi hanya untuk aplikasi Manajemen.');
+        }
+        DB::transaction(function () use ($p, $u, $token, $platform) {
+            // Aplikasi yang dipasang ulang bisa membawa alamat yang sama ke perangkat baru.
+            TokenPush::where('token', $token)->where('perangkat_id', '!=', $p->id)->delete();
+            TokenPush::updateOrCreate(['perangkat_id' => $p->id], ['pengguna_id' => $u->id, 'token' => $token, 'platform' => $platform]);
         });
     }
 

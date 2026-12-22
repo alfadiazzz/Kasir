@@ -1,0 +1,293 @@
+{
+ "data": {
+  "jenis": "laba",
+  "judul": "Laba kotor",
+  "dari": "2026-12-22",
+  "sampai": "2026-12-22",
+  "ringkasan": [
+   {
+    "label": "Laba kotor",
+    "nilai": 1419360,
+    "tipe": "rupiah"
+   },
+   {
+    "label": "Persen laba",
+    "nilai": 18,
+    "tipe": "persen"
+   },
+   {
+    "label": "Omzet",
+    "nilai": 7940000,
+    "tipe": "rupiah"
+   },
+   {
+    "label": "Harga modal",
+    "nilai": 6520640,
+    "tipe": "rupiah"
+   },
+   {
+    "label": "Belum ada harga modal",
+    "nilai": 0,
+    "tipe": "rupiah"
+   }
+  ],
+  "grafik": [
+   {
+    "judul": "Laba kotor per hari",
+    "jenis": "garis",
+    "tipe": "rupiah",
+    "data": [
+     {
+      "label": "2026-12-22",
+      "nilai": 1419360
+     }
+    ]
+   }
+  ],
+  "catatan": [
+   "Harga modal yang dipakai adalah yang tercatat saat barang dijual. Retur barang rusak dihitung sebagai rugi."
+  ],
+  "tabel": [
+   {
+    "kunci": "hari",
+    "judul": "Per hari",
+    "kolom": [
+     {
+      "kunci": "tanggal",
+      "judul": "Tanggal",
+      "tipe": "tanggal"
+     },
+     {
+      "kunci": "laba",
+      "judul": "Laba kotor",
+      "tipe": "rupiah"
+     },
+     {
+      "kunci": "persen",
+      "judul": "Laba %",
+      "tipe": "persen"
+     },
+     {
+      "kunci": "omzet",
+      "judul": "Omzet",
+      "tipe": "rupiah"
+     },
+     {
+      "kunci": "modal",
+      "judul": "Harga modal",
+      "tipe": "rupiah"
+     },
+     {
+      "kunci": "tanpa_modal",
+      "judul": "Belum ada harga modal",
+      "tipe": "rupiah"
+     }
+    ],
+    "jumlah_baris": 1,
+    "per_halaman": 50,
+    "baris": [
+     {
+      "tanggal": "2026-12-22",
+      "omzet": 7940000,
+      "modal": 6520640,
+      "laba": 1419360,
+      "persen": 18,
+      "tanpa_modal": 0
+     }
+    ]
+   },
+   {
+    "kunci": "cabang",
+    "judul": "Per cabang",
+    "kolom": [
+     {
+      "kunci": "lokasi",
+      "judul": "Cabang",
+      "tipe": "teks"
+     },
+     {
+      "kunci": "laba",
+      "judul": "Laba kotor",
+      "tipe": "rupiah"
+     },
+     {
+      "kunci": "persen",
+      "judul": "Laba %",
+      "tipe": "persen"
+     },
+     {
+      "kunci": "omzet",
+      "judul": "Omzet",
+      "tipe": "rupiah"
+     },
+     {
+      "kunci": "modal",
+      "judul": "Harga modal",
+      "tipe": "rupiah"
+     },
+     {
+      "kunci": "tanpa_modal",
+      "judul": "Belum ada harga modal",
+      "tipe": "rupiah"
+     }
+    ],
+    "jumlah_baris": 4,
+    "per_halaman": 50,
+    "baris": [
+     {
+      "lokasi": "Cabang Caruban",
+      "omzet": 2195000,
+      "modal": 1799900,
+      "laba": 395100,
+      "persen": 18,
+      "tanpa_modal": 0
+     },
+     {
+      "lokasi": "Cabang Ngawi",
+      "omzet": 2187000,
+      "modal": 1799900,
+      "laba": 387100,
+      "persen": 18,
+      "tanpa_modal": 0
+     },
+     {
+      "lokasi": "Cabang Maospati",
+      "omzet": 1781000,
+      "modal": 1460420,
+      "laba": 320580,
+      "persen": 18,
+      "tanpa_modal": 0
+     },
+     {
+      "lokasi": "Cabang Madiun",
+      "omzet": 1777000,
+      "modal": 1460420,
+      "laba": 316580,
+      "persen": 18,
+      "tanpa_modal": 0
+     }
+    ]
+   },
+   {
+    "kunci": "produk",
+    "judul": "Per produk",
+    "kolom": [
+     {
+      "kunci": "nama",
+      "judul": "Produk",
+      "tipe": "teks"
+     },
+     {
+      "kunci": "laba",
+      "judul": "Laba kotor",
+      "tipe": "rupiah"
+     },
+     {
+      "kunci": "persen",
+      "judul": "Laba %",
+      "tipe": "persen"
+     },
+     {
+      "kunci": "omzet",
+      "judul": "Omzet",
+      "tipe": "rupiah"
+     },
+     {
+      "kunci": "modal",
+      "judul": "Harga modal",
+      "tipe": "rupiah"
+     },
+     {
+      "kunci": "tanpa_modal",
+      "judul": "Belum ada harga modal",
+      "tipe": "rupiah"
+     }
+    ],
+    "jumlah_baris": 10,
+    "per_halaman": 50,
+    "baris": [
+     {
+      "nama": "Amistartop 325 SC 250 ml",
+      "omzet": 1344000,
+      "modal": 1102080,
+      "laba": 241920,
+      "persen": 18,
+      "tanpa_modal": 0
+     },
+     {
+      "nama": "Gramoxone 276 SL 1 L",
+      "omzet": 1104000,
+      "modal": 905280,
+      "laba": 198720,
+      "persen": 18,
+      "tanpa_modal": 0
+     },
+     {
+      "nama": "Antracol 70 WP 1 kg",
+      "omzet": 1024000,
+      "modal": 839680,
+      "laba": 184320,
+      "persen": 18,
+      "tanpa_modal": 0
+     },
+     {
+      "nama": "Virtako 300 SC 50 ml",
+      "omzet": 944000,
+      "modal": 774080,
+      "laba": 169920,
+      "persen": 18,
+      "tanpa_modal": 0
+     },
+     {
+      "nama": "Curacron 500 EC 250 ml",
+      "omzet": 876000,
+      "modal": 728160,
+      "laba": 147840,
+      "persen": 17,
+      "tanpa_modal": 0
+     },
+     {
+      "nama": "Roundup 486 SL 1 L",
+      "omzet": 784000,
+      "modal": 642880,
+      "laba": 141120,
+      "persen": 18,
+      "tanpa_modal": 0
+     },
+     {
+      "nama": "Score 250 EC 100 ml",
+      "omzet": 712000,
+      "modal": 583840,
+      "laba": 128160,
+      "persen": 18,
+      "tanpa_modal": 0
+     },
+     {
+      "nama": "Antracol 70 WP 250 g",
+      "omzet": 432000,
+      "modal": 354240,
+      "laba": 77760,
+      "persen": 18,
+      "tanpa_modal": 0
+     },
+     {
+      "nama": "Regent 50 SC 100 ml",
+      "omzet": 416000,
+      "modal": 341120,
+      "laba": 74880,
+      "persen": 18,
+      "tanpa_modal": 0
+     },
+     {
+      "nama": "Decis 25 EC 100 ml",
+      "omzet": 304000,
+      "modal": 249280,
+      "laba": 54720,
+      "persen": 18,
+      "tanpa_modal": 0
+     }
+    ]
+   }
+  ]
+ }
+}

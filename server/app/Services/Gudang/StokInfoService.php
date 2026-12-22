@@ -16,12 +16,16 @@ class StokInfoService
     public function __construct(private StokService $stok, private PengaturanService $pengaturan) {}
 
     /** Batch baik yang ED-nya ≤ hari ini + ed_peringatan_gudang_hari, termasuk yang sudah lewat. */
-    public function hampirEd(int $lokasiId)
+    public function queryHampirEd()
     {
         $batas = today()->addDays((int) $this->pengaturan->get('ed_peringatan_gudang_hari'))->toDateString();
 
-        return BatchStok::with('produk.satuanDasar')->where('lokasi_id', $lokasiId)->where('kondisi', 'baik')
-            ->where('jumlah', '>', 0)->whereNotNull('tgl_kedaluwarsa')->where('tgl_kedaluwarsa', '<=', $batas)
+        return BatchStok::where('kondisi', 'baik')->where('jumlah', '>', 0)->whereNotNull('tgl_kedaluwarsa')->where('tgl_kedaluwarsa', '<=', $batas);
+    }
+
+    public function hampirEd(int $lokasiId)
+    {
+        return $this->queryHampirEd()->with('produk.satuanDasar')->where('lokasi_id', $lokasiId)
             ->orderBy('tgl_kedaluwarsa')->limit(500)->get()
             ->map(fn (BatchStok $b) => [
                 'batch_id' => $b->id, 'produk_id' => $b->produk_id, 'nama' => $b->produk->nama,

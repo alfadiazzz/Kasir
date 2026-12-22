@@ -79,6 +79,9 @@ final class Hak
             'persetujuan.minta' => $stafCabang,
             'persetujuan.bon' => $owner, // izin bon lewat batas (prd.md §7.6)
             'persetujuan.retur' => $ownerAdmin, // retur di luar syarat (prd.md §7.8)
+            // Tahap 5 (Manajemen). Laba dan harga modal memakai hpp.lihat.
+            'beranda.lihat' => $ownerAdmin,
+            'laporan.lihat' => $ownerAdmin,
         ];
     }
 }

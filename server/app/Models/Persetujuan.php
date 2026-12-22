@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Jobs\KirimNotifPersetujuan;
 use App\Models\Concerns\Tercatat;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,6 +16,11 @@ class Persetujuan extends Model
     protected $fillable = [
         'jenis', 'lokasi_id', 'diminta_oleh', 'perangkat_id', 'data', 'status', 'diputuskan_oleh', 'diputuskan_pada', 'catatan', 'berlaku_sampai', 'dipakai_pada',
     ];
+
+    protected static function booted(): void
+    {
+        static::created(fn (self $z) => KirimNotifPersetujuan::jadwalkan($z));
+    }
 
     protected function casts(): array
     {

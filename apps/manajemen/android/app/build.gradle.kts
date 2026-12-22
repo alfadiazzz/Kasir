@@ -4,6 +4,11 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Notifikasi (README): tanpa google-services.json aplikasi tetap bisa dibangun, hanya notifikasinya mati.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 android {
     namespace = "id.tani99.tani99_manajemen"
     compileSdk = flutter.compileSdkVersion

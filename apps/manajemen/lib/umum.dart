@@ -128,3 +128,21 @@ Future<bool> konfirmasi(BuildContext context, String pertanyaan, {String ya = 'Y
 }
 
 String? wajib(String? v) => (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null;
+
+/// 2026-12-22, format tanggal yang diterima server.
+String isoTanggal(DateTime d) => '${d.year}-${'${d.month}'.padLeft(2, '0')}-${'${d.day}'.padLeft(2, '0')}';
+
+/// "Cabang Ngawi" → "Ngawi", untuk daftar yang isinya memang cabang.
+String namaCabang(String nama) => nama.replaceFirst('Cabang ', '');
+
+Future<void> bukaLayar(BuildContext context, Widget layar) => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => layar));
+
+/// Judul bagian huruf besar kecil-kecil (desain §5.2).
+class JudulBagian extends StatelessWidget {
+  const JudulBagian(this.teks, {super.key});
+
+  final String teks;
+
+  @override
+  Widget build(BuildContext context) => Text(teks.toUpperCase(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: WarnaTani.arang600));
+}

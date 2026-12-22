@@ -47,7 +47,7 @@ class SeederDanPasangTest extends TestCase
         $this->assertEqualsCanonicalizing(['eceran', 'langganan', 'grosir'], Pelanggan::distinct()->pluck('tingkat')->all());
         $this->assertGreaterThan(0, Pelanggan::whereNull('no_hp')->count());
         $this->assertSame(2, Rekening::count());
-        $this->assertSame(2, SesiKas::where('status', 'tutup')->whereDate('tanggal', today()->subDay())->count());
+        $this->assertSame(5, SesiKas::where('status', 'tutup')->whereDate('tanggal', today()->subDay())->count());
         $this->assertSame(1, SesiKas::whereRaw('ABS(selisih) > 10000')->count(), 'tepat satu kas selisih di atas ambang');
         $this->assertEqualsCanonicalizing(['tunai', 'transfer'], Pembayaran::distinct()->pluck('metode')->all());
         $this->assertTrue(Transaksi::where('status', 'batal')->exists());
@@ -68,6 +68,11 @@ class SeederDanPasangTest extends TestCase
         $this->assertSame(1, Persetujuan::where('status', 'menunggu')->where('jenis', 'bon_lewat_batas')->count());
         $this->assertGreaterThan(0, Pelanggan::where('saldo_poin', '>', 0)->count());
         $this->assertSame((int) PoinRiwayat::sum('perubahan'), (int) Pelanggan::sum('saldo_poin'));
+
+        // Tahap 5: setiap cabang punya omzet kemarin, lusa, dan hari yang sama minggu lalu untuk pembanding beranda
+        foreach ([1, 2, 7, 8] as $mundur) {
+            $this->assertSame(5, Transaksi::where('status', 'selesai')->whereDate('dibuat_pada', today()->subDays($mundur))->distinct()->count('lokasi_id'), "$mundur hari lalu");
+        }
 
         $mutasi = MutasiStok::count();
         $transaksi = Transaksi::count();

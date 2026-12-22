@@ -4,11 +4,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tani99_core/tani99_core.dart';
 
 import 'kerangka.dart';
+import 'notifikasi.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('id');
-  runApp(ProviderScope(overrides: [jenisAplikasiProvider.overrideWithValue(JenisAplikasi.manajemen)], child: const AplikasiManajemen()));
+  runApp(ProviderScope(overrides: [
+    jenisAplikasiProvider.overrideWithValue(JenisAplikasi.manajemen),
+    penerimaNotifProvider.overrideWithValue(penerimaUntukPerangkatIni()),
+  ], child: const AplikasiManajemen()));
 }
 
 class AplikasiManajemen extends StatelessWidget {
