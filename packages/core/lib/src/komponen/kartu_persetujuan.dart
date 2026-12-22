@@ -6,20 +6,22 @@ import '../tema/tema.dart';
 import '../tema/warna.dart';
 import 'komponen.dart';
 
-/// Satu permintaan persetujuan (Figma 06): harga cabang, bon lewat batas, atau retur (Tahap 4), dengan pemohon dan tombol keputusan.
+/// Satu permintaan persetujuan (Figma 06): harga cabang, bon lewat batas, retur (Tahap 4), atau opname (Tahap 6), dengan pemohon dan tombol keputusan.
 class KartuPersetujuan extends StatelessWidget {
-  const KartuPersetujuan({super.key, required this.persetujuan, this.saatSetuju, this.saatTolak, this.sibuk = false, this.pemutus = 'Owner'});
+  const KartuPersetujuan({super.key, required this.persetujuan, this.saatSetuju, this.saatTolak, this.saatPeriksa, this.sibuk = false, this.pemutus = 'Owner'});
 
   final Persetujuan persetujuan;
   /// Null = pengguna tidak berhak memutuskan (mis. Admin): tombol diganti keterangan.
   final VoidCallback? saatSetuju;
   final VoidCallback? saatTolak;
+  /// Opname: buka rincian per barang; keputusan diambil di sana, bukan di kartu.
+  final VoidCallback? saatPeriksa;
   final bool sibuk;
 
   /// Siapa yang berhak memutuskan jenis ini (untuk keterangan bila tombol disembunyikan).
   final String pemutus;
 
-  static const _judul = {'harga_cabang': 'Ubah harga', 'bon_lewat_batas': 'Bon lewat batas', 'retur': 'Retur'};
+  static const _judul = {'harga_cabang': 'Ubah harga', 'bon_lewat_batas': 'Bon lewat batas', 'retur': 'Retur', 'opname': 'Stok opname'};
 
   static const _gayaKecil = TextStyle(color: WarnaTani.arang600, fontSize: 13);
   static const _gayaJudul = TextStyle(fontWeight: FontWeight.w700, fontSize: 16);
@@ -74,12 +76,18 @@ class KartuPersetujuan extends StatelessWidget {
           ),
       ];
 
+  List<Widget> _opname(Map<String, dynamic> d) => [
+        Text('${d['berselisih']} barang berselisih', style: _gayaJudul),
+        const SizedBox(height: 2),
+        Text('${d['nomor']} · ${d['dihitung']} barang dihitung (${switch (d['cakupan']) { 'semua' => 'semua barang', 'kategori' => 'kategori ${d['kategori']}', _ => 'barang pilihan' }})', style: _gayaKecil),
+      ];
+
   /// Untuk tab Riwayat: siapa memutuskan, kapan, dan catatannya.
   Widget _keputusan() {
     final setuju = persetujuan.status == 'disetujui';
     final waktu = persetujuan.diputuskanPada;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      BadgeStatus(setuju ? 'Disetujui' : 'Ditolak', jenis: setuju ? JenisStatus.sukses : JenisStatus.bahaya),
+      BadgeStatus(setuju ? 'Disetujui' : (persetujuan.jenis == 'opname' ? 'Dikembalikan' : 'Ditolak'), jenis: setuju ? JenisStatus.sukses : JenisStatus.bahaya),
       const SizedBox(height: 6),
       Text('${persetujuan.pemutus ?? '-'}${waktu == null ? '' : ' · ${FormatTani.menurutTipe(waktu.toIso8601String(), 'waktu')}'}', style: _gayaKecil),
       if (persetujuan.catatan?.isNotEmpty ?? false) Text('Catatan: ${persetujuan.catatan}'),
@@ -107,7 +115,7 @@ class KartuPersetujuan extends StatelessWidget {
             ),
           ]),
           const SizedBox(height: 12),
-          ...switch (persetujuan.jenis) { 'bon_lewat_batas' => _bon(d), 'retur' => _retur(d), _ => _harga(d) },
+          ...switch (persetujuan.jenis) { 'bon_lewat_batas' => _bon(d), 'retur' => _retur(d), 'opname' => _opname(d), _ => _harga(d) },
           if ((d['alasan'] as String?)?.isNotEmpty ?? false)
             Container(
               width: double.infinity,
@@ -123,6 +131,8 @@ class KartuPersetujuan extends StatelessWidget {
           const SizedBox(height: 14),
           if (persetujuan.status != 'menunggu')
             _keputusan()
+          else if (saatPeriksa != null)
+            SizedBox(width: double.infinity, child: FilledButton(onPressed: sibuk ? null : saatPeriksa, child: const Text('Periksa selisih')))
           else if (saatSetuju == null && saatTolak == null)
             Text('Hanya $pemutus yang dapat memutuskan.', style: const TextStyle(color: WarnaTani.arang600))
           else

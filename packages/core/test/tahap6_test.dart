@@ -24,6 +24,12 @@ void main() {
     expect(owner.nilai, isNot(admin.nilai));
   });
 
+  test('laporan selisih opname memakai bentuk laporan yang sama', () {
+    final l = Laporan.dariJson(_peta('laporan_opname'));
+    expect(l.tabel.map((t) => t.kunci), ['bulanan', 'alasan', 'barang']);
+    expect(l.ringkasan, hasLength(3));
+  });
+
   test('alasan yang ditawarkan mengikuti arah selisih, kondisi, dan tanggal', () {
     SelisihTanggal s(String selisih, {String kondisi = 'baik', String? ed}) => SelisihTanggal(id: 1, kondisi: kondisi, sistem: '5', fisik: '5', selisih: selisih, kedaluwarsa: ed);
     final hari = DateTime(2026, 12, 23, 10);

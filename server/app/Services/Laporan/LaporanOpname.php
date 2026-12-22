@@ -3,6 +3,7 @@
 namespace App\Services\Laporan;
 
 use App\Models\OpnameHitungan;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /** Selisih opname yang sudah disetujui. Owner: harga modal; Admin: eceran pusat (K-503). Harga = saat disetujui. */
@@ -23,7 +24,8 @@ class LaporanOpname
         $jumlahkan = fn ($b) => ['kurang' => (int) $b->where('nilai', '<', 0)->sum('nilai'), 'lebih' => (int) $b->where('nilai', '>', 0)->sum('nilai')];
         $total = $jumlahkan($barang);
         $bulanan = $barang->groupBy(fn ($b) => "$b->bulan|$b->lokasi")->map(fn ($b) => ['bulan' => $b[0]->bulan, 'lokasi' => $b[0]->lokasi, 'barang' => $b->count()] + $jumlahkan($b) + ['nilai' => (int) $b->sum('nilai')])
-            ->sortBy([['bulan', 'desc'], ['nilai', 'asc']])->values();
+            ->sortBy([['bulan', 'desc'], ['nilai', 'asc']])->values()
+            ->map(fn ($b) => ['bulan' => Carbon::parse("{$b['bulan']}-01")->locale('id')->translatedFormat('F Y')] + $b);
         $alasan = DB::query()->fromSub($rinci, 'r')->groupBy('alasan')->selectRaw('alasan, COUNT(*) AS n, SUM(nilai) AS nilai')->orderBy('nilai')->get()
             ->map(fn ($a) => ['alasan' => OpnameHitungan::ALASAN[$a->alasan], 'catatan' => (int) $a->n, 'nilai' => (int) $a->nilai]);
         $tanpaHarga = $barang->where('tanpa_harga', '>', 0)->count();

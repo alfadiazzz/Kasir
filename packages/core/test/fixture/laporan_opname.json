@@ -78,7 +78,7 @@
                 "per_halaman": 50,
                 "baris": [
                     {
-                        "bulan": "2026-12",
+                        "bulan": "Desember 2026",
                         "lokasi": "Cabang Madiun",
                         "barang": 2,
                         "kurang": -31160,
@@ -196,7 +196,7 @@
                 "per_halaman": 50,
                 "baris": [
                     {
-                        "waktu": "2026-12-22 22:00:56",
+                        "waktu": "2026-12-22 22:09:36",
                         "nama": "Decis 25 EC 100 ml",
                         "lokasi": "Cabang Madiun",
                         "kedaluwarsa": "2027-04-29",
@@ -211,7 +211,7 @@
                         "dokumen": "SO-MDN-261222-001"
                     },
                     {
-                        "waktu": "2026-12-22 22:00:56",
+                        "waktu": "2026-12-22 22:09:36",
                         "nama": "Decis 25 EC 250 ml",
                         "lokasi": "Cabang Madiun",
                         "kedaluwarsa": "2027-08-04",

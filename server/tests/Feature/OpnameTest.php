@@ -389,7 +389,7 @@ class OpnameTest extends TestCase
         $this->assertSame([2, -60000, 71234], array_column($r->json('data.ringkasan'), 'nilai'));
         $this->assertSame([['label' => 'Cabang Ngawi', 'nilai' => 60000]], $r->json('data.grafik.0.data'));
         $t = collect($r->json('data.tabel'))->keyBy('kunci');
-        $this->assertSame(['bulan' => '2026-12', 'lokasi' => 'Cabang Ngawi', 'barang' => 2, 'kurang' => -60000, 'lebih' => 71234, 'nilai' => 11234], $t['bulanan']['baris'][0]);
+        $this->assertSame(['bulan' => 'Desember 2026', 'lokasi' => 'Cabang Ngawi', 'barang' => 2, 'kurang' => -60000, 'lebih' => 71234, 'nilai' => 11234], $t['bulanan']['baris'][0]);
         $this->assertSame([['Hilang', -90000], ['Salah hitung sebelumnya', 101234]], array_map(fn ($a) => [$a['alasan'], $a['nilai']], $t['alasan']['baris']));
         $this->assertSame(3, $t['barang']['jumlah_baris']);
         $this->getJson("$url&kategori={$this->cangkul->kategori_id}")->assertJsonPath('data.ringkasan.0.nilai', 1);

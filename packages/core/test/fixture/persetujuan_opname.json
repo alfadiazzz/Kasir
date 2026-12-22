@@ -9,7 +9,7 @@
             "nama": "Cabang Madiun",
             "jenis": "cabang",
             "alamat": "Jl. Panglima Sudirman 88, Madiun",
-            "telepon": "0351-718136",
+            "telepon": "0351-773365",
             "aktif": true
         },
         "diminta_oleh": {
@@ -27,6 +27,6 @@
         "diputuskan_oleh": null,
         "diputuskan_pada": null,
         "catatan": null,
-        "dibuat_pada": "2026-12-22T22:00:56+07:00"
+        "dibuat_pada": "2026-12-22T22:09:35+07:00"
     }
 }
