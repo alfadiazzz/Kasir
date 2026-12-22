@@ -15,6 +15,7 @@ use App\Models\Transaksi;
 use App\Services\KasService;
 use App\Services\OtorisasiService;
 use App\Services\Penomoran;
+use App\Support\KunciKirim;
 use App\Support\Rupiah;
 use Illuminate\Support\Facades\DB;
 
@@ -24,16 +25,18 @@ class PelunasanService
     public function __construct(private KasService $kas, private Penomoran $nomor, private PoinService $poin, private OtorisasiService $otorisasi) {}
 
     /** @param  array{pelanggan_id: int, jumlah: int, metode: string, uang_diterima?: ?int, rekening_id?: ?int, referensi?: ?string, dikonfirmasi?: bool}  $in */
-    public function buat(Pengguna $kasir, Perangkat $perangkat, array $in): Pelunasan
+    public function buat(Pengguna $kasir, Perangkat $perangkat, array $in, ?KunciKirim $kunci = null): Pelunasan
     {
         $this->nomor->siapkan($perangkat->lokasi_id, 'pelunasan', today()); // di luar transaksi (K-318)
 
-        return DB::transaction(function () use ($kasir, $perangkat, $in) {
+        return DB::transaction(function () use ($kasir, $perangkat, $in, $kunci) {
+            if ($lama = $kunci?->cari(Pelunasan::class, $perangkat->id)) {
+                return $lama;
+            }
             $sesi = $this->kas->sesiTerbuka($perangkat, 'Buka kas dulu sebelum menerima pelunasan.');
             $p = Pelanggan::lockForUpdate()->find($in['pelanggan_id']) ?? throw new AturanBisnisException('Pelanggan tidak ditemukan.');
             $bon = Bon::where('bon.pelanggan_id', $p->id)->where('bon.status', 'belum_lunas')
-                ->join('transaksi', 'transaksi.id', '=', 'bon.transaksi_id')
-                ->orderBy('transaksi.dibuat_pada')->orderBy('bon.id')->select('bon.*')->lockForUpdate()->get();
+                ->tertuaDulu()->lockForUpdate()->get();
             $sisa = (int) $bon->sum('sisa');
             $jumlah = (int) $in['jumlah'];
             if ($sisa === 0) {
@@ -67,7 +70,7 @@ class PelunasanService
 
             $tanggal = today();
             $urut = $this->nomor->berikut($perangkat->lokasi_id, 'pelunasan', $tanggal);
-            $pl = Pelunasan::create($bayar + [
+            $pl = Pelunasan::create($bayar + ($kunci?->kolom() ?? []) + [
                 'nomor' => sprintf('PL-%s-%s-%03d', $perangkat->lokasi->kode, $tanggal->format('ymd'), $urut),
                 'pelanggan_id' => $p->id, 'lokasi_id' => $perangkat->lokasi_id, 'perangkat_id' => $perangkat->id,
                 'sesi_kas_id' => $sesi->id, 'kasir_id' => $kasir->id, 'jumlah' => $jumlah, 'status' => 'selesai', 'dibuat_pada' => now(),
@@ -81,7 +84,9 @@ class PelunasanService
                 $ambil = min((int) $b->sisa, $tersisa);
                 $b->update(['terbayar' => (int) $b->terbayar + $ambil, 'status' => (int) $b->sisa === $ambil ? 'lunas' : 'belum_lunas']);
                 $pl->alokasi()->create(['bon_id' => $b->id, 'jumlah' => $ambil]);
-                $this->poin->hitungUlang(Transaksi::findOrFail($b->transaksi_id), 'pelunasan', $pl->id, $kasir->id);
+                if ($b->transaksi_id !== null) { // bon awal tidak memberi poin
+                    $this->poin->hitungUlang(Transaksi::findOrFail($b->transaksi_id), 'pelunasan', $pl->id, $kasir->id);
+                }
                 $tersisa -= $ambil;
             }
 
@@ -108,7 +113,9 @@ class PelunasanService
             foreach ($pl->alokasi as $a) {
                 $b = Bon::lockForUpdate()->findOrFail($a->bon_id);
                 $b->update(['terbayar' => (int) $b->terbayar - (int) $a->jumlah, 'status' => 'belum_lunas']);
-                $this->poin->hitungUlang(Transaksi::findOrFail($b->transaksi_id), 'batal_pelunasan', $pl->id, $kasir->id);
+                if ($b->transaksi_id !== null) {
+                    $this->poin->hitungUlang(Transaksi::findOrFail($b->transaksi_id), 'batal_pelunasan', $pl->id, $kasir->id);
+                }
             }
             LogAktivitas::catat('pelunasan.dibatalkan', $pl, null, ['dibatalkan_oleh' => $kasir->id, 'diotorisasi_oleh' => $izin->pengguna_id, 'alasan' => $alasan]);
 

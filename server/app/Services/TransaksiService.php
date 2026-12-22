@@ -20,6 +20,7 @@ use App\Models\TransaksiBaris;
 use App\Services\Bon\BonService;
 use App\Services\Bon\PoinService;
 use App\Support\Jumlah;
+use App\Support\KunciKirim;
 use App\Support\Rupiah;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
@@ -42,13 +43,16 @@ class TransaksiService
      *
      * @param  array{pelanggan_id?: ?int, baris: list<array>, pembayaran: list<array>, bon?: bool, persetujuan_id?: ?int, token?: ?string}  $in
      */
-    public function simpan(Pengguna $kasir, Perangkat $perangkat, array $in): Transaksi
+    public function simpan(Pengguna $kasir, Perangkat $perangkat, array $in, ?KunciKirim $kunci = null): Transaksi
     {
         $tanggal = today();
         $this->nomor->siapkan($perangkat->lokasi_id, 'transaksi', $tanggal); // di luar transaksi (K-318)
 
         // 3 percobaan: bila MySQL tetap memilih transaksi ini sebagai korban deadlock, seluruhnya diulang dari awal.
-        return DB::transaction(function () use ($kasir, $perangkat, $in, $tanggal) {
+        return DB::transaction(function () use ($kasir, $perangkat, $in, $tanggal, $kunci) {
+            if ($lama = $kunci?->cari(Transaksi::class, $perangkat->id)) {
+                return $lama;
+            }
             $sesi = $this->kas->sesiTerbuka($perangkat);
             $pelanggan = $this->pelanggan($in['pelanggan_id'] ?? null);
             $pakaiBon = ! empty($in['bon']);
@@ -80,7 +84,7 @@ class TransaksiService
                 'total' => $total, 'dibayar' => $bayar['dibayar'], 'kembalian' => $bayar['kembalian'], 'status' => 'selesai',
                 'bon' => $bon, 'poin_tarif' => $pelanggan ? (int) $this->pengaturan->get('poin_per_rupiah') : null,
                 'dibuat_pada' => now(),
-            ]);
+            ] + ($kunci?->kolom() ?? []));
 
             foreach ($baris as $b) {
                 $tb = TransaksiBaris::create([

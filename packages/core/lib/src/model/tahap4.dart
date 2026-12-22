@@ -2,11 +2,10 @@
 Map<String, dynamic> _peta(Object? o) => (o as Map).cast<String, dynamic>();
 List<Map<String, dynamic>> _daftar(Object? o) => ((o as List?) ?? const []).map(_peta).toList();
 
-/// Satu bon (satu transaksi) dari `GET /pelanggan/{id}/bon` atau `GET /bon`.
+/// Satu bon (satu transaksi, atau bon awal dari impor tanpa transaksi) dari `GET /pelanggan/{id}/bon` atau `GET /bon`.
 class BonPelanggan {
   const BonPelanggan({
     required this.id,
-    required this.transaksiId,
     required this.nomorTransaksi,
     required this.tanggal,
     required this.umurHari,
@@ -23,7 +22,6 @@ class BonPelanggan {
 
   factory BonPelanggan.dariJson(Map<String, dynamic> j) => BonPelanggan(
         id: j['id'] as int,
-        transaksiId: j['transaksi_id'] as int,
         nomorTransaksi: j['nomor_transaksi'] as String,
         tanggal: DateTime.parse(j['tanggal'] as String),
         umurHari: j['umur_hari'] as int,
@@ -39,7 +37,8 @@ class BonPelanggan {
       );
 
   final int id;
-  final int transaksiId;
+
+  /// Nomor struk, atau "Bon awal".
   final String nomorTransaksi;
   final DateTime tanggal;
   final int umurHari;

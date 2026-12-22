@@ -4,6 +4,10 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Tanpa key.properties build rilis GAGAL; build debug tetap jalan (K-618).
+apply(from = rootProject.file("../../kunci-rilis.gradle.kts"))
+val kunciRilis: java.util.Properties by extra
+
 android {
     namespace = "id.tani99.tani99_gudang"
     compileSdk = flutter.compileSdkVersion
@@ -29,11 +33,20 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("release") {
+            if (kunciRilis.isNotEmpty()) {
+                storeFile = rootProject.file(kunciRilis.getProperty("storeFile"))
+                storePassword = kunciRilis.getProperty("storePassword")
+                keyAlias = kunciRilis.getProperty("keyAlias")
+                keyPassword = kunciRilis.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 }

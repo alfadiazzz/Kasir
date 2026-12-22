@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tani99_core/tani99_core.dart';
 
+import '../pindai_kamera.dart';
 import '../umum.dart';
 
 const _disembunyikan = 'Angka stok disembunyikan selama opname berjalan.';
@@ -47,7 +48,7 @@ class _LayarCekStokState extends ConsumerState<LayarCekStok> {
     return LayarPda(
       judul: 'Cek stok',
       isi: Column(children: [
-        Padding(padding: const EdgeInsets.all(12), child: KolomScan(onScan: _scan)),
+        Padding(padding: const EdgeInsets.all(12), child: KolomScan(kamera: pindaiKamera, onScan: _scan)),
         if (p != null && s != null)
           Expanded(
             child: ListView(padding: const EdgeInsets.symmetric(horizontal: 12), children: [

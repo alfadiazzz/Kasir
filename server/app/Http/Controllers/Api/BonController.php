@@ -16,7 +16,7 @@ class BonController extends Controller
     public function pelanggan(Request $request, Pelanggan $pelanggan)
     {
         $q = Bon::with('transaksi', 'lokasi')->where('bon.pelanggan_id', $pelanggan->id)
-            ->join('transaksi', 'transaksi.id', '=', 'bon.transaksi_id')->orderBy('transaksi.dibuat_pada')->orderBy('bon.id')->select('bon.*');
+            ->tertuaDulu();
         if (! $request->boolean('semua')) {
             $q->where('bon.status', 'belum_lunas');
         }
@@ -35,7 +35,7 @@ class BonController extends Controller
         $v = $request->validate(['lokasi' => 'nullable|integer']);
         $bon = Bon::with('transaksi', 'lokasi', 'pelanggan')->where('bon.status', 'belum_lunas')
             ->when($v['lokasi'] ?? null, fn ($q, $l) => $q->where('bon.lokasi_id', $l))
-            ->join('transaksi', 'transaksi.id', '=', 'bon.transaksi_id')->orderBy('transaksi.dibuat_pada')->orderBy('bon.id')->select('bon.*')
+            ->tertuaDulu()
             ->limit(500)->get();
 
         return ['data' => $bon->map(fn (Bon $b) => $this->baris($b) + ['pelanggan' => ['id' => $b->pelanggan_id, 'nama' => $b->pelanggan->nama, 'no_hp' => $b->pelanggan->no_hp]])->values()];
@@ -69,8 +69,8 @@ class BonController extends Controller
     private function baris(Bon $b): array
     {
         return [
-            'id' => $b->id, 'transaksi_id' => $b->transaksi_id, 'nomor_transaksi' => $b->transaksi->nomor,
-            'tanggal' => $b->transaksi->dibuat_pada->toIso8601String(), 'umur_hari' => (int) $b->transaksi->dibuat_pada->copy()->startOfDay()->diffInDays(today()),
+            'id' => $b->id, 'transaksi_id' => $b->transaksi_id, 'nomor_transaksi' => $b->sumber(),
+            'tanggal' => $b->tanggal()->toIso8601String(), 'umur_hari' => (int) $b->tanggal()->copy()->startOfDay()->diffInDays(today()),
             'lokasi' => ['id' => $b->lokasi_id, 'kode' => $b->lokasi->kode, 'nama' => $b->lokasi->nama],
             'jumlah' => (int) $b->jumlah, 'terbayar' => (int) $b->terbayar, 'berkurang_retur' => (int) $b->berkurang_retur, 'sisa' => (int) $b->sisa, 'status' => $b->status,
         ];

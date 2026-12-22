@@ -21,6 +21,7 @@ use App\Services\PengaturanService;
 use App\Services\Penomoran;
 use App\Services\StokService;
 use App\Support\Jumlah;
+use App\Support\KunciKirim;
 use App\Support\Rupiah;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
@@ -66,7 +67,7 @@ class ReturService
     /**
      * @param  array{transaksi_id: int, baris: list<array{transaksi_baris_id: int, jumlah: string, kondisi: string}>, tersegel: bool, metode_uang?: string, referensi?: ?string, alasan?: ?string, token?: ?string}  $in
      */
-    public function ajukan(Pengguna $kasir, Perangkat $perangkat, array $in): Retur
+    public function ajukan(Pengguna $kasir, Perangkat $perangkat, array $in, ?KunciKirim $kunci = null): Retur
     {
         if (empty($in['tersegel'])) {
             throw new AturanBisnisException('Centang konfirmasi bahwa kemasan masih tersegel.');
@@ -74,7 +75,10 @@ class ReturService
 
         $this->nomor->siapkan($perangkat->lokasi_id, 'retur', today()); // di luar transaksi (K-318)
 
-        return DB::transaction(function () use ($kasir, $perangkat, $in) {
+        return DB::transaction(function () use ($kasir, $perangkat, $in, $kunci) {
+            if ($lama = $kunci?->cari(Retur::class, $perangkat->id)) {
+                return $lama;
+            }
             $t = Transaksi::with('baris.produk')->lockForUpdate()->find($in['transaksi_id']) ?? throw new AturanBisnisException('Transaksi tidak ditemukan.');
             if ($t->status !== 'selesai') {
                 throw new AturanBisnisException('Transaksi ini sudah dibatalkan, tidak bisa diretur.');
@@ -91,7 +95,7 @@ class ReturService
                 'perangkat_id' => $perangkat->id, 'kasir_id' => $kasir->id, 'nilai' => $nilai,
                 'metode_uang' => $in['metode_uang'] ?? 'tunai', 'referensi' => $in['referensi'] ?? null, 'alasan' => $in['alasan'] ?? null,
                 'status' => 'menunggu', 'pengecualian' => $pengecualian ?: null, 'dibuat_pada' => now(),
-            ]);
+            ] + ($kunci?->kolom() ?? []));
             foreach ($baris as $b) {
                 $r->baris()->create(['transaksi_baris_id' => $b['baris']->id, 'jumlah' => $b['jumlah'], 'jumlah_dasar' => $b['dasar'], 'kondisi' => $b['kondisi'], 'nilai' => $b['nilai']]);
             }
@@ -119,9 +123,12 @@ class ReturService
     }
 
     /** Setelah disetujui dari HP, kasir menekan Proses: saat itulah stok dan uang berubah. */
-    public function proses(Retur $retur, Pengguna $kasir, Perangkat $perangkat, ?string $metodeUang, ?string $referensi): Retur
+    public function proses(Retur $retur, Pengguna $kasir, Perangkat $perangkat, ?string $metodeUang, ?string $referensi, ?KunciKirim $kunci = null): Retur
     {
-        return DB::transaction(function () use ($retur, $kasir, $perangkat, $metodeUang, $referensi) {
+        return DB::transaction(function () use ($retur, $kasir, $perangkat, $metodeUang, $referensi, $kunci) {
+            if ($lama = $kunci?->cari(Retur::class, $retur->perangkat_id, 'proses')) {
+                return $lama;
+            }
             $r = Retur::lockForUpdate()->findOrFail($retur->id);
             if ($r->lokasi_id !== $perangkat->lokasi_id) {
                 throw new AturanBisnisException('Retur ini diajukan di cabang lain.', 403);
@@ -134,7 +141,7 @@ class ReturService
                 throw new AturanBisnisException('Persetujuan retur sudah kedaluwarsa. Batalkan dan ajukan lagi.');
             }
             $z->update(['dipakai_pada' => now()]);
-            $r->update(array_filter(['metode_uang' => $metodeUang, 'referensi' => $referensi], fn ($v) => $v !== null) + ['diotorisasi_oleh' => $z->diputuskan_oleh]);
+            $r->update(array_filter(['metode_uang' => $metodeUang, 'referensi' => $referensi], fn ($v) => $v !== null) + ['diotorisasi_oleh' => $z->diputuskan_oleh] + ($kunci?->kolom('proses') ?? []));
 
             return $this->jalankan($r, $kasir, $perangkat);
         });

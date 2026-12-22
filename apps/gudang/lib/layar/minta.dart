@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tani99_core/tani99_core.dart';
 
+import '../pindai_kamera.dart';
 import '../umum.dart';
 
 /// Minta barang ke pusat (B5a): scan + jumlah → kirim. Pusat/Admin mengubahnya jadi surat jalan.
@@ -48,7 +49,7 @@ class _LayarMintaState extends ConsumerState<LayarMinta> {
           Padding(
             padding: const EdgeInsets.all(12),
             child: Column(children: [
-              KolomScan(onScan: (k) => scanKeDaftar(context, ref, k, _daftar, () => setState(() {}))),
+              KolomScan(kamera: pindaiKamera, onScan: (k) => scanKeDaftar(context, ref, k, _daftar, () => setState(() {}))),
               TextField(controller: _catatan, decoration: const InputDecoration(labelText: 'Catatan (opsional)')),
             ]),
           ),

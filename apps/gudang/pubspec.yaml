@@ -13,6 +13,7 @@ dependencies:
     path: ../../packages/core
   flutter_riverpod: ^3.5.0
   go_router: ^18.2.1
+  mobile_scanner: ^7.5.1
 dev_dependencies:
   dio: ^5.11.1
   flutter_test:

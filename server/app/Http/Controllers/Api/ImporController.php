@@ -33,9 +33,9 @@ class ImporController extends Controller
         return ['data' => $this->data($impor)];
     }
 
-    public function terapkan(Impor $impor)
+    public function terapkan(Request $request, Impor $impor)
     {
-        return ['data' => $this->data($this->layanan->terapkan($impor))];
+        return ['data' => $this->data($this->layanan->terapkan($impor, $request->user()))];
     }
 
     public function batalkan(Impor $impor)

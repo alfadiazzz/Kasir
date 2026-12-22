@@ -50,7 +50,7 @@ class ReturController extends Controller
             'alasan' => 'nullable|string|max:255',
             'token' => 'nullable|string|max:100',
         ], ['baris.*.jumlah.regex' => 'Jumlah harus angka positif, maksimal 3 desimal.']);
-        $r = $this->layanan->ajukan($request->user(), Konteks::saat()->perangkat, $v);
+        $r = $this->layanan->ajukan($request->user(), Konteks::saat()->perangkat, $v, $request->attributes->get('kunci_kirim'));
 
         return (new ReturResource($r->load(self::RELASI)))->response()->setStatusCode(201);
     }
@@ -58,7 +58,7 @@ class ReturController extends Controller
     public function proses(Request $request, Retur $retur)
     {
         $v = $request->validate(['metode_uang' => 'nullable|in:tunai,transfer', 'referensi' => 'nullable|string|max:100']);
-        $r = $this->layanan->proses($retur, $request->user(), Konteks::saat()->perangkat, $v['metode_uang'] ?? null, $v['referensi'] ?? null);
+        $r = $this->layanan->proses($retur, $request->user(), Konteks::saat()->perangkat, $v['metode_uang'] ?? null, $v['referensi'] ?? null, $request->attributes->get('kunci_kirim'));
 
         return new ReturResource($r->load(self::RELASI));
     }

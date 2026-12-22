@@ -14,14 +14,14 @@ final class Nilai
     }
 
     /** "Rp38.000", "38.000", "38000", 38000 → 38000 */
-    public static function rupiah(mixed $v, string $desimal): ?int
+    public static function rupiah(mixed $v, string $desimal, string $nama = 'harga'): ?int
     {
         if (self::kosong($v)) {
             return null;
         }
-        $d = self::desimal($v, $desimal, 'harga');
+        $d = self::desimal($v, $desimal, $nama);
         if (! preg_match('/^\d+(\.0+)?$/', $d)) {
-            throw new \InvalidArgumentException("harga \"{$v}\" harus angka bulat Rupiah tanpa sen");
+            throw new \InvalidArgumentException("{$nama} \"{$v}\" harus angka bulat Rupiah tanpa sen");
         }
 
         return (int) explode('.', $d)[0];

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tani99_core/tani99_core.dart';
 
+import '../pindai_kamera.dart';
 import '../umum.dart';
 
 /// Surat jalan yang sedang menuju lokasi ini. arah: kirim (cabang menerima dari pusat) / kembali (pusat menerima retur).
@@ -224,7 +225,7 @@ class _LayarTerimaState extends ConsumerState<LayarTerima> {
                 padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
                 child: Align(alignment: Alignment.centerLeft, child: Text('${sj.baris.length} jenis · $cocok sudah cocok')),
               ),
-              Padding(padding: const EdgeInsets.all(12), child: KolomScan(onScan: _scan)),
+              Padding(padding: const EdgeInsets.all(12), child: KolomScan(kamera: pindaiKamera, onScan: _scan)),
               const Divider(height: 1),
               Expanded(
                 child: ListView.separated(
