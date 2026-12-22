@@ -1,6 +1,6 @@
 # Rencana Tahap 6A (stok opname) — Tani 99
 
-22 Des 2026 · untuk dias · Status: **DISETUJUI pemilik 22 Des 2026 21.49 WIB** (sesuai rekomendasi, termasuk Owner ikut boleh menyetujui selisih). Ini ringkasan bagian 6A. Keputusan pelaksanaan: `docs/keputusan.md` K-601..K-613. Persiapan uji coba cabang (6B) dikerjakan terpisah setelah 6A di-merge.
+22 Des 2026 · untuk dias · Status: **DISETUJUI pemilik 22 Des 2026 21.49 WIB** (sesuai rekomendasi, termasuk Owner ikut boleh menyetujui selisih). Ini ringkasan bagian 6A. Keputusan pelaksanaan: `docs/keputusan.md` K-601..K-613. Bagian 6B ada di bawah.
 
 ## Keputusan
 
@@ -27,3 +27,15 @@
 ## Test terpenting
 
 Contoh angka di atas; dua PDA dalam satu sesi; penjualan di tengah hitungan; persetujuan ganda; stok tidak negatif; jumlah mutasi sama dengan stok; staf hanya lokasinya; harga modal tidak bocor. Semuanya di `server/tests/Feature/OpnameTest.php`.
+
+# Rencana Tahap 6B (siap dipakai di toko)
+
+Disetujui pemilik 22 Des 2026 bersama 6A. Keputusan pelaksanaan: `docs/keputusan.md` K-614..K-620.
+
+1. **Transaksi tersangkut:** penjualan, pelunasan, dan retur tercatat tepat sekali walau server mati di tengah kiriman.
+2. **Impor pelanggan dan bon awal** dari Excel/CSV. Bon awal masuk piutang, bukan omzet, laba, kas, atau poin.
+3. **Scan kamera** di Gudang untuk HP Android tanpa scanner.
+4. **Kunci tanda tangan APK:** build rilis gagal kalau kuncinya tidak ada.
+5. **Server sungguhan:** skrip VPS, backup harian ke tempat terpisah (`backup_simpan_hari` = 30), dan uji mengembalikannya.
+
+Langkah pemilik, berurutan: sewa VPS dan domain (`docs/panduan-server.md`), buat kunci APK (`docs/panduan-kunci-apk.md`), jalankan `docs/uji-siap-pakai-tahap-6.md`, cetak `docs/panduan-sistem-berhenti.md` untuk tiap cabang, baru uji coba di satu cabang.

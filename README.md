@@ -9,7 +9,7 @@ Sistem kasir dan stok untuk usaha pestisida & perlengkapan pertanian: 1 gudang p
 - `packages/core` — kode Flutter bersama (tema, klien API, login).
 - `docs/` — PRD, desain, keputusan teknis, rencana tiap tahap. `catatan.md` — log kerja lokal untuk pengembang/AI berikutnya (tidak di-commit, ada di `.gitignore`).
 
-Status: **Tahap 6A (stok opname)** selesai di sisi kode: hitung lewat PDA, persetujuan di Manajemen, dan laporan selisih. Rencana: `docs/rencana/tahap-6.md`. Panduan staf: `docs/panduan-opname.md`. Tahap 1–5 selesai (notifikasi HP perlu Firebase, lihat bagian 6). Uji yang masih perlu perangkat asli: `docs/uji-windows-tahap-2.md`, `docs/uji-pda-tahap-3.md`, `docs/uji-manajemen-tahap-5.md`, `docs/uji-opname-tahap-6.md`.
+Status: **Tahap 6** selesai di sisi kode. Stok opname: `docs/panduan-opname.md`. Siap dipakai di toko: `docs/panduan-server.md` (VPS dan backup), `docs/panduan-kunci-apk.md`, `docs/panduan-sistem-berhenti.md`. Rencana: `docs/rencana/tahap-6.md`. Notifikasi HP perlu Firebase (bagian 6). Uji yang masih perlu perangkat asli: `docs/uji-windows-tahap-2.md`, `docs/uji-pda-tahap-3.md`, `docs/uji-manajemen-tahap-5.md`, `docs/uji-opname-tahap-6.md`, `docs/uji-siap-pakai-tahap-6.md`.
 
 ## 1. Menjalankan server di Mac (untuk mencoba)
 
@@ -52,7 +52,7 @@ Jalankan server agar bisa diakses dari HP/komputer lain di jaringan yang sama:
 php artisan serve --host=0.0.0.0 --port=8000
 ```
 Alamat server untuk aplikasi = `http://<IP Mac>:8000` (lihat IP di Pengaturan Sistem → Wi-Fi → Detail).
-Untuk server sungguhan wajib `https://`.
+Untuk server sungguhan wajib `https://`; pemasangannya di `docs/panduan-server.md`.
 
 Test server: `php artisan test` (memakai database `tani99_test`).
 
@@ -67,7 +67,7 @@ cd apps/kasir     && flutter build windows    # dijalankan di komputer Windows
 cd apps/gudang    && flutter build apk        # pasang ke PDA: adb install build/app/outputs/flutter-apk/app-release.apk
 ```
 
-Catatan: build Android/iOS debug boleh memakai `http://` ke server lokal; build rilis harus `https://`.
+Catatan: build Android/iOS debug boleh memakai `http://` ke server lokal; build rilis harus `https://`. APK rilis butuh kunci tanda tangan (`docs/panduan-kunci-apk.md`); tanpa kunci, pakai `flutter build apk --debug`.
 
 ## 3. Mendaftarkan perangkat & masuk
 
@@ -88,6 +88,8 @@ Manajemen → **Data → Impor CSV/Excel**. Simpan templat, isi di Excel, lalu u
 Server memeriksa semua baris dulu dan menampilkan galat/peringatan per baris; data baru masuk setelah tombol **Terapkan** ditekan.
 Urutan: impor **Katalog** dulu, baru **Stok awal**.
 
+**Pelanggan & bon** berisi daftar pelanggan dan sisa bon dari buku lama (`nama`, `no_hp`, `desa`, `tingkat`, `batas_bon`, `sisa_bon`, `tanggal_bon`, `kode_lokasi`). Bon awal masuk piutang dan dilunasi seperti biasa, tetapi tidak dihitung sebagai omzet, laba, atau kas, dan tidak memberi poin. Perbarui aplikasi Kasir dan Manajemen **sebelum** mengimpornya; versi lama tidak bisa membaca bon awal.
+
 ## 6. Notifikasi persetujuan ke HP (Firebase)
 
 Opsional: tanpa langkah ini semua fitur lain tetap jalan, dan permintaan tetap tampil di tab Persetujuan. Gratis. **Android dulu**; iPhone menunggu akun Apple Developer berbayar.
@@ -107,7 +109,7 @@ Kedua berkas sudah masuk `.gitignore`.
 ```bash
 cd server && php artisan queue:work
 ```
-Di server sungguhan, jalankan lewat Supervisor atau systemd supaya menyala sendiri, dan jalankan `php artisan queue:restart` setiap kali kode atau `.env` berubah. Kiriman yang gagal bisa dilihat dengan `php artisan queue:failed`.
+Di server sungguhan, `deploy/pasang-vps.sh` sudah memasangnya sebagai layanan yang selalu menyala. Jalankan `php artisan queue:restart` setiap kali kode atau `.env` berubah. Kiriman yang gagal bisa dilihat dengan `php artisan queue:failed`.
 
 **d. Coba.** Masuk di HP Android sebagai Owner, izinkan notifikasi, lalu ajukan harga dari Kasir. HP perlu layanan Google Play.
 
