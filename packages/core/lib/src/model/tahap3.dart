@@ -309,7 +309,7 @@ class InfoStok {
 }
 
 class RingkasanGudang {
-  const RingkasanGudang({this.suratJalanMasuk = 0, this.returMasuk = 0, this.drafKirim = 0, this.permintaanMenunggu = 0, this.hampirEd = 0, this.menipis = 0});
+  const RingkasanGudang({this.suratJalanMasuk = 0, this.returMasuk = 0, this.drafKirim = 0, this.permintaanMenunggu = 0, this.hampirEd = 0, this.menipis = 0, this.opnameUlang = 0});
 
   factory RingkasanGudang.dariJson(Map<String, dynamic> j) => RingkasanGudang(
         suratJalanMasuk: (j['surat_jalan_masuk'] as int?) ?? 0,
@@ -318,6 +318,7 @@ class RingkasanGudang {
         permintaanMenunggu: (j['permintaan_menunggu'] as int?) ?? 0,
         hampirEd: (j['hampir_ed'] as int?) ?? 0,
         menipis: (j['menipis'] as int?) ?? 0,
+        opnameUlang: (j['opname_ulang'] as int?) ?? 0,
       );
 
   final int suratJalanMasuk;
@@ -326,4 +327,7 @@ class RingkasanGudang {
   final int permintaanMenunggu;
   final int hampirEd;
   final int menipis;
+
+  /// Barang opname yang dikembalikan pusat untuk dihitung ulang.
+  final int opnameUlang;
 }

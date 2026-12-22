@@ -1,0 +1,178 @@
+{
+    "data": [
+        {
+            "produk_id": 11,
+            "nama": "Amistartop 325 SC 250 ml",
+            "satuan_dasar": "botol",
+            "penanda": 87
+        },
+        {
+            "produk_id": 7,
+            "nama": "Antracol 70 WP 1 kg",
+            "satuan_dasar": "bungkus",
+            "penanda": 451
+        },
+        {
+            "produk_id": 8,
+            "nama": "Antracol 70 WP 250 g",
+            "satuan_dasar": "bungkus",
+            "penanda": 81
+        },
+        {
+            "produk_id": 23,
+            "nama": "Benih Cabai Rawit Dewata 10 g",
+            "satuan_dasar": "bungkus",
+            "penanda": 113
+        },
+        {
+            "produk_id": 22,
+            "nama": "Benih Jagung BISI 18 1 kg",
+            "satuan_dasar": "bungkus",
+            "penanda": 111
+        },
+        {
+            "produk_id": 21,
+            "nama": "Benih Padi Inpari 32 5 kg",
+            "satuan_dasar": "bungkus",
+            "penanda": 109
+        },
+        {
+            "produk_id": 26,
+            "nama": "Cangkul Baja Cap Buaya",
+            "satuan_dasar": "unit",
+            "penanda": 116
+        },
+        {
+            "produk_id": 4,
+            "nama": "Curacron 500 EC 250 ml",
+            "satuan_dasar": "botol",
+            "penanda": 72
+        },
+        {
+            "produk_id": 1,
+            "nama": "Decis 25 EC 100 ml",
+            "satuan_dasar": "botol",
+            "penanda": 397
+        },
+        {
+            "produk_id": 2,
+            "nama": "Decis 25 EC 250 ml",
+            "satuan_dasar": "botol",
+            "penanda": 68
+        },
+        {
+            "produk_id": 10,
+            "nama": "Dithane M-45 80 WP 1 kg",
+            "satuan_dasar": "bungkus",
+            "penanda": 85
+        },
+        {
+            "produk_id": 6,
+            "nama": "Furadan 3 GR 2 kg",
+            "satuan_dasar": "bungkus",
+            "penanda": 76
+        },
+        {
+            "produk_id": 20,
+            "nama": "Gandasil D 500 g",
+            "satuan_dasar": "bungkus",
+            "penanda": 375
+        },
+        {
+            "produk_id": 12,
+            "nama": "Gramoxone 276 SL 1 L",
+            "satuan_dasar": "botol",
+            "penanda": 450
+        },
+        {
+            "produk_id": 19,
+            "nama": "KCl Mahkota",
+            "satuan_dasar": "kg",
+            "penanda": 105
+        },
+        {
+            "produk_id": 28,
+            "nama": "Masker Kain Penyemprot",
+            "satuan_dasar": "buah",
+            "penanda": 118
+        },
+        {
+            "produk_id": 30,
+            "nama": "Nozzle Sprayer Kuningan",
+            "satuan_dasar": "buah",
+            "penanda": 120
+        },
+        {
+            "produk_id": 17,
+            "nama": "NPK Mutiara 16-16-16",
+            "satuan_dasar": "kg",
+            "penanda": 452
+        },
+        {
+            "produk_id": 3,
+            "nama": "Regent 50 SC 100 ml",
+            "satuan_dasar": "botol",
+            "penanda": 70
+        },
+        {
+            "produk_id": 13,
+            "nama": "Roundup 486 SL 1 L",
+            "satuan_dasar": "botol",
+            "penanda": 454
+        },
+        {
+            "produk_id": 27,
+            "nama": "Sabit Rumput",
+            "satuan_dasar": "unit",
+            "penanda": 117
+        },
+        {
+            "produk_id": 29,
+            "nama": "Sarung Tangan Karet",
+            "satuan_dasar": "pasang",
+            "penanda": 373
+        },
+        {
+            "produk_id": 9,
+            "nama": "Score 250 EC 100 ml",
+            "satuan_dasar": "botol",
+            "penanda": 453
+        },
+        {
+            "produk_id": 14,
+            "nama": "Sidabas 400 SL 400 ml",
+            "satuan_dasar": "botol",
+            "penanda": 94
+        },
+        {
+            "produk_id": 25,
+            "nama": "Sprayer Elektrik CBA 16 L",
+            "satuan_dasar": "unit",
+            "penanda": 115
+        },
+        {
+            "produk_id": 24,
+            "nama": "Sprayer Swan 16 L",
+            "satuan_dasar": "unit",
+            "penanda": 379
+        },
+        {
+            "produk_id": 16,
+            "nama": "Urea Non-Subsidi",
+            "satuan_dasar": "kg",
+            "penanda": 376
+        },
+        {
+            "produk_id": 5,
+            "nama": "Virtako 300 SC 50 ml",
+            "satuan_dasar": "botol",
+            "penanda": 74
+        },
+        {
+            "produk_id": 18,
+            "nama": "ZA (Amonium Sulfat)",
+            "satuan_dasar": "kg",
+            "penanda": 103
+        }
+    ]
+}

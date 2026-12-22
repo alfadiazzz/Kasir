@@ -17,7 +17,7 @@ Future<void> _pasang(WidgetTester t, Lokasi l) async {
   await t.pumpWidget(ProviderScope(
     overrides: [
       koneksiProvider.overrideWithValue(const AsyncData(true)),
-      ringkasanGudangProvider.overrideWith((ref) async => const RingkasanGudang(suratJalanMasuk: 2, hampirEd: 7)),
+      ringkasanGudangProvider.overrideWith((ref) async => const RingkasanGudang(suratJalanMasuk: 2, hampirEd: 7, opnameUlang: 4)),
     ],
     child: MaterialApp(theme: TemaTani.buat(skala: SkalaTani.pda), home: BerandaGudang(sesi: _sesi(l))),
   ));
@@ -32,7 +32,8 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('2'), findsOneWidget, reason: 'badge surat jalan masuk');
     expect(find.text('7'), findsOneWidget, reason: 'badge hampir ED');
-    expect(find.text('Hadir di Tahap 6'), findsOneWidget);
+    expect(find.text('4'), findsOneWidget, reason: 'badge opname: barang yang harus dihitung ulang');
+    expect(find.text('Hadir di Tahap 6'), findsNothing);
   });
 
   testWidgets('beranda pusat menampilkan GUDANG PUSAT dan menu pusat', (t) async {

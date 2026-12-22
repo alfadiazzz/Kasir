@@ -4,6 +4,7 @@ import '../auth/sesi.dart';
 import '../model/model.dart';
 import '../model/tahap2.dart';
 import '../model/tahap3.dart';
+import '../model/tahap6.dart';
 import 'api_kasir.dart';
 import 'klien_api.dart';
 
@@ -105,6 +106,42 @@ class ApiGudang {
   Future<SuratJalan> prosesPermintaan(int id) async => SuratJalan.dariJson(_satu(await _api.post('/permintaan-barang/$id/proses')));
 
   Future<void> tolakPermintaan(int id, {String? alasan}) => _api.post('/permintaan-barang/$id/tolak', data: {'alasan': ?alasan});
+
+  // Stok opname (Tahap 6)
+  /// Sesi yang belum selesai di lokasi PDA ini; null kalau tidak ada.
+  Future<SesiOpname?> opnameAktif() async {
+    final d = (await _api.get('/opname/aktif'))['data'];
+    return d == null ? null : SesiOpname.dariJson((d as Map).cast<String, dynamic>());
+  }
+
+  Future<List<(int, String)>> kategori() async => _data(await _api.get('/kategori')).map((k) => (k['id'] as int, k['nama'] as String)).toList();
+
+  /// Selain [hitungOpname], keadaan sesi di server sudah menolak pengulangan, jadi kuncinya cukup baru tiap kali.
+  Future<SesiOpname> _opname(String jalur, [Map<String, dynamic>? isi, String? kunci]) async =>
+      SesiOpname.dariJson(_satu(await _api.post('/opname$jalur', data: isi, kunciIdempotensi: kunci ?? KlienApi.kunciBaru())));
+
+  Future<SesiOpname> mulaiOpname(String cakupan, {int? kategoriId}) => _opname('', {'cakupan': cakupan, 'kategori_id': ?kategoriId});
+
+  Future<BarangOpname> barangOpname(int id, int produkId) async => BarangOpname.dariJson(_satu(await _api.get('/opname/$id/barang/$produkId')));
+
+  Future<List<BarangBelum>> belumOpname(int id) async => _data(await _api.get('/opname/$id/belum')).map(BarangBelum.dariJson).toList();
+
+  /// [mode]: baru | tambah | ganti. [kunci] dipakai ulang saat mencoba lagi supaya "tambah" tidak tercatat dua kali.
+  Future<SesiOpname> hitungOpname(int id, {required int produkId, required int penanda, required String mode, required List<HitunganTanggal> tanggal, required String kunci}) =>
+      _opname('/$id/hitung', {'produk_id': produkId, 'penanda': penanda, 'mode': mode, 'tanggal': [for (final t in tanggal) t.keJson()]}, kunci);
+
+  Future<SesiOpname> opnameTidakAda(int id, {required int produkId, required int penanda}) => _opname('/$id/tidak-ada', {'produk_id': produkId, 'penanda': penanda});
+
+  Future<SesiOpname> tutupOpname(int id) => _opname('/$id/tutup');
+
+  Future<RingkasanSelisih> selisihOpname(int id) async => RingkasanSelisih.dariJson(_satu(await _api.get('/opname/$id/selisih')));
+
+  Future<SesiOpname> alasanOpname(int id, List<SelisihTanggal> baris) =>
+      _opname('/$id/alasan', {'baris': [for (final b in baris) {'id': b.id, 'alasan': b.alasan, 'catatan': ?b.catatan}]});
+
+  Future<SesiOpname> kirimOpname(int id) => _opname('/$id/kirim');
+
+  Future<SesiOpname> batalkanOpname(int id) => _opname('/$id/batalkan');
 
   // Stok info
   Future<List<InfoStok>> hampirEd({int? lokasi}) async => _data(await _api.get('/stok/hampir-ed', query: {'lokasi': ?lokasi})).map(InfoStok.dariJson).toList();
