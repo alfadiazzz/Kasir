@@ -1,0 +1,100 @@
+{
+ "data": {
+  "tanggal": "2026-12-22",
+  "sampai_jam": "19.06",
+  "omzet": 7940000,
+  "penjualan": 7940000,
+  "retur": 0,
+  "transaksi": 40,
+  "bon_baru": 432000,
+  "pelunasan": 0,
+  "kemarin": {
+   "omzet": 3439000,
+   "persen": 131
+  },
+  "minggu_lalu": {
+   "omzet": 4417500,
+   "persen": 80
+  },
+  "cabang": [
+   {
+    "lokasi": {
+     "id": 4,
+     "kode": "CRB",
+     "nama": "Cabang Caruban"
+    },
+    "omzet": 2195000,
+    "transaksi": 10,
+    "persen_kemarin": 219,
+    "kas": {
+     "status": "tutup",
+     "selisih": -45000,
+     "selisih_besar": true
+    }
+   },
+   {
+    "lokasi": {
+     "id": 2,
+     "kode": "NGW",
+     "nama": "Cabang Ngawi"
+    },
+    "omzet": 2187000,
+    "transaksi": 10,
+    "persen_kemarin": 394,
+    "kas": {
+     "status": "tutup",
+     "selisih": 0,
+     "selisih_besar": false
+    }
+   },
+   {
+    "lokasi": {
+     "id": 5,
+     "kode": "MSP",
+     "nama": "Cabang Maospati"
+    },
+    "omzet": 1781000,
+    "transaksi": 10,
+    "persen_kemarin": 68,
+    "kas": {
+     "status": "belum_tutup",
+     "selisih": null,
+     "selisih_besar": false
+    }
+   },
+   {
+    "lokasi": {
+     "id": 3,
+     "kode": "MDN",
+     "nama": "Cabang Madiun"
+    },
+    "omzet": 1777000,
+    "transaksi": 10,
+    "persen_kemarin": 301,
+    "kas": {
+     "status": "tutup",
+     "selisih": 0,
+     "selisih_besar": false
+    }
+   },
+   {
+    "lokasi": {
+     "id": 6,
+     "kode": "SNE",
+     "nama": "Cabang Sine"
+    },
+    "omzet": 0,
+    "transaksi": 0,
+    "persen_kemarin": -100,
+    "kas": {
+     "status": "belum_buka",
+     "selisih": null,
+     "selisih_besar": false
+    }
+   }
+  ],
+  "menunggu": 1,
+  "piutang": 1398000,
+  "hampir_ed": 23
+ }
+}

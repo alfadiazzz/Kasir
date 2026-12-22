@@ -10,15 +10,19 @@ import 'pengaturan.dart';
 import 'pelanggan.dart';
 import 'perangkat.dart';
 import 'produk.dart';
+import 'stok.dart';
 import 'supplier.dart';
 import 'rekening.dart';
 import 'tutup_kas.dart';
 
 /// Menu Data (desain.md §5.4 & Figma 10). Item hanya tampil kalau pengguna punya haknya.
 class LayarData extends StatefulWidget {
-  const LayarData({super.key, required this.sesi});
+  const LayarData({super.key, required this.sesi, this.denganStok = false});
 
   final StatusSesi sesi;
+
+  /// Di HP menu Stok ada di sini supaya bilah bawah tetap lima; di Mac Stok ada di sidebar.
+  final bool denganStok;
 
   @override
   State<LayarData> createState() => _LayarDataState();
@@ -34,6 +38,7 @@ class _LayarDataState extends State<LayarData> {
       (Icons.inventory_2_outlined, 'Produk & harga', 'Katalog, satuan, barcode, harga 3 tingkat', 'katalog.lihat', () => LayarProduk(sesi: sesi)),
       (Icons.category_outlined, 'Kategori', 'Insektisida, Fungisida, Pupuk, …', 'katalog.lihat', () => LayarKategori(sesi: sesi)),
       (Icons.upload_file_outlined, 'Impor CSV/Excel', 'Katalog dan stok awal dari sistem lama', 'impor.kelola', () => const LayarImpor()),
+      if (widget.denganStok) (Icons.warehouse_outlined, 'Stok', 'Barang masuk, surat jalan, permintaan, stok minimum', 'suratjalan.lihat', () => LayarStokMenu(sesi: sesi)),
       (Icons.groups_outlined, 'Pelanggan', 'Cari, tingkat harga, batas bon, poin, riwayat belanja', 'pelanggan.lihat', () => LayarPelanggan(sesi: sesi)),
       (Icons.receipt_long_outlined, 'Bon', 'Piutang per cabang, bon tertua', 'bon.laporan', () => LayarBonManajemen(sesi: sesi)),
       (Icons.local_shipping_outlined, 'Supplier', 'Pemasok barang masuk gudang pusat', 'supplier.lihat', () => LayarSupplier(sesi: sesi)),

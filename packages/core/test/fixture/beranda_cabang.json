@@ -1,0 +1,188 @@
+{
+ "data": {
+  "lokasi": {
+   "id": 2,
+   "kode": "NGW",
+   "nama": "Cabang Ngawi"
+  },
+  "tanggal": "2026-12-22",
+  "sampai_jam": "19.06",
+  "omzet": 2187000,
+  "penjualan": 2187000,
+  "retur": 0,
+  "transaksi": 10,
+  "bon_baru": 288000,
+  "pelunasan": 0,
+  "kemarin": {
+   "omzet": 443000,
+   "persen": 394
+  },
+  "minggu_lalu": {
+   "omzet": 1058500,
+   "persen": 107
+  },
+  "per_jam": [
+   {
+    "jam": 8,
+    "transaksi": 2,
+    "omzet": 542000
+   },
+   {
+    "jam": 9,
+    "transaksi": 1,
+    "omzet": 288000
+   },
+   {
+    "jam": 10,
+    "transaksi": 1,
+    "omzet": 384000
+   },
+   {
+    "jam": 11,
+    "omzet": 0,
+    "transaksi": 0
+   },
+   {
+    "jam": 12,
+    "transaksi": 1,
+    "omzet": 156000
+   },
+   {
+    "jam": 13,
+    "transaksi": 1,
+    "omzet": 98000
+   },
+   {
+    "jam": 14,
+    "transaksi": 1,
+    "omzet": 89000
+   },
+   {
+    "jam": 15,
+    "transaksi": 1,
+    "omzet": 368000
+   },
+   {
+    "jam": 16,
+    "transaksi": 1,
+    "omzet": 118000
+   },
+   {
+    "jam": 17,
+    "transaksi": 1,
+    "omzet": 144000
+   }
+  ],
+  "metode": {
+   "tunai": 1899000,
+   "transfer": 0,
+   "bon": 288000
+  },
+  "terlaris": [
+   {
+    "produk_id": 11,
+    "nama": "Amistartop 325 SC 250 ml",
+    "satuan_dasar": "botol",
+    "jumlah": "3.000",
+    "omzet": 504000
+   },
+   {
+    "produk_id": 7,
+    "nama": "Antracol 70 WP 1 kg",
+    "satuan_dasar": "bungkus",
+    "jumlah": "3.000",
+    "omzet": 384000
+   },
+   {
+    "produk_id": 12,
+    "nama": "Gramoxone 276 SL 1 L",
+    "satuan_dasar": "botol",
+    "jumlah": "4.000",
+    "omzet": 368000
+   },
+   {
+    "produk_id": 4,
+    "nama": "Curacron 500 EC 250 ml",
+    "satuan_dasar": "botol",
+    "jumlah": "4.000",
+    "omzet": 288000
+   },
+   {
+    "produk_id": 3,
+    "nama": "Regent 50 SC 100 ml",
+    "satuan_dasar": "botol",
+    "jumlah": "3.000",
+    "omzet": 156000
+   },
+   {
+    "produk_id": 8,
+    "nama": "Antracol 70 WP 250 g",
+    "satuan_dasar": "bungkus",
+    "jumlah": "4.000",
+    "omzet": 144000
+   },
+   {
+    "produk_id": 5,
+    "nama": "Virtako 300 SC 50 ml",
+    "satuan_dasar": "botol",
+    "jumlah": "1.000",
+    "omzet": 118000
+   },
+   {
+    "produk_id": 13,
+    "nama": "Roundup 486 SL 1 L",
+    "satuan_dasar": "botol",
+    "jumlah": "1.000",
+    "omzet": 98000
+   },
+   {
+    "produk_id": 9,
+    "nama": "Score 250 EC 100 ml",
+    "satuan_dasar": "botol",
+    "jumlah": "1.000",
+    "omzet": 89000
+   },
+   {
+    "produk_id": 1,
+    "nama": "Decis 25 EC 100 ml",
+    "satuan_dasar": "botol",
+    "jumlah": "1.000",
+    "omzet": 38000
+   }
+  ],
+  "kas": [
+   {
+    "id": 24,
+    "tanggal": "2026-12-22",
+    "status": "tutup",
+    "lokasi": {
+     "id": 2,
+     "kode": "NGW",
+     "nama": "Cabang Ngawi",
+     "jenis": "cabang"
+    },
+    "perangkat": {
+     "id": 1,
+     "nama": "Kasir 1 Ngawi"
+    },
+    "modal_awal": 100000,
+    "dibuka_pada": "2026-12-22T19:06:03+07:00",
+    "ditutup_pada": "2026-12-22T18:30:00+07:00",
+    "uang_dihitung": 1999000,
+    "uang_seharusnya": 1999000,
+    "selisih": 0,
+    "selisih_besar": false,
+    "rincian_pecahan": null,
+    "catatan": null,
+    "tunai": 1899000,
+    "transfer": 0,
+    "jumlah_transaksi": 10,
+    "pelunasan_tunai": 0,
+    "pelunasan_transfer": 0,
+    "retur_tunai": 0,
+    "retur_transfer": 0,
+    "pengeluaran": 0
+   }
+  ]
+ }
+}

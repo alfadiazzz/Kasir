@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tani99_core/tani99_core.dart';
 
+import '../umum.dart';
+
 /// Data › Tutup kas: kas per tanggal per cabang/komputer — modal, seharusnya, dihitung, selisih (merah di atas ambang).
 class LayarTutupKas extends ConsumerStatefulWidget {
   const LayarTutupKas({super.key});
@@ -14,9 +16,7 @@ class _LayarTutupKasState extends ConsumerState<LayarTutupKas> {
   DateTime _tanggal = DateTime.now();
   late Future<List<SesiKas>> _daftar = _muat();
 
-  String get _iso => '${_tanggal.year}-${_tanggal.month.toString().padLeft(2, '0')}-${_tanggal.day.toString().padLeft(2, '0')}';
-
-  Future<List<SesiKas>> _muat() => ref.read(apiKasirProvider).daftarKas(query: {'tanggal': _iso});
+  Future<List<SesiKas>> _muat() => ref.read(apiKasirProvider).daftarKas(query: {'tanggal': isoTanggal(_tanggal)});
 
   void _geser(int hari) => setState(() {
         _tanggal = _tanggal.add(Duration(days: hari));
@@ -42,7 +42,7 @@ class _LayarTutupKasState extends ConsumerState<LayarTutupKas> {
                 if (s.hasError) return StatusKosong(pesan: s.error is GalatApi ? (s.error as GalatApi).pesan : 'Gagal memuat kas.', aksi: () => setState(() { _daftar = _muat(); }));
                 if (!s.hasData) return const Center(child: CircularProgressIndicator());
                 if (s.data!.isEmpty) return const StatusKosong(pesan: 'Tidak ada kas pada tanggal ini.');
-                return ListView(children: [for (final k in s.data!) _KartuKas(k)]);
+                return ListView(children: [for (final k in s.data!) KartuKas(k)]);
               },
             ),
           ),
@@ -50,8 +50,9 @@ class _LayarTutupKasState extends ConsumerState<LayarTutupKas> {
       );
 }
 
-class _KartuKas extends StatelessWidget {
-  const _KartuKas(this.k);
+/// Kas satu komputer; juga dipakai di detail cabang (Beranda).
+class KartuKas extends StatelessWidget {
+  const KartuKas(this.k, {super.key});
 
   final SesiKas k;
 

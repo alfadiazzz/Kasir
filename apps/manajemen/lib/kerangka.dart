@@ -8,7 +8,7 @@ import 'layar/persetujuan.dart';
 import 'layar/stok.dart';
 
 /// Navigasi desain.md §5.1: HP = tab bawah, Mac/layar lebar = sidebar kiri.
-/// Beranda · Persetujuan (Owner/Admin, dengan badge jumlah menunggu) · Stok · Data · Akun. Laporan menyusul (Tahap 5).
+/// Beranda · Persetujuan (dengan badge jumlah menunggu) · Data · Akun; Stok di sidebar Mac, di dalam Data pada HP.
 class KerangkaManajemen extends ConsumerStatefulWidget {
   const KerangkaManajemen({super.key, required this.sesi});
 
@@ -19,17 +19,17 @@ class KerangkaManajemen extends ConsumerStatefulWidget {
 }
 
 class _KerangkaManajemenState extends ConsumerState<KerangkaManajemen> {
-  int _tab = 0;
+  String _tab = 'Beranda';
 
-  List<(IconData, IconData, String, Widget)> get _menu => [
-        (LucideIcons.house, LucideIcons.house, 'Beranda', LayarBeranda(sesi: widget.sesi)),
+  List<(IconData, IconData, String, Widget)> _menu({required bool lebar}) => [
+        (LucideIcons.house, LucideIcons.house, 'Beranda', LayarBeranda(sesi: widget.sesi, bukaPersetujuan: () => setState(() => _tab = 'Persetujuan'))),
         if (widget.sesi.boleh('persetujuan.lihat')) (LucideIcons.clipboardCheck, LucideIcons.clipboardCheck, 'Persetujuan', LayarPersetujuan(sesi: widget.sesi)),
-        if (widget.sesi.boleh('suratjalan.lihat')) (LucideIcons.warehouse, LucideIcons.warehouse, 'Stok', LayarStokMenu(sesi: widget.sesi)),
-        (LucideIcons.database, LucideIcons.database, 'Data', LayarData(sesi: widget.sesi)),
+        if (lebar && widget.sesi.boleh('suratjalan.lihat')) (LucideIcons.warehouse, LucideIcons.warehouse, 'Stok', LayarStokMenu(sesi: widget.sesi)),
+        (LucideIcons.database, LucideIcons.database, 'Data', LayarData(sesi: widget.sesi, denganStok: !lebar)),
         (LucideIcons.user, LucideIcons.user, 'Akun', _LayarAkunSaya(sesi: widget.sesi)),
       ];
 
-  /// Ikon dengan badge jumlah pengajuan yang menunggu (diperbarui saat aplikasi dibuka/ditarik; push di Tahap 5).
+  /// Ikon dengan badge jumlah pengajuan yang menunggu (diperbarui saat aplikasi dibuka kembali, ditarik, atau ada notifikasi).
   Widget _ikon(IconData ikon, String label) {
     if (label != 'Persetujuan') return Icon(ikon);
     final n = ref.watch(persetujuanMenungguProvider).value?.length ?? 0;
@@ -38,9 +38,12 @@ class _KerangkaManajemenState extends ConsumerState<KerangkaManajemen> {
 
   @override
   Widget build(BuildContext context) {
-    final menu = _menu;
-    final halaman = menu[_tab.clamp(0, menu.length - 1)].$4;
     final lebar = MediaQuery.sizeOf(context).width >= 900;
+    final menu = _menu(lebar: lebar);
+    // Jendela Mac yang dipersempit saat di Stok: pindah ke Data, tempat Stok berada pada layar sempit.
+    var indeks = menu.indexWhere((m) => m.$3 == _tab);
+    if (indeks < 0) indeks = menu.indexWhere((m) => m.$3 == 'Data');
+    final halaman = menu[indeks].$4;
     final terputus = ref.watch(koneksiProvider).value == false;
 
     final isi = Column(
@@ -75,9 +78,9 @@ class _KerangkaManajemenState extends ConsumerState<KerangkaManajemen> {
                     _ItemSidebarManajemen(
                       ikon: menu[i].$1,
                       label: menu[i].$3,
-                      aktif: i == _tab,
+                      aktif: i == indeks,
                       badge: menu[i].$3 == 'Persetujuan' ? nPersetujuan : 0,
-                      onTap: () => setState(() => _tab = i),
+                      onTap: () => setState(() => _tab = menu[i].$3),
                     ),
                   const Spacer(),
                   if (pengguna != null)
@@ -124,8 +127,8 @@ class _KerangkaManajemenState extends ConsumerState<KerangkaManajemen> {
     return Scaffold(
       body: SafeArea(child: isi),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
+        selectedIndex: indeks,
+        onDestinationSelected: (i) => setState(() => _tab = menu[i].$3),
         destinations: [for (final (a, b, l, _) in menu) NavigationDestination(icon: _ikon(a, l), selectedIcon: _ikon(b, l), label: l)],
       ),
     );
