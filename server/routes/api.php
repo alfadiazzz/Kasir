@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BerandaController;
 use App\Http\Controllers\Api\BonController;
 use App\Http\Controllers\Api\GudangController;
 use App\Http\Controllers\Api\ImporController;
@@ -180,6 +181,12 @@ Route::middleware(['auth:sanctum', 'pengguna', 'idempotensi'])->group(function (
     Route::post('permintaan-barang', [SuratJalanController::class, 'mintaBarang'])->can('permintaan.buat')->middleware('idempotensi:wajib');
     Route::post('permintaan-barang/{permintaan}/proses', [SuratJalanController::class, 'prosesPermintaan'])->can('permintaan.proses')->whereNumber('permintaan');
     Route::post('permintaan-barang/{permintaan}/tolak', [SuratJalanController::class, 'tolakPermintaan'])->can('permintaan.proses')->whereNumber('permintaan');
+
+    // Tahap 5 · Beranda & laporan
+    Route::middleware('can:beranda.lihat')->group(function () {
+        Route::get('beranda', [BerandaController::class, 'index']);
+        Route::get('beranda/cabang/{lokasi}', [BerandaController::class, 'cabang'])->whereNumber('lokasi');
+    });
 
     // Impor
     Route::middleware('can:impor.kelola')->group(function () {

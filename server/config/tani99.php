@@ -38,6 +38,7 @@ return [
         'suratjalan_selisih_ambang' => ['nilai' => 0, 'tipe' => 'integer', 'label' => 'Selisih surat jalan ditandai di atas (jumlah satuan dasar)'],
         'bon_batas_bawaan' => ['nilai' => 0, 'tipe' => 'integer', 'label' => 'Batas bon pelanggan baru (Rp)'],
         'persetujuan_kasir_berlaku_menit' => ['nilai' => 30, 'tipe' => 'integer', 'label' => 'Masa berlaku izin bon/retur dari HP (menit)'],
+        'beranda_terlaris_jumlah' => ['nilai' => 10, 'tipe' => 'integer', 'label' => 'Jumlah produk terlaris di detail cabang'],
         'struk_catatan_kaki' => ['nilai' => 'Terima kasih, panen berlimpah!', 'tipe' => 'string', 'label' => 'Catatan kaki struk'],
     ],
 ];

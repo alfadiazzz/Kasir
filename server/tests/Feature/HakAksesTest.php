@@ -66,6 +66,8 @@ class HakAksesTest extends TestCase
             'ajukan retur' => ['POST', '/api/v1/retur', [], false, false, true, false],
             'lihat retur' => ['GET', '/api/v1/retur', [], true, true, true, false],
             'minta izin bon' => ['POST', '/api/v1/persetujuan/bon', [], false, false, true, false],
+            'beranda' => ['GET', '/api/v1/beranda', [], true, true, false, false],
+            'detail cabang' => ['GET', '/api/v1/beranda/cabang/{cabang}', [], true, true, false, false],
             'lihat pengaturan' => ['GET', '/api/v1/pengaturan', [], true, true, true, true],
             'ubah pengaturan' => ['PATCH', '/api/v1/pengaturan', ['nilai' => ['retur_maks_hari' => 7]], true, false, false, false],
             'log aktivitas' => ['GET', '/api/v1/log-aktivitas', [], true, false, false, false],
@@ -102,7 +104,7 @@ class HakAksesTest extends TestCase
         };
         $isi = json_decode(str_replace(['"{satuan}"', '"kategori_id":1'], [(string) $satuan->id, '"kategori_id":'.$kategori->id], json_encode($data)), true);
         $pelanggan = Pelanggan::create(['nama' => 'Pak Uji']);
-        $u = str_replace(['{satuan}', '{persetujuan}', '{pelanggan}'], [$satuan->id, $persetujuan->id, $pelanggan->id], $url);
+        $u = str_replace(['{satuan}', '{persetujuan}', '{pelanggan}', '{cabang}'], [$satuan->id, $persetujuan->id, $pelanggan->id, $ngw->id], $url);
         $r = $this->json($metode, $u, $isi, ['Idempotency-Key' => (string) Str::uuid()]);
 
         if ($boleh) {

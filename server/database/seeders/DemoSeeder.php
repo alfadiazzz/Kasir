@@ -94,9 +94,13 @@ class DemoSeeder extends Seeder
             $this->hargaCabang($owner, $staf, $produk);
             $pelanggan = $this->pelanggan($owner);
             $this->rekening();
+            $baru = SesiKas::doesntExist();
             $this->kasKemarin($lokasi, $staf, $produk, $pelanggan);
             $this->gudang($lokasi, $staf, $produk);
             $this->bonDanRetur($lokasi, $staf, $produk, $pelanggan);
+            if ($baru) {
+                $this->penjualanPembanding($lokasi, $staf, $produk);
+            }
             Konteks::saat()->pengguna = $owner;
         });
     }
@@ -437,6 +441,51 @@ class DemoSeeder extends Seeder
             $perangkat = Perangkat::where('jenis', JenisPerangkat::Kasir)->where('lokasi_id', $lokasi['NGW']->id)->firstOrFail();
             $k->perangkat = $perangkat;
             app(BonService::class)->mintaIzin($staf['NGW'][0], $perangkat, $cari('Pak Warno'), 250000);
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    /**
+     * Tahap 5: penjualan tunai di semua cabang 1, 2, 7, dan 8 hari lalu, supaya beranda "Hari ini" dan "Kemarin"
+     * punya pembanding kemarin dan minggu lalu. Kas yang sudah dibuat di hari itu tidak disentuh.
+     */
+    private function penjualanPembanding(array $lokasi, array $staf, array $produk): void
+    {
+        $kas = app(KasService::class);
+        $transaksi = app(TransaksiService::class);
+        $harga = app(HargaService::class);
+        $stok = app(StokService::class);
+        $k = Konteks::saat();
+        $hariIni = Carbon::today();
+        try {
+            foreach ([8, 7, 2, 1] as $mundur) {
+                foreach (array_slice(array_keys($lokasi), 1) as $urut => $kode) {
+                    $l = $lokasi[$kode];
+                    $kasir = $staf[$kode][0];
+                    $perangkat = Perangkat::firstOrCreate(['nama' => 'Kasir 1 '.str_replace('Cabang ', '', $l->nama)], ['jenis' => JenisPerangkat::Kasir, 'lokasi_id' => $l->id, 'terdaftar_pada' => now()]);
+                    Carbon::setTestNow($hariIni->copy()->subDays($mundur)->setTime(7, 30));
+                    if (SesiKas::where('perangkat_id', $perangkat->id)->whereDate('tanggal', today())->exists()) {
+                        continue;
+                    }
+                    $k->pengguna = $kasir;
+                    $k->perangkat = $perangkat;
+                    $sesi = $kas->buka($perangkat, $kasir, 100000);
+                    foreach (['GRM1', 'ANT1', 'NPK16', 'SCR100', 'RDP1'] as $i => $kp) {
+                        $jumlah = (string) (1 + ($mundur + $urut + $i) % 3);
+                        if (Jumlah::banding($stok->tersedia($produk[$kp], $l->id), $jumlah) < 0) {
+                            continue; // stok contoh acak; lewati daripada gagal
+                        }
+                        Carbon::setTestNow($hariIni->copy()->subDays($mundur)->setTime(8 + $i * 2, 10 * $urut));
+                        $satuan = $produk[$kp]->satuan[0];
+                        $h = $harga->efektif($satuan, $l->id, Tingkat::Eceran);
+                        $transaksi->simpan($kasir, $perangkat, ['pelanggan_id' => null, 'pembayaran' => [['metode' => 'tunai', 'uang_diterima' => $h * (int) $jumlah]],
+                            'baris' => [['satuan_produk_id' => $satuan->id, 'jumlah' => $jumlah, 'harga_satuan' => $h]]]);
+                    }
+                    Carbon::setTestNow($hariIni->copy()->subDays($mundur)->setTime(20, 0));
+                    $kas->tutup($sesi, $kasir, null, $kas->ringkasan($sesi)['uang_seharusnya'], null);
+                }
+            }
         } finally {
             Carbon::setTestNow();
         }
