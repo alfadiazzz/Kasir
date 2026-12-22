@@ -51,9 +51,9 @@ class PersetujuanController extends Controller
 
     public function tolak(Request $request, Persetujuan $persetujuan)
     {
-        $v = $request->validate(['catatan' => 'nullable|string|max:255']);
+        $v = $request->validate(['catatan' => 'nullable|string|max:255', 'barang' => 'nullable|array|max:500', 'barang.*' => 'integer|distinct']);
 
-        return (new PersetujuanResource($this->layanan->tolak($request->user(), $persetujuan, $v['catatan'] ?? null)->load(['lokasi', 'pemohon', 'pemutus'])))->bungkus();
+        return (new PersetujuanResource($this->layanan->tolak($request->user(), $persetujuan, $v['catatan'] ?? null, $v['barang'] ?? [])->load(['lokasi', 'pemohon', 'pemutus'])))->bungkus();
     }
 
     public function mintaBon(Request $request, BonService $bon)
@@ -70,6 +70,9 @@ class PersetujuanController extends Controller
     {
         if ($persetujuan->jenis === 'retur') {
             throw new AturanBisnisException('Batalkan lewat layar Retur supaya returnya ikut batal.');
+        }
+        if ($persetujuan->jenis === 'opname') {
+            throw new AturanBisnisException('Opname yang sudah dikirim tidak bisa ditarik. Minta pusat mengembalikan barangnya.');
         }
 
         return (new PersetujuanResource($harga->batalkan($request->user(), $persetujuan)->load(['lokasi', 'pemohon', 'pemutus'])))->bungkus();

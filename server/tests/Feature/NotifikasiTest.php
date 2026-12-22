@@ -72,6 +72,16 @@ class NotifikasiTest extends Tahap4TestCase
         return $this->postJson('/api/v1/persetujuan/bon', ['pelanggan_id' => $this->budi->id, 'bon' => 250000])->assertCreated()->json('data.id');
     }
 
+    public function test_opname_hanya_memberi_tahu_admin(): void
+    {
+        $this->pengirimPalsu();
+        $this->hp($this->owner, 'hp-owner');
+        $this->hp($this->admin, 'hp-admin');
+        Persetujuan::create(['jenis' => 'opname', 'lokasi_id' => $this->ngw->id, 'diminta_oleh' => $this->staf->id, 'data' => ['opname_id' => 1, 'nomor' => 'SO-NGW-261223-001', 'berselisih' => 4]]);
+        $this->assertSame([['hp-admin']], array_column($this->terkirim, 'token'));
+        $this->assertSame('Ngawi minta persetujuan opname SO-NGW-261223-001: 4 barang berselisih', $this->terkirim[0]['pesan']['notification']['body']);
+    }
+
     public function test_izin_bon_dikirim_ke_owner_saja_dengan_isi_yang_jelas(): void
     {
         $this->pengirimPalsu();

@@ -3,6 +3,7 @@
 namespace App\Services\Gudang;
 
 use App\Models\BatchStok;
+use App\Models\OpnameBaris;
 use App\Models\PermintaanBarang;
 use App\Models\StokMinimum;
 use App\Models\SuratJalan;
@@ -67,6 +68,7 @@ class StokInfoService
             'permintaan_menunggu' => $pusat ? PermintaanBarang::where('status', 'menunggu')->count() : PermintaanBarang::where('status', 'menunggu')->where('lokasi_id', $lokasiId)->count(),
             'hampir_ed' => $this->hampirEd($lokasiId)->count(),
             'menipis' => $this->menipis($lokasiId)->count(),
+            'opname_ulang' => OpnameBaris::where('status', 'hitung_ulang')->whereHas('opname', fn ($q) => $q->where('lokasi_id', $lokasiId)->where('status', 'berjalan'))->count(),
         ];
     }
 }

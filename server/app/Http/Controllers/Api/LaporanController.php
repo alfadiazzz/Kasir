@@ -11,6 +11,7 @@ use App\Services\Laporan\LaporanHampirEd;
 use App\Services\Laporan\LaporanLaba;
 use App\Services\Laporan\LaporanMutasiStok;
 use App\Services\Laporan\LaporanNilaiStok;
+use App\Services\Laporan\LaporanOpname;
 use App\Services\Laporan\LaporanPenjualan;
 use App\Services\Laporan\LaporanPiutang;
 use App\Services\Laporan\LaporanProduk;
@@ -36,6 +37,7 @@ class LaporanController extends Controller
         'tutup-kas' => ['Tutup kas', LaporanTutupKas::class, ['periode', 'lokasi']],
         'mutasi-stok' => ['Mutasi stok', LaporanMutasiStok::class, ['periode', 'lokasi', 'kategori']],
         'nilai-stok' => ['Nilai stok', LaporanNilaiStok::class, ['lokasi', 'kategori']],
+        'opname' => ['Selisih opname', LaporanOpname::class, ['periode', 'lokasi', 'kategori']],
         'hampir-ed' => ['Hampir kedaluwarsa', LaporanHampirEd::class, ['lokasi', 'kategori']],
     ];
 

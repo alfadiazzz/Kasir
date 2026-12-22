@@ -46,6 +46,7 @@ class KirimNotifPersetujuan implements ShouldQueue
         }
         $token = TokenPush::aktif()->with('pengguna')->get()
             ->filter(fn ($t) => Gate::forUser($t->pengguna)->allows(PersetujuanService::HAK[$z->jenis]))
+            ->filter(fn ($t) => $z->jenis !== 'opname' || $t->pengguna->adalahAdmin()) // Owner boleh memutuskan, tapi tidak diberi tahu (B3)
             ->pluck('token')->values()->all();
         if ($token === []) {
             return;
@@ -74,6 +75,7 @@ class KirimNotifPersetujuan implements ShouldQueue
         return "$cabang minta ".match ($z->jenis) {
             'harga_cabang' => "ubah harga {$d['nama_produk']} → ".Rupiah::teks($d['harga_baru']),
             'bon_lewat_batas' => 'izin bon '.Rupiah::teks($d['bon'])." untuk {$d['nama_pelanggan']}",
+            'opname' => "persetujuan opname {$d['nomor']}: {$d['berselisih']} barang berselisih",
             'retur' => 'izin retur '.Rupiah::teks($d['nilai'])." dari struk {$d['nomor_transaksi']}",
         };
     }

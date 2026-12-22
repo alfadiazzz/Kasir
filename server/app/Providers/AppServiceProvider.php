@@ -51,6 +51,7 @@ class AppServiceProvider extends ServiceProvider
             'bon' => Models\Bon::class,
             'pelunasan' => Models\Pelunasan::class,
             'retur' => Models\Retur::class,
+            'opname' => Models\Opname::class,
         ]);
 
         foreach (Hak::daftar() as $hak => $cek) {
