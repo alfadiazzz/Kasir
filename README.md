@@ -9,7 +9,7 @@ Sistem kasir dan stok untuk usaha pestisida & perlengkapan pertanian: 1 gudang p
 - `packages/core` — kode Flutter bersama (tema, klien API, login).
 - `docs/` — PRD, desain, keputusan teknis, rencana tiap tahap. `catatan.md` — log kerja lokal untuk pengembang/AI berikutnya (tidak di-commit, ada di `.gitignore`).
 
-Status: **Tahap 5 (Manajemen: beranda, laporan, notifikasi)** selesai di sisi kode — beranda omzet per cabang, detail cabang, delapan laporan dengan ekspor Excel, riwayat persetujuan, dan notifikasi HP (perlu Firebase, lihat bagian 6). Rencana: `docs/rencana/tahap-5.md`. Tahap 1–4 selesai. Uji yang masih perlu perangkat asli: `docs/uji-windows-tahap-2.md`, `docs/uji-pda-tahap-3.md`, `docs/uji-manajemen-tahap-5.md`.
+Status: **Tahap 6A (stok opname)** selesai di sisi kode: hitung lewat PDA, persetujuan di Manajemen, dan laporan selisih. Rencana: `docs/rencana/tahap-6.md`. Panduan staf: `docs/panduan-opname.md`. Tahap 1–5 selesai (notifikasi HP perlu Firebase, lihat bagian 6). Uji yang masih perlu perangkat asli: `docs/uji-windows-tahap-2.md`, `docs/uji-pda-tahap-3.md`, `docs/uji-manajemen-tahap-5.md`, `docs/uji-opname-tahap-6.md`.
 
 ## 1. Menjalankan server di Mac (untuk mencoba)
 
