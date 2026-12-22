@@ -18,6 +18,15 @@ String? jumlahRetur(String teks) {
   return RegExp(r'^0+(\.0*)?$').hasMatch(t) ? null : t;
 }
 
+/// Jumlah (format server, 3 desimal) > maks? Dihitung dalam perseribu, tanpa float. Server tetap memeriksa ulang.
+bool melebihiMaks(String jumlah, String maks) {
+  int ribuan(String x) {
+    final b = x.split('.');
+    return int.parse(b[0]) * 1000 + int.parse((b.length > 1 ? b[1] : '').padRight(3, '0').substring(0, 3));
+  }
+  return ribuan(jumlah) > ribuan(maks);
+}
+
 /// Perkiraan nilai (jumlah × harga), dibulatkan ke rupiah; nilai pastinya dari server.
 int perkiraanNilai(String jumlah, int harga) {
   final bagian = jumlah.split('.');
@@ -246,7 +255,11 @@ class _TabBaruState extends ConsumerState<_TabBaru> {
 
   Widget _isi(CariRetur c, bool online) {
     final perluIzin = c.pengecualian.isNotEmpty;
-    final siap = online && !_sibuk && _tersegel && _baris.isNotEmpty;
+    final lewatMaks = [
+      for (final b in _c?.baris ?? const <BarisBisaRetur>[])
+        if (jumlahRetur(_jumlah[b.id]!.text) case final j? when melebihiMaks(j, b.bisaRetur)) b.id,
+    ];
+    final siap = online && !_sibuk && _tersegel && _baris.isNotEmpty && lewatMaks.isEmpty;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -283,7 +296,11 @@ class _TabBaruState extends ConsumerState<_TabBaru> {
                                 enabled: b.bisaRetur != '0.000',
                                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                                 inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
-                                decoration: InputDecoration(hintText: 'maks ${FormatTani.jumlah(b.bisaRetur)}', isDense: true),
+                                decoration: InputDecoration(
+                                  hintText: 'maks ${FormatTani.jumlah(b.bisaRetur)}',
+                                  isDense: true,
+                                  errorText: lewatMaks.contains(b.id) ? 'Lebih dari maks ${FormatTani.jumlah(b.bisaRetur)}' : null,
+                                ),
                                 onChanged: (_) => setState(() {}),
                               ),
                             ),
@@ -496,7 +513,11 @@ class _TabHariIni extends ConsumerWidget {
           ...hari.when(
             loading: () => [const Center(child: CircularProgressIndicator())],
             error: (e, _) => [ListTile(title: Text(e is GalatApi ? e.pesan : 'Gagal memuat retur.'))],
-            data: (l) => l.isEmpty ? [const ListTile(title: Text('Belum ada retur hari ini.'))] : [for (final r in l) _baris(context, ref, r)],
+            data: (semua) {
+              // Yang menunggu/disetujui sudah tampil di "Belum diproses"; jangan diulang di sini.
+              final l = semua.where((r) => !belum.any((b) => b.id == r.id)).toList();
+              return l.isEmpty ? [const ListTile(title: Text('Belum ada retur hari ini.'))] : [for (final r in l) _baris(context, ref, r)];
+            },
           ),
         ],
       ),

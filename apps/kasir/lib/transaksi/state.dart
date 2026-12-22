@@ -59,6 +59,10 @@ final sinkronProvider = Provider<SinkronKatalog>((ref) {
 /// Sesi kas komputer ini (null di `aktif` = belum buka kas hari ini).
 final kasProvider = FutureProvider<KasAktif>((ref) => ref.watch(apiKasirProvider).kasAktif());
 
+/// autoDispose (B3): tab ini dibuang saat ditinggal, jadi setiap kali dibuka daftar diambil ulang dari server
+/// dan penjualan yang baru tersimpan ikut muncul.
+final transaksiHariIniProvider = FutureProvider.autoDispose<List<Transaksi>>((ref) => ref.watch(apiKasirProvider).daftarTransaksi());
+
 /// Transaksi terakhir yang tersimpan di komputer ini (untuk F8 cetak ulang).
 final transaksiTerakhirProvider = StateProvider<Transaksi?>((ref) => null);
 
@@ -176,6 +180,7 @@ final antreanProvider = Provider<AntreanKirim>((ref) {
         if (t.poin > 0) '+${t.poin} poin',
       ].join(' · '));
       ref.invalidate(kasProvider);
+      ref.invalidate(transaksiHariIniProvider); // B3: antrean bisa tersimpan saat tab Kas terbuka
     },
     saatDitolak: (item, galat) {
       // Kembalikan penjualan ke daftar tahanan supaya tidak hilang; kasir memperbaiki lalu membayar ulang.

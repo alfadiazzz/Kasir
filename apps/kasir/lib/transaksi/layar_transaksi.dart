@@ -296,7 +296,7 @@ class _LayarTransaksiState extends ConsumerState<LayarTransaksi> {
         setState(() {}); // jumlah antrean berubah
       }
     });
-    final aktifTerbuka = kas.value?.aktif != null;
+    final aktifTerbuka = kas.value?.aktif?.status == 'buka'; // B4: sesi hari ini yang sudah ditutup bukan kas terbuka
     if (kas.hasValue && !aktifTerbuka) {
       final lama = kas.value!.belumDitutup;
       return StatusKosong(

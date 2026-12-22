@@ -7,6 +7,7 @@ import 'package:tani99_kasir/data/penyimpanan.dart';
 import 'package:tani99_kasir/kas/layar_kas.dart';
 import 'package:tani99_kasir/stok/layar_stok.dart';
 import 'package:tani99_kasir/struk/layanan_struk.dart';
+import 'package:tani99_kasir/transaksi/antrean_kirim.dart';
 import 'package:tani99_kasir/transaksi/state.dart';
 
 Transaksi _trx(int id, {String status = 'selesai'}) => Transaksi.dariJson({
@@ -38,11 +39,19 @@ class _Api extends ApiKasir {
   @override
   Future<SesiKas> tutupKas(int id, {Map<String, int>? rincian, int? uangDihitung, String? catatan}) async {
     panggilan.add('tutup:$rincian:$uangDihitung');
-    return const SesiKas(id: 1, tanggal: '2026-12-17', status: 'tutup', modalAwal: 100000, selisih: -30000, selisihBesar: true);
+    const s = SesiKas(id: 1, tanggal: '2026-12-17', status: 'tutup', modalAwal: 100000, uangDihitung: 150000, selisih: -50000, selisihBesar: true);
+    kas = const KasAktif(aktif: s); // seperti server: GET /kas/aktif tetap mengembalikan sesi hari ini, berstatus tutup
+    return s;
   }
 
   @override
-  Future<List<Transaksi>> daftarTransaksi({Map<String, dynamic>? query}) async => [_trx(1), _trx(2, status: 'batal')];
+  Future<List<Transaksi>> daftarTransaksi({Map<String, dynamic>? query}) async => List.of(daftarHariIni);
+  final daftarHariIni = [_trx(1), _trx(2, status: 'batal')];
+  @override
+  Future<HasilKirimTransaksi> kirimTransaksi(Map<String, dynamic> isi, {required String kunci}) async {
+    daftarHariIni.insert(0, _trx(5));
+    return HasilKirimTransaksi(_trx(5), const {});
+  }
 
   @override
   Future<Transaksi> cetakUlang(int id) async {
@@ -121,6 +130,7 @@ ProdukKatalog get _decis => ProdukKatalog.dariJson({
 void main() {
   late _Api api;
   late _Struk struk;
+  late ProviderContainer wadah;
 
   Future<void> pasang(WidgetTester t, Widget layar) async {
     t.view.physicalSize = const Size(1366, 900);
@@ -137,6 +147,7 @@ void main() {
       pengaturanServerProvider.overrideWith((ref) async => {'kas_pecahan': '100000;50000;1000', 'selisih_kas_ambang': '10000'}),
     ]);
     addTearDown(c.dispose);
+    wadah = c;
     await t.pumpWidget(UncontrolledProviderScope(container: c, child: MaterialApp(theme: TemaTani.buat(), home: Scaffold(body: layar))));
     await t.pumpAndSettle();
   }
@@ -173,6 +184,12 @@ void main() {
     await t.tap(find.widgetWithText(FilledButton, 'Tutup kas').last);
     await t.pumpAndSettle();
     expect(api.panggilan.last, "tutup:{100000: 1, 50000: 1}:null");
+    // B4: layar Kas menampilkan kas tertutup, tanpa tombol Tutup kas / Catat pengeluaran.
+    expect(find.text('Kas 17-12-2026 · ditutup'), findsOneWidget);
+    expect(find.text('Tutup kas'), findsNothing);
+    expect(find.text('Catat pengeluaran'), findsNothing);
+    expect(find.text('Uang dihitung'), findsOneWidget);
+    expect(find.text('-Rp50.000'), findsOneWidget);
   });
 
   testWidgets('void: alasan → PIN salah diminta ulang → PIN benar membatalkan; hanya transaksi selesai bisa dibatalkan', (t) async {
@@ -199,6 +216,30 @@ void main() {
     }
     await t.pumpAndSettle();
     expect(api.panggilan, ['otorisasi:111111:batalkan_transaksi:1', 'otorisasi:271828:batalkan_transaksi:1', 'batal:1:tok:Pelanggan batal beli']);
+  });
+
+  testWidgets('B3: Transaksi hari ini dimuat ulang tiap tab dibuka dan lewat tombol Muat ulang', (t) async {
+    await pasang(t, const LayarKas());
+    await t.tap(find.text('Transaksi hari ini'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('T99-NGW-261217-003'), findsNothing);
+
+    api.daftarHariIni.insert(0, _trx(3)); // penjualan baru dari layar Kasir
+    await t.tap(find.text('Kas'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Transaksi hari ini'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('T99-NGW-261217-003'), findsOneWidget);
+
+    api.daftarHariIni.insert(0, _trx(4));
+    await t.tap(find.text('Muat ulang'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('T99-NGW-261217-004'), findsOneWidget);
+
+    // Penjualan dari antrean tersimpan saat tab ini terbuka → daftar ikut segar.
+    await t.runAsync(() => wadah.read(antreanProvider).kirimSekarang(ItemKirim(kunci: 'k5', isi: {}, keranjang: {})));
+    await t.pumpAndSettle();
+    expect(find.textContaining('T99-NGW-261217-005'), findsOneWidget);
   });
 
   testWidgets('cetak ulang dari Transaksi hari ini ditandai ulang', (t) async {

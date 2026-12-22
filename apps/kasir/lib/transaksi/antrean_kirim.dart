@@ -55,7 +55,9 @@ class AntreanKirim {
 
   final DateTime Function() _jam;
   final List<ItemKirim> _daftar = [];
-  final Set<String> _sibuk = {};
+  /// Satu percobaan berjalan per kunci. Pemanggil kedua (kirimSekarang atau detak timer) ikut menunggu hasilnya,
+  /// bukan mengirim ulang atau menjawab "menunggu" (B1: toast "Menunggu koneksi…" padahal sudah tersimpan).
+  final Map<String, Future<HasilAntrean>> _berjalan = {};
   final Map<String, DateTime> _diprosesSejak = {};
   final Set<String> _sudahDiingatkan = {};
   Timer? _timer;
@@ -69,14 +71,25 @@ class AntreanKirim {
 
   Future<void> _tulis() => simpan.tulis(_nama, _daftar.map((e) => e.keJson()).toList());
 
-  Future<HasilAntrean> kirimSekarang(ItemKirim item) async {
+  Future<HasilAntrean> kirimSekarang(ItemKirim item) {
     _daftar.add(item);
-    await _tulis(); // disimpan SEBELUM dikirim: listrik mati di tengah jalan tidak menghilangkan penjualan
-    return _coba(item);
+    // Kunci dipegang SEBELUM tulis disk, supaya detak timer di tengah tulis menunggu percobaan ini.
+    return _berjalan[item.kunci] = () async {
+      try {
+        await _tulis(); // disimpan SEBELUM dikirim: listrik mati di tengah jalan tidak menghilangkan penjualan
+        return await _kirim(item);
+      } finally {
+        _berjalan.remove(item.kunci);
+      }
+    }();
   }
 
-  Future<HasilAntrean> _coba(ItemKirim item) async {
-    if (!_sibuk.add(item.kunci)) return HasilAntrean.menunggu;
+  Future<HasilAntrean> _coba(ItemKirim item) =>
+      _berjalan[item.kunci] ??= _kirim(item).whenComplete(() {
+        _berjalan.remove(item.kunci); // blok, bukan panah: whenComplete menunggu Future yang dikembalikan
+      });
+
+  Future<HasilAntrean> _kirim(ItemKirim item) async {
     try {
       final hasil = await kirim(item.isi, item.kunci);
       _daftar.remove(item);
@@ -99,8 +112,6 @@ class AntreanKirim {
       await _tulis();
       saatDitolak(item, e);
       return HasilAntrean.ditolak;
-    } finally {
-      _sibuk.remove(item.kunci);
     }
   }
 

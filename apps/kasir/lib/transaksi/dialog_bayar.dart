@@ -278,7 +278,7 @@ class _DialogBayarState extends State<DialogBayar> {
           child: Row(children: [
             const Icon(LucideIcons.triangleAlert, size: 18, color: WarnaTani.arang900),
             const SizedBox(width: 8),
-            Expanded(child: Text('Melewati batas ${FormatTani.rupiah(setelah - _batasBon)}. Perlu izin Owner.')),
+            Expanded(child: Text('Lebih ${FormatTani.rupiah(setelah - _batasBon)} dari batas ${FormatTani.rupiah(_batasBon)}. Perlu izin Owner.')),
           ]),
         ),
     ];

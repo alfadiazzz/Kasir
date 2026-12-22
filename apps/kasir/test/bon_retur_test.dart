@@ -76,7 +76,10 @@ class _Api extends ApiKasir {
 
   @override
   Future<List<Retur>> daftarRetur({Map<String, dynamic>? query}) async =>
-      query?['status'] != null ? _l('retur_belum_diproses').map(Retur.dariJson).toList() : [Retur.dariJson(_d('retur'))];
+      query?['status'] != null
+          ? _l('retur_belum_diproses').map(Retur.dariJson).toList()
+          // seperti server: daftar hari ini juga memuat retur yang masih menunggu
+          : [..._l('retur_belum_diproses').map(Retur.dariJson), Retur.dariJson(_d('retur'))];
 }
 
 class _Struk implements LayananStruk {
@@ -222,8 +225,29 @@ void main() {
     await t.pumpAndSettle();
     final m = Retur.dariJson(_l('retur_belum_diproses').single);
     expect(find.textContaining(m.nomor), findsOneWidget);
-    expect(find.text('Menunggu'), findsOneWidget);
+    expect(find.text('Menunggu'), findsOneWidget, reason: 'retur menunggu tidak tampil dua kali');
     expect(find.text('Proses'), findsNothing);
+  });
+
+  test('jumlah retur melebihi maks dihitung tanpa float', () {
+    expect(melebihiMaks('2', '1.000'), isTrue);
+    expect(melebihiMaks('1.001', '1.000'), isTrue);
+    expect(melebihiMaks('1', '1.000'), isFalse);
+    expect(melebihiMaks('0.5', '2.000'), isFalse);
+  });
+
+  testWidgets('Retur di atas maks: tombol simpan mati dan ada pesan', (t) async {
+    await pasang(t, const LayarRetur());
+    final c = CariRetur.dariJson(_d('retur_cari'));
+    await t.enterText(find.byType(TextField).first, c.nomor);
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    await t.pumpAndSettle();
+    final maks = c.baris.first.bisaRetur;
+    await t.enterText(find.widgetWithText(TextField, 'maks ${FormatTani.jumlah(maks)}'), '${int.parse(maks.split('.').first) + 1}');
+    await t.tap(find.text('Kemasan masih tersegel'));
+    await t.pump();
+    expect(find.text('Lebih dari maks ${FormatTani.jumlah(maks)}'), findsOneWidget);
+    expect(t.widget<FilledButton>(find.widgetWithText(FilledButton, 'Simpan retur & cetak struk')).onPressed, isNull);
   });
 
   testWidgets('Retur tanpa struk: cari pelanggan → pilih transaksi dari riwayat (yang batal tidak tampil)', (t) async {

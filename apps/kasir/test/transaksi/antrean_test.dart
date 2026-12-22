@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tani99_core/tani99_core.dart';
 import 'package:tani99_kasir/data/penyimpanan.dart';
@@ -156,4 +158,46 @@ void main() {
     expect(a.menunggu, 1);
     expect(gagal, isEmpty);
   });
+
+  for (final kirimLambat in [false, true]) {
+    test('B1: detak timer jatuh saat kirimSekarang masih menulis ke disk (kirim ${kirimLambat ? 'lambat' : 'cepat'}): tetap tersimpan, dikirim sekali', () async {
+      final pelan = _PenyimpananPelan();
+      final a = AntreanKirim(
+        simpan: pelan,
+        kirim: (isi, kunci) async {
+          kunciDikirim.add(kunci);
+          if (kirimLambat) await Future<void>.delayed(const Duration(milliseconds: 20));
+          return HasilKirimTransaksi(_trx(1), const {});
+        },
+        saatBerhasil: (item, hasil) => berhasil.add(hasil.transaksi.id),
+        saatDitolak: (item, galat) => gagal.add(galat.pesan),
+      );
+      final hasil = a.kirimSekarang(ItemKirim(kunci: 'k1', isi: {}, keranjang: {}));
+      await Future<void>.delayed(Duration.zero); // item sudah di antrean, tulis disk pertama belum selesai
+      final timer = a.prosesSekali(); // detak timer berkala jatuh tepat di sini
+      pelan.lepas();
+      await timer;
+      expect(await hasil, HasilAntrean.tersimpan, reason: 'jangan tampilkan "Menunggu koneksi…" untuk penjualan yang sudah tersimpan');
+      expect(kunciDikirim, ['k1'], reason: 'tidak dikirim ganda');
+      expect(berhasil, [1], reason: 'struk & laci tepat sekali');
+      expect(a.menunggu, 0);
+    });
+  }
+}
+
+/// Tulis pertama tertahan sampai [lepas] dipanggil (meniru tulis berkas yang lambat di Windows).
+class _PenyimpananPelan extends PenyimpananMemori {
+  final _gerbang = Completer<void>();
+  var _pertama = true;
+
+  void lepas() => _gerbang.complete();
+
+  @override
+  Future<void> tulis(String nama, Object data) async {
+    if (_pertama) {
+      _pertama = false;
+      await _gerbang.future;
+    }
+    await super.tulis(nama, data);
+  }
 }
