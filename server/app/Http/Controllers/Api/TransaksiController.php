@@ -41,7 +41,7 @@ class TransaksiController extends Controller
         ], ['baris.*.jumlah.regex' => 'Jumlah harus angka positif, maksimal 3 desimal.']);
 
         $k = Konteks::saat();
-        $t = $this->layanan->simpan($request->user(), $k->perangkat, $v)->load(self::RELASI);
+        $t = $this->layanan->simpan($request->user(), $k->perangkat, $v, $request->attributes->get('kunci_kirim'))->load(self::RELASI);
         $stok = $t->baris->pluck('produk_id')->unique()->map(fn ($id) => ['produk_id' => $id, 'tersedia' => $this->stok->tersedia(Produk::find($id), $t->lokasi_id)])->values();
 
         return response()->json(['data' => (new TransaksiResource($t))->resolve() + ['stok_terbaru' => $stok, 'sisa_bon_pelanggan' => $this->sisaBon($t)]], 201);

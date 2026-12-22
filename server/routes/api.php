@@ -123,7 +123,7 @@ Route::middleware(['auth:sanctum', 'pengguna', 'idempotensi'])->group(function (
     Route::post('kas/{sesi}/tutup', [KasController::class, 'tutup'])->can('kas.kelola')->whereNumber('sesi');
 
     // Transaksi penjualan
-    Route::post('transaksi', [TransaksiController::class, 'store'])->can('transaksi.buat')->middleware('idempotensi:wajib');
+    Route::post('transaksi', [TransaksiController::class, 'store'])->can('transaksi.buat')->middleware('idempotensi:tercatat');
     Route::get('transaksi', [TransaksiController::class, 'index'])->can('transaksi.lihat');
     Route::get('transaksi/{transaksi}', [TransaksiController::class, 'show'])->can('transaksi.lihat')->whereNumber('transaksi');
     Route::post('transaksi/{transaksi}/batalkan', [TransaksiController::class, 'batalkan'])->can('transaksi.batalkan')->whereNumber('transaksi');
@@ -135,16 +135,16 @@ Route::middleware(['auth:sanctum', 'pengguna', 'idempotensi'])->group(function (
     Route::get('pelanggan/{pelanggan}/poin', [BonController::class, 'poin'])->can('pelanggan.lihat');
     Route::get('bon', [BonController::class, 'index'])->can('bon.laporan');
     Route::get('bon/ringkasan', [BonController::class, 'ringkasan'])->can('bon.laporan');
-    Route::post('pelunasan', [PelunasanController::class, 'store'])->can('pelunasan.buat')->middleware('idempotensi:wajib');
+    Route::post('pelunasan', [PelunasanController::class, 'store'])->can('pelunasan.buat')->middleware('idempotensi:tercatat');
     Route::get('pelunasan', [PelunasanController::class, 'index'])->can('bon.lihat');
     Route::get('pelunasan/{pelunasan}', [PelunasanController::class, 'show'])->can('bon.lihat')->whereNumber('pelunasan');
     Route::post('pelunasan/{pelunasan}/batalkan', [PelunasanController::class, 'batalkan'])->can('pelunasan.batalkan')->whereNumber('pelunasan');
     Route::post('pelunasan/{pelunasan}/cetak-ulang', [PelunasanController::class, 'cetakUlang'])->can('pelunasan.buat')->whereNumber('pelunasan');
     Route::get('retur/cari', [ReturController::class, 'cari'])->can('retur.ajukan');
-    Route::post('retur', [ReturController::class, 'store'])->can('retur.ajukan')->middleware('idempotensi:wajib');
+    Route::post('retur', [ReturController::class, 'store'])->can('retur.ajukan')->middleware('idempotensi:tercatat');
     Route::get('retur', [ReturController::class, 'index'])->can('retur.lihat');
     Route::get('retur/{retur}', [ReturController::class, 'show'])->can('retur.lihat')->whereNumber('retur');
-    Route::post('retur/{retur}/proses', [ReturController::class, 'proses'])->can('retur.ajukan')->whereNumber('retur')->middleware('idempotensi:wajib');
+    Route::post('retur/{retur}/proses', [ReturController::class, 'proses'])->can('retur.ajukan')->whereNumber('retur')->middleware('idempotensi:tercatat');
     Route::post('retur/{retur}/batalkan', [ReturController::class, 'batalkan'])->can('retur.batalkan')->whereNumber('retur');
     Route::post('retur/{retur}/cetak-ulang', [ReturController::class, 'cetakUlang'])->can('retur.ajukan')->whereNumber('retur');
 

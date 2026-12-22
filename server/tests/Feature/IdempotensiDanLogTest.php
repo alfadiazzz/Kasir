@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Kategori;
+use App\Models\KunciIdempotensi;
 use App\Models\LogAktivitas;
 use App\Models\Persetujuan;
 use Illuminate\Support\Str;
@@ -32,6 +33,18 @@ class IdempotensiDanLogTest extends TestCase
         $this->postJson('/api/v1/kategori', ['nama' => 'Alat'], ['Idempotency-Key' => $kunci])->assertCreated();
         $this->postJson('/api/v1/kategori', ['nama' => 'Benih'], ['Idempotency-Key' => $kunci])->assertStatus(409)
             ->assertJsonPath('pesan', 'Idempotency-Key ini sudah dipakai untuk permintaan lain.');
+        $this->assertSame(1, Kategori::count());
+    }
+
+    /** K-319: 409 "sedang diproses" membawa data.kode. Rute yang mencatat kunci di barisnya: KirimanTersangkutTest. */
+    public function test_kunci_yang_masih_diproses_dijawab_409_dengan_kode_sedang_diproses(): void
+    {
+        $this->masukSebagai('owner');
+        $kunci = (string) Str::uuid();
+        $this->postJson('/api/v1/kategori', ['nama' => 'Alat'], ['Idempotency-Key' => $kunci])->assertCreated();
+        KunciIdempotensi::where('kunci', $kunci)->update(['status_respons' => null, 'isi_respons' => null]);
+        $this->postJson('/api/v1/kategori', ['nama' => 'Alat'], ['Idempotency-Key' => $kunci])->assertStatus(409)
+            ->assertJsonPath('pesan', 'Permintaan yang sama sedang diproses. Tunggu sebentar.')->assertJsonPath('data.kode', 'sedang_diproses');
         $this->assertSame(1, Kategori::count());
     }
 

@@ -15,6 +15,7 @@ use App\Models\Transaksi;
 use App\Services\KasService;
 use App\Services\OtorisasiService;
 use App\Services\Penomoran;
+use App\Support\KunciKirim;
 use App\Support\Rupiah;
 use Illuminate\Support\Facades\DB;
 
@@ -24,11 +25,14 @@ class PelunasanService
     public function __construct(private KasService $kas, private Penomoran $nomor, private PoinService $poin, private OtorisasiService $otorisasi) {}
 
     /** @param  array{pelanggan_id: int, jumlah: int, metode: string, uang_diterima?: ?int, rekening_id?: ?int, referensi?: ?string, dikonfirmasi?: bool}  $in */
-    public function buat(Pengguna $kasir, Perangkat $perangkat, array $in): Pelunasan
+    public function buat(Pengguna $kasir, Perangkat $perangkat, array $in, ?KunciKirim $kunci = null): Pelunasan
     {
         $this->nomor->siapkan($perangkat->lokasi_id, 'pelunasan', today()); // di luar transaksi (K-318)
 
-        return DB::transaction(function () use ($kasir, $perangkat, $in) {
+        return DB::transaction(function () use ($kasir, $perangkat, $in, $kunci) {
+            if ($lama = $kunci?->cari(Pelunasan::class, $perangkat->id)) {
+                return $lama;
+            }
             $sesi = $this->kas->sesiTerbuka($perangkat, 'Buka kas dulu sebelum menerima pelunasan.');
             $p = Pelanggan::lockForUpdate()->find($in['pelanggan_id']) ?? throw new AturanBisnisException('Pelanggan tidak ditemukan.');
             $bon = Bon::where('bon.pelanggan_id', $p->id)->where('bon.status', 'belum_lunas')
@@ -67,7 +71,7 @@ class PelunasanService
 
             $tanggal = today();
             $urut = $this->nomor->berikut($perangkat->lokasi_id, 'pelunasan', $tanggal);
-            $pl = Pelunasan::create($bayar + [
+            $pl = Pelunasan::create($bayar + ($kunci?->kolom() ?? []) + [
                 'nomor' => sprintf('PL-%s-%s-%03d', $perangkat->lokasi->kode, $tanggal->format('ymd'), $urut),
                 'pelanggan_id' => $p->id, 'lokasi_id' => $perangkat->lokasi_id, 'perangkat_id' => $perangkat->id,
                 'sesi_kas_id' => $sesi->id, 'kasir_id' => $kasir->id, 'jumlah' => $jumlah, 'status' => 'selesai', 'dibuat_pada' => now(),

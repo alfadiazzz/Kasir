@@ -28,7 +28,7 @@ class PelunasanController extends Controller
             'dikonfirmasi' => 'sometimes|boolean',
             'referensi' => 'nullable|string|max:100',
         ]);
-        $pl = $this->layanan->buat($request->user(), Konteks::saat()->perangkat, $v);
+        $pl = $this->layanan->buat($request->user(), Konteks::saat()->perangkat, $v, $request->attributes->get('kunci_kirim'));
 
         return (new PelunasanResource($pl->load(self::RELASI)))->response()->setStatusCode(201);
     }

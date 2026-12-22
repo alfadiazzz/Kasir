@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\BatchStok;
 use App\Models\HargaCabang;
-use App\Models\KunciIdempotensi;
 use App\Models\Impor;
 use App\Models\LogAktivitas;
 use App\Models\MutasiStok;
@@ -153,25 +152,6 @@ class TransaksiTest extends TestCase
         $n->siapkan($this->ngw->id, 'transaksi', $hari);
         $this->assertSame(2, $n->berikut($this->ngw->id, 'transaksi', $hari));
         $this->assertSame(1, Penomoran::count());
-    }
-
-    /** K-319: 409 "sedang diproses" membawa data.kode supaya aplikasi Kasir menunggu, bukan menolak penjualan. */
-    public function test_kunci_yang_masih_diproses_dijawab_409_dengan_kode_sedang_diproses(): void
-    {
-        $kunci = (string) Str::uuid();
-        $b = [$this->baris($this->decis, '1')];
-        $this->kirim($b, $this->tunai(38000), null, $kunci)->assertCreated();
-        // Tiru request pertama yang belum selesai: catatan kunci ada tetapi responsnya belum tersimpan.
-        KunciIdempotensi::where('kunci', $kunci)->update(['status_respons' => null, 'isi_respons' => null]);
-
-        $this->kirim($b, $this->tunai(38000), null, $kunci)->assertStatus(409)
-            ->assertJsonPath('pesan', 'Permintaan yang sama sedang diproses. Tunggu sebentar.')
-            ->assertJsonPath('data.kode', 'sedang_diproses');
-        $this->assertSame(1, Transaksi::count());
-
-        // Isi berbeda dengan kunci yang sama: kode lain, tetap ditolak.
-        $this->kirim([$this->baris($this->decis, '2')], $this->tunai(76000), null, $kunci)->assertStatus(409)
-            ->assertJsonPath('data.kode', 'kunci_dipakai');
     }
 
     public function test_harga_mengikuti_tingkat_pelanggan_dan_tingkat_kosong_memakai_eceran(): void
