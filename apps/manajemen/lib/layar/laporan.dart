@@ -138,7 +138,9 @@ class _LayarLaporanState extends ConsumerState<LayarLaporan> {
     final s = _saring(j);
     final d = ref.watch(laporanProvider(s));
     final pilihan = ref.watch(pilihanSaringProvider).value;
-    Widget kotak(Widget w) => SizedBox(width: 230, child: w);
+    // Di HP dua filter per baris.
+    final lebar = MediaQuery.sizeOf(context).width;
+    Widget kotak(Widget w) => SizedBox(width: lebar < 500 ? (lebar - 32 - 12) / 2 : 230, child: w);
     return RefreshIndicator(
       onRefresh: () {
         ref.invalidate(laporanProvider);
@@ -227,6 +229,7 @@ class _Ringkasan extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
+        margin: EdgeInsets.zero,
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Wrap(spacing: 28, runSpacing: 16, children: [

@@ -41,6 +41,12 @@ void main() {
     expect(jenis.firstWhere((j) => j.jenis == 'piutang').filter, {'lokasi'});
   });
 
+  test('teks tanpa gaya khusus (label bilah bawah, judul kolom) tetap memakai font aplikasi', () {
+    final t = TemaTani.buat();
+    expect(t.textTheme.labelMedium!.fontFamily, t.textTheme.bodyMedium!.fontFamily);
+    expect(t.textTheme.titleSmall!.fontFamily, 'packages/tani99_core/PlusJakartaSans');
+  });
+
   test('sel laporan menurut tipe', () {
     String f(Object? n, String t) => FormatTani.menurutTipe(n, t);
     expect(f(-45000, 'rupiah'), '-Rp45.000');

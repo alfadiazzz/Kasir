@@ -67,6 +67,7 @@ abstract final class TemaTani {
       colorScheme: skema,
       scaffoldBackgroundColor: WarnaTani.krem50,
       fontFamily: keluargaFont,
+      package: _paket,
       textTheme: TextTheme(
         displaySmall: gaya(32, FontWeight.w700),
         headlineSmall: gaya(24, FontWeight.w700),

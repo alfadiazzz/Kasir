@@ -26,6 +26,7 @@ class KerangkaManajemen extends ConsumerStatefulWidget {
 class _KerangkaManajemenState extends ConsumerState<KerangkaManajemen> {
   String _tab = 'Beranda';
   String? _laporanAwal;
+  int _ketukanNotif = 0;
   final _langganan = <StreamSubscription<void>>[];
 
   @override
@@ -41,6 +42,11 @@ class _KerangkaManajemenState extends ConsumerState<KerangkaManajemen> {
     }
     super.dispose();
   }
+
+  void _pilihTab(String tab) => setState(() {
+        _tab = tab;
+        _laporanAwal = null;
+      });
 
   void _bukaLaporan(String jenis) => setState(() {
         _tab = 'Laporan';
@@ -62,7 +68,10 @@ class _KerangkaManajemenState extends ConsumerState<KerangkaManajemen> {
         if (!mounted) return;
         ref.invalidate(persetujuanMenungguProvider);
         Navigator.of(context).popUntil((r) => r.isFirst);
-        setState(() => _tab = 'Persetujuan');
+        setState(() {
+          _tab = 'Persetujuan';
+          _ketukanNotif++; // layar baru, supaya mulai dari Menunggu walau tadi di Riwayat
+        });
       }),
     ]);
     final alamat = await notif.mulai();
@@ -80,7 +89,7 @@ class _KerangkaManajemenState extends ConsumerState<KerangkaManajemen> {
 
   List<(IconData, IconData, String, Widget)> _menu({required bool lebar}) => [
         (LucideIcons.house, LucideIcons.house, 'Beranda', LayarBeranda(sesi: widget.sesi, bukaPersetujuan: () => setState(() => _tab = 'Persetujuan'), bukaLaporan: _bukaLaporan)),
-        if (widget.sesi.boleh('persetujuan.lihat')) (LucideIcons.clipboardCheck, LucideIcons.clipboardCheck, 'Persetujuan', LayarPersetujuan(sesi: widget.sesi)),
+        if (widget.sesi.boleh('persetujuan.lihat')) (LucideIcons.clipboardCheck, LucideIcons.clipboardCheck, 'Persetujuan', LayarPersetujuan(key: ValueKey(_ketukanNotif), sesi: widget.sesi)),
         if (widget.sesi.boleh('laporan.lihat'))
           (LucideIcons.chartColumn, LucideIcons.chartColumn, 'Laporan', LayarLaporan(key: ValueKey(_laporanAwal), awal: _laporanAwal)),
         if (lebar && widget.sesi.boleh('suratjalan.lihat')) (LucideIcons.warehouse, LucideIcons.warehouse, 'Stok', LayarStokMenu(sesi: widget.sesi)),
@@ -139,7 +148,7 @@ class _KerangkaManajemenState extends ConsumerState<KerangkaManajemen> {
                       label: menu[i].$3,
                       aktif: i == indeks,
                       badge: menu[i].$3 == 'Persetujuan' ? nPersetujuan : 0,
-                      onTap: () => setState(() => _tab = menu[i].$3),
+                      onTap: () => _pilihTab(menu[i].$3),
                     ),
                   const Spacer(),
                   if (pengguna != null)
@@ -187,7 +196,7 @@ class _KerangkaManajemenState extends ConsumerState<KerangkaManajemen> {
       body: SafeArea(child: isi),
       bottomNavigationBar: NavigationBar(
         selectedIndex: indeks,
-        onDestinationSelected: (i) => setState(() => _tab = menu[i].$3),
+        onDestinationSelected: (i) => _pilihTab(menu[i].$3),
         destinations: [for (final (a, b, l, _) in menu) NavigationDestination(icon: _ikon(a, l), selectedIcon: _ikon(b, l), label: l)],
       ),
     );

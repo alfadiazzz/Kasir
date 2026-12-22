@@ -256,6 +256,10 @@ void main() {
     await t.tap(find.textContaining('hampir kedaluwarsa'));
     await t.pumpAndSettle();
     expect(api.panggilan.last, startsWith('laporan:hampir-ed'));
+    // Dibuka lagi lewat menu: kembali ke laporan pertama, tidak tertahan di hampir kedaluwarsa.
+    await bukaTab(t, 'Data');
+    await bukaTab(t, 'Laporan');
+    expect(api.panggilan.last, startsWith('laporan:penjualan'));
   });
 
   testWidgets('riwayat: pemutus dan catatan tampil tanpa tombol keputusan; halaman berikutnya dimuat', (t) async {
@@ -301,6 +305,12 @@ void main() {
       notif.ketuk.add(null);
       await t.pumpAndSettle();
       expect(t.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 1);
+      // Sedang melihat Riwayat: ketukan notifikasi kembali ke yang menunggu.
+      await t.tap(find.text('Riwayat'));
+      await t.pumpAndSettle();
+      notif.ketuk.add(null);
+      await t.pumpAndSettle();
+      expect(t.widget<SegmentedButton<bool>>(find.byType(SegmentedButton<bool>)).selected, {false});
       notif.pesan.add('Ngawi minta izin bon Rp250.000 untuk Pak Budi');
       await t.pump();
       await t.pump(const Duration(milliseconds: 500));
