@@ -17,7 +17,7 @@ class LaporanTest extends Tahap4TestCase
 {
     use MenjualPadaWaktu;
 
-    private const JENIS = ['penjualan', 'produk', 'laba', 'piutang', 'tutup-kas', 'mutasi-stok', 'nilai-stok', 'hampir-ed'];
+    private const JENIS = ['penjualan', 'produk', 'laba', 'piutang', 'tutup-kas', 'mutasi-stok', 'nilai-stok', 'opname', 'hampir-ed'];
 
     private function laporan(string $jenis, string $q = 'dari=2026-12-01&sampai=2026-12-22'): array
     {

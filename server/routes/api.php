@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\KategoriController;
 use App\Http\Controllers\Api\LaporanController;
 use App\Http\Controllers\Api\LogAktivitasController;
 use App\Http\Controllers\Api\LokasiController;
+use App\Http\Controllers\Api\OpnameController;
 use App\Http\Controllers\Api\OtorisasiController;
 use App\Http\Controllers\Api\PelangganController;
 use App\Http\Controllers\Api\PelunasanController;
@@ -97,7 +98,7 @@ Route::middleware(['auth:sanctum', 'pengguna', 'idempotensi'])->group(function (
     Route::post('pengajuan-harga', [PengajuanHargaController::class, 'store'])->can('harga.ajukan')->middleware('idempotensi:wajib');
     Route::post('pengajuan-harga/{persetujuan}/batalkan', [PengajuanHargaController::class, 'batalkan'])->can('harga.ajukan');
     Route::get('persetujuan', [PersetujuanController::class, 'index'])->can('persetujuan.lihat');
-    // Putusan per jenis dicek di PersetujuanService (harga & bon = Owner, retur = Owner/Admin).
+    // Putusan per jenis dicek di PersetujuanService (harga & bon = Owner, retur & opname = Owner/Admin).
     Route::post('persetujuan/{persetujuan}/setujui', [PersetujuanController::class, 'setujui'])->can('persetujuan.lihat')->whereNumber('persetujuan');
     Route::post('persetujuan/{persetujuan}/tolak', [PersetujuanController::class, 'tolak'])->can('persetujuan.lihat')->whereNumber('persetujuan');
     Route::get('persetujuan/{persetujuan}', [PersetujuanController::class, 'show'])->whereNumber('persetujuan');
@@ -183,6 +184,24 @@ Route::middleware(['auth:sanctum', 'pengguna', 'idempotensi'])->group(function (
     Route::post('permintaan-barang', [SuratJalanController::class, 'mintaBarang'])->can('permintaan.buat')->middleware('idempotensi:wajib');
     Route::post('permintaan-barang/{permintaan}/proses', [SuratJalanController::class, 'prosesPermintaan'])->can('permintaan.proses')->whereNumber('permintaan');
     Route::post('permintaan-barang/{permintaan}/tolak', [SuratJalanController::class, 'tolakPermintaan'])->can('permintaan.proses')->whereNumber('permintaan');
+
+    // Tahap 6 · Stok opname
+    Route::middleware('can:opname.kelola')->whereNumber(['opname', 'produk'])->group(function () {
+        Route::get('opname/aktif', [OpnameController::class, 'aktif']);
+        Route::get('opname/{opname}', [OpnameController::class, 'show']);
+        Route::get('opname/{opname}/belum', [OpnameController::class, 'belum']);
+        Route::get('opname/{opname}/barang/{produk}', [OpnameController::class, 'barang']);
+        Route::middleware('idempotensi:wajib')->group(function () {
+            Route::post('opname', [OpnameController::class, 'store']);
+            Route::post('opname/{opname}/hitung', [OpnameController::class, 'hitung']);
+            Route::post('opname/{opname}/tidak-ada', [OpnameController::class, 'tidakAda']);
+            Route::post('opname/{opname}/tutup', [OpnameController::class, 'tutup']);
+            Route::post('opname/{opname}/alasan', [OpnameController::class, 'alasan']);
+            Route::post('opname/{opname}/kirim', [OpnameController::class, 'kirim']);
+            Route::post('opname/{opname}/batalkan', [OpnameController::class, 'batalkan']);
+        });
+    });
+    Route::get('opname/{opname}/selisih', [OpnameController::class, 'selisih'])->can('opname.lihat')->whereNumber('opname');
 
     // Tahap 5 · Beranda & laporan
     Route::middleware('can:beranda.lihat')->group(function () {

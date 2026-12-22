@@ -249,7 +249,7 @@ Urutan baris: yang selisih di atas, lalu belum di-scan, lalu yang cocok. Tombol 
 Langkah: **Supplier & no. faktur → scan barang → kartu isian** (jumlah, satuan, **tanggal kedaluwarsa** dengan pemilih bulan/tahun yang besar, harga beli) **→ daftar → Simpan semua**. Barcode yang tidak dikenal memunculkan pilihan "Buat produk baru (draft)" atau "Hubungkan ke produk…".
 
 ### 4.5 Stok opname
-Pilih cakupan (semua / kategori / rak), lalu scan, isi jumlah fisik. Progres tampil sebagai "86 / 240 barang". Selama berjalan, sesi bisa dijeda dan dilanjutkan. Saat **Tutup sesi**, tampil ringkasan selisih (merah untuk kurang, biru untuk lebih), lalu sesi dikirim untuk persetujuan admin.
+Pilih cakupan (semua / kategori / barang pilihan), lalu scan, isi jumlah fisik per tanggal kedaluwarsa. Stok tercatat tidak ditampilkan selama menghitung. Progres tampil sebagai "86 / 240 barang". Selama berjalan, sesi bisa dijeda dan dilanjutkan. Sebelum ditutup, daftar "Belum dihitung" harus kosong. Saat **Tutup sesi**, tampil ringkasan selisih (merah untuk kurang, biru untuk lebih), staf memilih alasannya, lalu sesi dikirim untuk persetujuan admin atau owner.
 
 ---
 

@@ -1,0 +1,49 @@
+{
+    "data": {
+        "id": 1,
+        "nomor": "SO-MDN-261222-001",
+        "lokasi": "Cabang Madiun",
+        "status": "menunggu",
+        "dihitung": 4,
+        "barang": [
+            {
+                "produk_id": 1,
+                "nama": "Decis 25 EC 100 ml",
+                "satuan_dasar": "botol",
+                "oleh": "Andi",
+                "pada": "2026-12-22T22:09:35+07:00",
+                "selisih": [
+                    {
+                        "id": 1,
+                        "tgl_kedaluwarsa": "2027-04-29",
+                        "kondisi": "baik",
+                        "sistem": "28.000",
+                        "fisik": "27.000",
+                        "selisih": "-1.000",
+                        "alasan": "hilang",
+                        "catatan": null
+                    }
+                ]
+            },
+            {
+                "produk_id": 2,
+                "nama": "Decis 25 EC 250 ml",
+                "satuan_dasar": "botol",
+                "oleh": "Andi",
+                "pada": "2026-12-22T22:09:35+07:00",
+                "selisih": [
+                    {
+                        "id": 3,
+                        "tgl_kedaluwarsa": "2027-08-04",
+                        "kondisi": "baik",
+                        "sistem": "26.000",
+                        "fisik": "28.000",
+                        "selisih": "2.000",
+                        "alasan": "salah_hitung",
+                        "catatan": null
+                    }
+                ]
+            }
+        ]
+    }
+}

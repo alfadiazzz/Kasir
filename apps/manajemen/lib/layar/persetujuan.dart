@@ -5,12 +5,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tani99_core/tani99_core.dart';
 
 import '../umum.dart';
+import 'periksa_opname.dart';
 
 final persetujuanMenungguProvider = FutureProvider<List<Persetujuan>>((ref) => ref.watch(apiKasirProvider).persetujuanMenunggu());
 
-/// Hak memutuskan per jenis (rencana Tahap 4 B1/B4): harga & bon = Owner, retur = Owner/Admin.
-const hakPutuskan = {'harga_cabang': 'harga.putuskan', 'bon_lewat_batas': 'persetujuan.bon', 'retur': 'persetujuan.retur'};
-const _pemutus = {'harga_cabang': 'Owner', 'bon_lewat_batas': 'Owner', 'retur': 'Owner/Admin'};
+/// Hak memutuskan per jenis (rencana Tahap 4 B1/B4): harga & bon = Owner, retur & opname = Owner/Admin.
+const hakPutuskan = {'harga_cabang': 'harga.putuskan', 'bon_lewat_batas': 'persetujuan.bon', 'retur': 'persetujuan.retur', 'opname': 'persetujuan.opname'};
+const _pemutus = {'harga_cabang': 'Owner', 'bon_lewat_batas': 'Owner', 'retur': 'Owner/Admin', 'opname': 'Owner/Admin'};
 const _pesanSetuju = {
   'harga_cabang': 'Disetujui. Harga baru berlaku di cabang itu.',
   'bon_lewat_batas': 'Disetujui. Kasir bisa menyimpan bon ini.',
@@ -61,6 +62,11 @@ class _LayarPersetujuanState extends ConsumerState<LayarPersetujuan> {
     if (ok == true) ref.invalidate(persetujuanMenungguProvider);
   }
 
+  Future<void> _periksa(Persetujuan p) async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => LayarPeriksaOpname(persetujuan: p)));
+    if (mounted) ref.invalidate(persetujuanMenungguProvider);
+  }
+
   @override
   Widget build(BuildContext context) => Column(children: [
         Padding(
@@ -91,6 +97,7 @@ class _LayarPersetujuanState extends ConsumerState<LayarPersetujuan> {
                     child: KartuPersetujuan(
                       persetujuan: p,
                       sibuk: _sibuk.contains(p.id),
+                      saatPeriksa: boleh && p.jenis == 'opname' ? () => _periksa(p) : null,
                       saatSetuju: boleh ? () => _putuskan(p, setuju: true) : null,
                       saatTolak: boleh ? () => _putuskan(p, setuju: false) : null,
                       pemutus: _pemutus[p.jenis] ?? 'Owner',

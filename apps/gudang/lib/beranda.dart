@@ -5,6 +5,7 @@ import 'package:tani99_core/tani99_core.dart';
 import 'layar/barang_masuk.dart';
 import 'layar/kirim.dart';
 import 'layar/minta.dart';
+import 'layar/opname.dart';
 import 'layar/stok.dart';
 import 'layar/terima.dart';
 
@@ -21,7 +22,7 @@ List<MenuGudang> menuUntuk(bool pusat) => [
       ] else ...[
         (ikon: LucideIcons.truck, label: 'Terima kiriman', badge: (r) => r.suratJalanMasuk, buka: () => const LayarDaftarTerima(arah: 'kirim')),
       ],
-      (ikon: LucideIcons.clipboardCheck, label: 'Stok opname', badge: null, buka: null),
+      (ikon: LucideIcons.clipboardCheck, label: 'Stok opname', badge: (r) => r.opnameUlang, buka: () => const LayarOpname()),
       (ikon: LucideIcons.search, label: 'Cek stok', badge: null, buka: () => const LayarCekStok()),
       (ikon: LucideIcons.hourglass, label: 'Hampir ED', badge: (r) => r.hampirEd, buka: () => const LayarInfoStok(jenis: JenisInfo.hampirEd)),
       if (!pusat) ...[

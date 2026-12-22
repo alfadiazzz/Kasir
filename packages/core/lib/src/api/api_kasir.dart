@@ -128,6 +128,13 @@ class ApiKasir {
 
   Future<void> tolak(int id, {String? catatan}) => _api.post('/persetujuan/$id/tolak', data: {'catatan': ?catatan});
 
+  /// Opname: terapkan semua selisih.
+  Future<void> setujuiOpname(int id) => _api.post('/persetujuan/$id/setujui', kunciIdempotensi: KlienApi.kunciBaru());
+
+  /// Opname: kembalikan [barang] (id produk) untuk dihitung ulang; stok belum berubah.
+  Future<void> kembalikanOpname(int id, List<int> barang, {String? catatan}) =>
+      _api.post('/persetujuan/$id/tolak', data: {'barang': barang, 'catatan': ?catatan}, kunciIdempotensi: KlienApi.kunciBaru());
+
   Future<Persetujuan> persetujuan(int id) async => Persetujuan.dariJson(_satu(await _api.get('/persetujuan/$id')));
 
   // Tahap 4 · Bon & poin

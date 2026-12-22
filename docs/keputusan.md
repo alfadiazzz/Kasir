@@ -206,3 +206,33 @@ Rencana: `docs/rencana/tahap-5.md`. B1–B5 disetujui sesuai rekomendasi. Butir 
 **K-510 · Menyimpan Excel**† dengan dialog simpan di Mac dan lembar bagikan di HP (`share_plus`, paket baru).
 
 **K-511 · Baris cabang menampilkan rupiah penuh,**† bukan "12,4jt", supaya bisa dicocokkan dengan laporan.
+
+## Tahap 6A — Stok opname (rencana disetujui pemilik 22 Des 2026)
+
+Rencana: `docs/rencana/tahap-6.md`. B1–B3 disetujui sesuai rekomendasi. Butir bertanda † adalah pilihan pelaksanaan yang tidak disebut di rencana.
+
+**K-601 · Yang menyetujui selisih (B3): Admin pusat dan Owner.** Ini mengubah matriks PRD §5, yang tadinya hanya memberi Owner hak melihat. Notifikasi tetap hanya ke Admin. Pilihannya menyetujui semua, atau mengembalikan barang tertentu; stok belum berubah sampai semuanya disetujui.
+
+**K-602 · Menghitung tanpa melihat stok tercatat (B1).** Server tidak mengirim angka sistem atau selisih ke PDA sebelum sesi ditutup; PDA hanya tahu tanggal mana yang tercatat. Nilai rupiah hanya dikirim ke Manajemen: Owner menurut harga modal, Admin menurut eceran pusat (K-503). Menu lain di PDA mengikuti K-613.
+
+**K-603 · Barang belum dihitung (B2)** tidak dianggap habis. Sesi "Semua barang" dan "Per kategori" baru bisa ditutup setelah setiap barang yang masih punya stok tercatat dihitung atau dinyatakan "Memang tidak ada". Cakupan rak diganti "Barang pilihan".
+
+**K-604 · Yang diterapkan adalah selisih, bukan angka fisik.** Selisih = fisik − stok tercatat saat barang dihitung, jadi penjualan boleh jalan terus. Contoh: sistem 10, fisik 7, terjual 2 sebelum disetujui, hasil akhirnya 5.
+
+**K-605 · Penanda stok.** Saat barang dibuka, PDA menerima id mutasi terakhir barang itu di lokasinya dan mengirimnya kembali saat menyimpan. Kalau sudah ada mutasi baru, server menolak dan barang dihitung ulang. "Tambah" memeriksa hal yang sama terhadap hitungan pertama. Batch dikunci dulu, baru mutasi terakhir dibaca, supaya penjualan yang baru selesai pasti terlihat.†
+
+**K-606 · Setiap tanggal dan kondisi yang tercatat wajib dijawab,** termasuk 0. Kalau tidak, server menolak dan menyebut tanggal yang terlewat.†
+
+**K-607 · Stok tidak cukup saat disetujui.** Barang itu dikembalikan untuk dihitung ulang, persetujuannya dicatat "ditolak" dengan keterangan, dan tidak ada stok yang berubah termasuk barang lain. Pengiriman berikutnya membuat persetujuan baru.
+
+**K-608 · Satu sesi per lokasi sampai disetujui,**† termasuk selama menunggu pusat, karena sesi kedua bisa mengoreksi selisih yang sama dua kali. Dijaga oleh indeks unik di database.
+
+**K-609 · Batal hanya sebelum sesi pernah ditutup.**† Sesudah angka sistem tampil, selisih tidak bisa dihilangkan dengan membatalkan sesi. Karena alasan yang sama, pada putaran hitung ulang hanya barang yang dikembalikan pusat yang bisa dihitung lagi.
+
+**K-610 · Alasan per selisih:**† "Hilang" hanya untuk yang kurang, "Dimusnahkan" hanya untuk barang rusak atau lewat kedaluwarsa yang kurang, "Lainnya" wajib berketerangan. Alasan yang dipilih ikut mengisi selisih lain barang yang sama yang masih kosong.
+
+**K-611 · Laporan Selisih opname.** Harga modal dan eceran disimpan saat disetujui, jadi laporan lama tidak berubah kalau harga berubah.† Kurang dan lebih dihitung bersih per barang per sesi, sehingga tertukar tanggal atau pindah ke stok rusak tidak menambah keduanya.† Kerugian selisih tidak masuk laba kotor, dan HPP rata-rata tidak berubah.
+
+**K-612 · Koneksi putus saat menyimpan hitungan.**† Isian di PDA dikunci sampai server menjawab, supaya pengiriman ulang memakai isi dan Idempotency-Key yang sama dan "Tambah" tidak tercatat dua kali.
+
+**K-613 · Angka stok disembunyikan di PDA selama opname berjalan** (keputusan pemilik 22 Des 2026). Selama sesi berstatus dihitung, termasuk saat hitung ulang, server tidak mengirim jumlah stok lokasi itu ke perangkat Gudang; setelah ditutup atau dibatalkan, angkanya tampil lagi. Berlaku di Cek stok (tanpa jumlah, ED, maupun total), Hampir ED (nama dan tanggal tetap, tanpa jumlah), Stok menipis (daftar dikosongkan, karena masuk daftar saja sudah menunjukkan kisaran stok), dan pesan "stok tidak cukup" saat mengirim barang.† PDA cabang lain juga tidak melihat angka lokasi itu.† Kasir dan Manajemen tidak berubah.

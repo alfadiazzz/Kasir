@@ -7,6 +7,7 @@ use App\Models\Bon;
 use App\Models\HargaCabang;
 use App\Models\Lokasi;
 use App\Models\MutasiStok;
+use App\Models\Opname;
 use App\Models\Pelanggan;
 use App\Models\Pelunasan;
 use App\Models\Pembayaran;
@@ -73,6 +74,11 @@ class SeederDanPasangTest extends TestCase
         foreach ([1, 2, 7, 8] as $mundur) {
             $this->assertSame(5, Transaksi::where('status', 'selesai')->whereDate('dibuat_pada', today()->subDays($mundur))->distinct()->count('lokasi_id'), "$mundur hari lalu");
         }
+
+        // Tahap 6: satu opname di Madiun menunggu persetujuan, stoknya belum berubah
+        $this->assertSame('menunggu', Opname::sole()->status);
+        $this->assertSame(2, Persetujuan::where('status', 'menunggu')->where('jenis', 'opname')->sole()->data['berselisih']);
+        $this->assertSame(0, MutasiStok::where('jenis', 'opname')->count());
 
         $mutasi = MutasiStok::count();
         $transaksi = Transaksi::count();

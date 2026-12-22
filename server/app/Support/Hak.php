@@ -82,6 +82,10 @@ final class Hak
             // Tahap 5 (Manajemen). Laba dan harga modal memakai hpp.lihat.
             'beranda.lihat' => $ownerAdmin,
             'laporan.lihat' => $ownerAdmin,
+            // Tahap 6 (Stok opname). Menghitung hanya dari PDA di lokasi staf itu (dicek di layanan).
+            'opname.kelola' => $staf,
+            'opname.lihat' => $semua, // staf hanya lokasinya, tanpa nilai rupiah
+            'persetujuan.opname' => $ownerAdmin,
         ];
     }
 }

@@ -1,0 +1,44 @@
+{
+    "data": {
+        "produk_id": 15,
+        "nama": "Ally Plus 77 WP 100 g",
+        "punya_kedaluwarsa": true,
+        "penanda": 96,
+        "satuan": [
+            {
+                "id": 25,
+                "nama": "bungkus",
+                "faktor": "1.000",
+                "adalah_dasar": true
+            }
+        ],
+        "tanggal": [
+            {
+                "tgl_kedaluwarsa": "2027-07-10",
+                "ada_baik": true,
+                "ada_rusak": false
+            },
+            {
+                "tgl_kedaluwarsa": "2028-05-13",
+                "ada_baik": true,
+                "ada_rusak": false
+            }
+        ],
+        "hitungan": {
+            "oleh": "Rina",
+            "pada": "2026-12-22T22:09:36+07:00",
+            "tanggal": [
+                {
+                    "tgl_kedaluwarsa": "2027-07-10",
+                    "baik": "5.000",
+                    "rusak": "0.000"
+                },
+                {
+                    "tgl_kedaluwarsa": "2028-05-13",
+                    "baik": "5.000",
+                    "rusak": "0.000"
+                }
+            ]
+        }
+    }
+}

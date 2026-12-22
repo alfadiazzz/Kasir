@@ -3,6 +3,8 @@
 namespace App\Services\Gudang;
 
 use App\Models\BatchStok;
+use App\Models\Opname;
+use App\Models\OpnameBaris;
 use App\Models\PermintaanBarang;
 use App\Models\StokMinimum;
 use App\Models\SuratJalan;
@@ -23,22 +25,28 @@ class StokInfoService
         return BatchStok::where('kondisi', 'baik')->where('jumlah', '>', 0)->whereNotNull('tgl_kedaluwarsa')->where('tgl_kedaluwarsa', '<=', $batas);
     }
 
+    /** Selama lokasi diopname, PDA tetap melihat barang dan tanggalnya, tanpa jumlah (K-613). */
     public function hampirEd(int $lokasiId)
     {
+        $sembunyi = in_array($lokasiId, Opname::lokasiTersembunyi(), true);
+
         return $this->queryHampirEd()->with('produk.satuanDasar')->where('lokasi_id', $lokasiId)
             ->orderBy('tgl_kedaluwarsa')->limit(500)->get()
             ->map(fn (BatchStok $b) => [
                 'batch_id' => $b->id, 'produk_id' => $b->produk_id, 'nama' => $b->produk->nama,
-                'satuan_dasar' => $b->produk->satuanDasar?->nama, 'jumlah' => (string) $b->jumlah,
+                'satuan_dasar' => $b->produk->satuanDasar?->nama, 'jumlah' => $sembunyi ? null : (string) $b->jumlah,
                 'tgl_kedaluwarsa' => $b->tgl_kedaluwarsa->toDateString(),
                 'sisa_hari' => (int) today()->diffInDays($b->tgl_kedaluwarsa, false),
                 'status' => $b->tgl_kedaluwarsa->lt(today()) ? 'lewat' : 'hampir',
             ])->values();
     }
 
-    /** Produk yang stok layak jualnya di bawah minimum lokasi ini. */
+    /** Produk yang stok layak jualnya di bawah minimum lokasi ini. Kosong di PDA selama diopname: masuk daftar saja sudah menunjukkan kisaran stoknya. */
     public function menipis(int $lokasiId)
     {
+        if (in_array($lokasiId, Opname::lokasiTersembunyi(), true)) {
+            return collect();
+        }
         $ada = $this->stok->ringkasPerProduk($lokasiId);
 
         return StokMinimum::with('produk.satuanDasar')->where('lokasi_id', $lokasiId)->get()
@@ -67,6 +75,7 @@ class StokInfoService
             'permintaan_menunggu' => $pusat ? PermintaanBarang::where('status', 'menunggu')->count() : PermintaanBarang::where('status', 'menunggu')->where('lokasi_id', $lokasiId)->count(),
             'hampir_ed' => $this->hampirEd($lokasiId)->count(),
             'menipis' => $this->menipis($lokasiId)->count(),
+            'opname_ulang' => OpnameBaris::where('status', 'hitung_ulang')->whereHas('opname', fn ($q) => $q->where('lokasi_id', $lokasiId)->where('status', 'berjalan'))->count(),
         ];
     }
 }

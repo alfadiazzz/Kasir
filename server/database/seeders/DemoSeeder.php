@@ -5,10 +5,12 @@ namespace Database\Seeders;
 use App\Enums\JenisPerangkat;
 use App\Enums\Peran;
 use App\Enums\Tingkat;
+use App\Models\BatchStok;
 use App\Models\Bon;
 use App\Models\Impor;
 use App\Models\Kategori;
 use App\Models\Lokasi;
+use App\Models\Opname;
 use App\Models\Pelanggan;
 use App\Models\Pengguna;
 use App\Models\Perangkat;
@@ -20,6 +22,7 @@ use App\Models\StokMinimum;
 use App\Models\Supplier;
 use App\Services\Bon\BonService;
 use App\Services\Bon\PelunasanService;
+use App\Services\Gudang\OpnameService;
 use App\Services\Gudang\PermintaanService;
 use App\Services\Gudang\SuratJalanService;
 use App\Services\HargaService;
@@ -101,6 +104,7 @@ class DemoSeeder extends Seeder
             if ($baru) {
                 $this->penjualanPembanding($lokasi, $staf, $produk);
             }
+            $this->opname($lokasi['MDN'], $staf['MDN'][0], $produk);
             Konteks::saat()->pengguna = $owner;
         });
     }
@@ -492,6 +496,38 @@ class DemoSeeder extends Seeder
     }
 
     /** Tahap 3: supplier, 2 surat jalan dalam perjalanan ke Ngawi, 1 permintaan barang, stok minimum. */
+    /** Opname "Barang pilihan" di Madiun: 4 barang dihitung, 2 berselisih, menunggu persetujuan pusat. */
+    private function opname(Lokasi $mdn, Pengguna $staf, array $produk): void
+    {
+        if (Opname::exists()) {
+            return;
+        }
+        $pda = Perangkat::firstOrCreate(['nama' => 'PDA Madiun'], ['jenis' => JenisPerangkat::Gudang, 'lokasi_id' => $mdn->id, 'terdaftar_pada' => now()]);
+        $k = Konteks::saat();
+        $k->pengguna = $staf;
+        $k->perangkat = $pda;
+        $layanan = app(OpnameService::class);
+        $stok = app(StokService::class);
+        $barang = array_slice(array_values(array_filter($produk, fn (Produk $p) => Jumlah::banding($stok->tersedia($p, $mdn->id), '5') >= 0)), 0, 4);
+        $o = $layanan->mulai($staf, $pda, 'pilihan', null);
+        foreach ($barang as $i => $p) {
+            $batch = BatchStok::where('lokasi_id', $mdn->id)->where('produk_id', $p->id)->where('jumlah', '>', 0)->orderBy('ed_kunci')->get();
+            $isi = $batch->groupBy('ed_kunci')->map(fn ($b) => ['tgl_kedaluwarsa' => $b[0]->tgl_kedaluwarsa?->toDateString()] + $b->pluck('jumlah', 'kondisi')->map(fn ($j) => (string) $j)->all())->values()->all();
+            $kondisi = $batch[0]->kondisi;
+            $isi[0][$kondisi] = match ($i) {
+                0 => Jumlah::kurang($isi[0][$kondisi], '1'),
+                1 => Jumlah::tambah($isi[0][$kondisi], '2'),
+                default => $isi[0][$kondisi],
+            };
+            $layanan->hitung($o, $staf, $pda, $p, $layanan->barang($o, $p)['penanda'], 'baru', $isi);
+        }
+        $layanan->tutup($o, $staf, $pda);
+        $beda = $o->hitungan()->where('selisih', '!=', 0)->get();
+        $layanan->alasan($o, $staf, $pda, $beda->map(fn ($h) => ['id' => $h->id, 'alasan' => $h->selisih < 0 ? 'hilang' : 'salah_hitung'])->all());
+        $layanan->kirim($o, $staf, $pda);
+        $k->perangkat = null;
+    }
+
     private function gudang(array $lokasi, array $staf, array $produk): void
     {
         if (Supplier::exists()) {

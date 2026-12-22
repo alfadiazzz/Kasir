@@ -1,0 +1,32 @@
+{
+    "data": {
+        "id": 5,
+        "jenis": "opname",
+        "status": "menunggu",
+        "lokasi": {
+            "id": 3,
+            "kode": "MDN",
+            "nama": "Cabang Madiun",
+            "jenis": "cabang",
+            "alamat": "Jl. Panglima Sudirman 88, Madiun",
+            "telepon": "0351-773365",
+            "aktif": true
+        },
+        "diminta_oleh": {
+            "id": 7,
+            "nama": "Andi"
+        },
+        "data": {
+            "opname_id": 1,
+            "nomor": "SO-MDN-261222-001",
+            "cakupan": "pilihan",
+            "kategori": null,
+            "dihitung": 4,
+            "berselisih": 2
+        },
+        "diputuskan_oleh": null,
+        "diputuskan_pada": null,
+        "catatan": null,
+        "dibuat_pada": "2026-12-22T22:09:35+07:00"
+    }
+}

@@ -156,7 +156,8 @@ class _Tombol extends StatelessWidget {
 }
 
 /// Pemilih ED bulan/tahun yang besar. Hasil = hari terakhir bulan itu ("2027-06-30"); ED barang umumnya ditulis bulan/tahun.
-Future<String?> pilihKedaluwarsa(BuildContext context, {String? awal}) {
+/// [bolehLewat]: opname juga menghitung barang yang sudah lewat tanggal.
+Future<String?> pilihKedaluwarsa(BuildContext context, {String? awal, bool bolehLewat = false}) {
   final now = DateTime.now();
   final mulai = awal != null ? DateTime.parse(awal) : DateTime(now.year + 1, now.month);
   var bulan = mulai.month;
@@ -169,7 +170,7 @@ Future<String?> pilihKedaluwarsa(BuildContext context, {String? awal}) {
         title: const Text('Tanggal kedaluwarsa'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            IconButton(tooltip: 'Tahun sebelumnya', onPressed: tahun > now.year ? () => atur(() => tahun--) : null, icon: const Icon(LucideIcons.chevronLeft)),
+            IconButton(tooltip: 'Tahun sebelumnya', onPressed: bolehLewat || tahun > now.year ? () => atur(() => tahun--) : null, icon: const Icon(LucideIcons.chevronLeft)),
             Text('$tahun', style: TemaTani.angkaBesar(ukuran: 28, warna: WarnaTani.arang900)),
             IconButton(tooltip: 'Tahun berikutnya', onPressed: () => atur(() => tahun++), icon: const Icon(LucideIcons.chevronRight)),
           ]),
@@ -204,6 +205,13 @@ Future<String?> pilihKedaluwarsa(BuildContext context, {String? awal}) {
 
 /// "2027-06-30" → "06/2027" (cara ED ditulis di kemasan).
 String teksEd(String? ed) => ed == null ? 'tanpa ED' : 'ED ${ed.substring(5, 7)}/${ed.substring(0, 4)}';
+
+/// Seperti [teksEd], ditambah harinya kalau bukan akhir bulan, supaya dua batch di bulan yang sama bisa dibedakan.
+String teksEdHari(String? ed) {
+  if (ed == null) return teksEd(ed);
+  final d = DateTime.parse(ed);
+  return d.day == DateTime(d.year, d.month + 1, 0).day ? teksEd(ed) : 'ED ${ed.substring(8)}/${ed.substring(5, 7)}/${ed.substring(0, 4)}';
+}
 
 /// Tombol utama PDA: lebar penuh, 56 px, selalu di bawah layar (desain §4.1).
 class TombolBawah extends StatelessWidget {

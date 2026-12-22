@@ -8,6 +8,7 @@ use App\Http\Resources\PenerimaanResource;
 use App\Http\Resources\ProdukResource;
 use App\Models\Kategori;
 use App\Models\Lokasi;
+use App\Models\Opname;
 use App\Models\Penerimaan;
 use App\Models\Produk;
 use App\Models\StokMinimum;
@@ -144,12 +145,16 @@ class GudangController extends Controller
 
     public function hampirEd(Request $request, StokInfoService $info)
     {
-        return ['data' => $info->hampirEd($this->lokasi($request))];
+        $lokasi = $this->lokasi($request);
+
+        return ['data' => $info->hampirEd($lokasi), 'disembunyikan' => in_array($lokasi, Opname::lokasiTersembunyi(), true)];
     }
 
     public function menipis(Request $request, StokInfoService $info)
     {
-        return ['data' => $info->menipis($this->lokasi($request))];
+        $lokasi = $this->lokasi($request);
+
+        return ['data' => $info->menipis($lokasi), 'disembunyikan' => in_array($lokasi, Opname::lokasiTersembunyi(), true)];
     }
 
     public function ringkasan(Request $request, StokInfoService $info)

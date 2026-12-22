@@ -51,6 +51,13 @@ void main() {
     await g.lokasi();
     await g.ringkasan();
     await g.daftarSuratJalan(arah: 'kembali');
+    final o = await g.opnameAktif();
+    if (o != null && o.status == 'berjalan') {
+      final belum = await g.belumOpname(o.id);
+      if (belum.isNotEmpty) await g.barangOpname(o.id, belum.first.produkId);
+    } else if (o != null) {
+      await g.selisihOpname(o.id);
+    }
     await g.daftarPermintaan(status: 'menunggu');
   }, skip: lewati);
 

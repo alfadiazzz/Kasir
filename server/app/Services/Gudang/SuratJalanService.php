@@ -6,6 +6,7 @@ use App\Exceptions\AturanBisnisException;
 use App\Exceptions\StokTidakCukupException;
 use App\Models\LogAktivitas;
 use App\Models\Lokasi;
+use App\Models\Opname;
 use App\Models\Pengguna;
 use App\Models\Perangkat;
 use App\Models\PermintaanBarang;
@@ -134,7 +135,8 @@ class SuratJalanService
                         ]);
                     }
                 } catch (StokTidakCukupException $e) {
-                    $kurang[] = $e->getMessage();
+                    $kurang[] = in_array($sj->asal_lokasi_id, Opname::lokasiTersembunyi(), true)
+                        ? "Stok {$e->namaProduk} tidak cukup untuk dikirim. Angka stok disembunyikan selama opname berjalan." : $e->getMessage();
                 }
             }
             if ($kurang) {

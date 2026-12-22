@@ -65,7 +65,7 @@ Cabang hanya berisi staf operasional. Tidak ada peran kepala cabang tersendiri. 
 | Barang masuk dari supplier | lihat | lihat | – | ✅ |
 | Kirim barang ke cabang | lihat | ✅ (buat permintaan) | minta barang | ✅ |
 | Terima kiriman | lihat | lihat | ✅ | ✅ (retur ke pusat) |
-| Stok opname | lihat | setujui selisih | ✅ | ✅ |
+| Stok opname | setujui selisih (K-601) | setujui selisih | ✅ | ✅ |
 | Katalog produk, satuan, barcode | ✅ | ✅ | – | tambah produk baru (draft) |
 | Harga pusat & harga langganan | ✅ | ✅ | – | – |
 | Ajukan perubahan harga cabang | – | – | ✅ | – |
@@ -186,9 +186,10 @@ Semua perubahan stok tercatat sebagai **mutasi** (jenis, jumlah, lokasi, batch, 
 - Cabang juga bisa **mengirim balik** barang ke pusat (misalnya barang mendekati kedaluwarsa) dengan alur yang sama.
 
 **d. Stok opname**
-- Buat sesi opname: semua barang atau per kategori/rak. Scan barang, isi jumlah fisik (per batch kalau ada kedaluwarsa).
-- Setelah sesi ditutup, sistem menampilkan **selisih** per barang (jumlah dan nilai rupiah).
-- Penyesuaian stok baru berlaku setelah **disetujui admin pusat**. **[usulan]** Selama sesi opname berjalan, penjualan tetap boleh, dan perhitungan selisih memakai stok pada saat barang di-scan. **[usulan]**
+- Buat sesi opname dari PDA: semua barang, per kategori, atau barang pilihan (hanya yang di-scan). Satu sesi berjalan per lokasi; beberapa PDA boleh menghitung bersama. Scan barang, isi jumlah fisik dan rusak (per tanggal kedaluwarsa). Selama menghitung, stok tercatat tidak ditampilkan (K-602).
+- Barang yang tercatat tetapi belum dihitung harus dijawab "Hitung sekarang" atau "Memang tidak ada" sebelum sesi ditutup (K-603).
+- Setelah sesi ditutup, sistem menampilkan **selisih** per barang, dan staf memilih alasannya. Nilai rupiah hanya tampil di Manajemen.
+- Penyesuaian stok baru berlaku setelah **disetujui admin pusat atau owner** (K-601), yang juga bisa mengembalikan barang tertentu untuk dihitung ulang. Selama sesi opname berjalan, penjualan tetap boleh, dan perhitungan selisih memakai stok pada saat barang dihitung.
 
 **e. Cek stok & kedaluwarsa**
 - Scan barang untuk melihat stok di lokasi ini dan di semua lokasi lain, beserta batch dan tanggal kedaluwarsa.
@@ -196,7 +197,7 @@ Semua perubahan stok tercatat sebagai **mutasi** (jenis, jumlah, lokasi, batch, 
 
 ### 7.11 Manajemen (owner & admin)
 - **Beranda owner (dibuka setiap malam):** omzet hari ini semua cabang dan per cabang, perbandingan dengan kemarin dan dengan hari yang sama minggu lalu, jumlah transaksi, status tutup kas (sudah atau belum, beserta selisih), dan jumlah persetujuan yang menunggu.
-- **Persetujuan:** perubahan harga cabang, bon melebihi batas, retur besar, selisih opname (admin). Notifikasi push ke HP.
+- **Persetujuan:** perubahan harga cabang, bon melebihi batas, retur besar, selisih opname (admin atau owner; notifikasinya hanya ke admin). Notifikasi push ke HP.
 - **Laporan:** penjualan per periode, per cabang, per produk, per kategori; produk terlaris; **laba kotor** (owner saja); piutang/bon; mutasi stok; nilai stok per lokasi; selisih opname; hampir kedaluwarsa; tutup kas. Bisa diekspor ke Excel.
 - Kelola katalog, harga, pelanggan, lokasi, akun, rekening transfer, dan pengaturan (aturan poin, syarat retur, ambang peringatan).
 

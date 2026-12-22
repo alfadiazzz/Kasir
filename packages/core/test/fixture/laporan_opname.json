@@ -1,0 +1,232 @@
+{
+    "data": {
+        "jenis": "opname",
+        "judul": "Selisih opname",
+        "dari": "2026-12-22",
+        "sampai": "2026-12-22",
+        "ringkasan": [
+            {
+                "label": "Barang berselisih",
+                "nilai": 2,
+                "tipe": "angka"
+            },
+            {
+                "label": "Nilai kurang",
+                "nilai": -31160,
+                "tipe": "rupiah"
+            },
+            {
+                "label": "Nilai lebih",
+                "nilai": 141040,
+                "tipe": "rupiah"
+            }
+        ],
+        "grafik": [
+            {
+                "judul": "Nilai kurang per lokasi",
+                "jenis": "batang",
+                "tipe": "rupiah",
+                "data": [
+                    {
+                        "label": "Cabang Madiun",
+                        "nilai": 31160
+                    }
+                ]
+            }
+        ],
+        "catatan": [
+            "Hanya opname yang sudah disetujui. Nilai menurut harga modal rata-rata saat disetujui.",
+            "Kurang dan lebih dihitung bersih per barang, jadi barang yang tertukar tanggal atau pindah ke stok rusak tidak ikut menambah keduanya."
+        ],
+        "tabel": [
+            {
+                "kunci": "bulanan",
+                "judul": "Per bulan dan lokasi",
+                "kolom": [
+                    {
+                        "kunci": "bulan",
+                        "judul": "Bulan",
+                        "tipe": "teks"
+                    },
+                    {
+                        "kunci": "lokasi",
+                        "judul": "Lokasi",
+                        "tipe": "teks"
+                    },
+                    {
+                        "kunci": "barang",
+                        "judul": "Barang berselisih",
+                        "tipe": "angka"
+                    },
+                    {
+                        "kunci": "kurang",
+                        "judul": "Nilai kurang",
+                        "tipe": "rupiah"
+                    },
+                    {
+                        "kunci": "lebih",
+                        "judul": "Nilai lebih",
+                        "tipe": "rupiah"
+                    },
+                    {
+                        "kunci": "nilai",
+                        "judul": "Selisih bersih",
+                        "tipe": "rupiah"
+                    }
+                ],
+                "jumlah_baris": 1,
+                "per_halaman": 50,
+                "baris": [
+                    {
+                        "bulan": "Desember 2026",
+                        "lokasi": "Cabang Madiun",
+                        "barang": 2,
+                        "kurang": -31160,
+                        "lebih": 141040,
+                        "nilai": 109880
+                    }
+                ]
+            },
+            {
+                "kunci": "alasan",
+                "judul": "Per alasan",
+                "kolom": [
+                    {
+                        "kunci": "alasan",
+                        "judul": "Alasan",
+                        "tipe": "teks"
+                    },
+                    {
+                        "kunci": "catatan",
+                        "judul": "Jumlah catatan",
+                        "tipe": "angka"
+                    },
+                    {
+                        "kunci": "nilai",
+                        "judul": "Nilai",
+                        "tipe": "rupiah"
+                    }
+                ],
+                "jumlah_baris": 2,
+                "per_halaman": 50,
+                "baris": [
+                    {
+                        "alasan": "Hilang",
+                        "catatan": 1,
+                        "nilai": -31160
+                    },
+                    {
+                        "alasan": "Salah hitung sebelumnya",
+                        "catatan": 1,
+                        "nilai": 141040
+                    }
+                ]
+            },
+            {
+                "kunci": "barang",
+                "judul": "Per barang",
+                "kolom": [
+                    {
+                        "kunci": "waktu",
+                        "judul": "Disetujui",
+                        "tipe": "waktu"
+                    },
+                    {
+                        "kunci": "nama",
+                        "judul": "Barang",
+                        "tipe": "teks"
+                    },
+                    {
+                        "kunci": "lokasi",
+                        "judul": "Lokasi",
+                        "tipe": "teks"
+                    },
+                    {
+                        "kunci": "kedaluwarsa",
+                        "judul": "Kedaluwarsa",
+                        "tipe": "tanggal"
+                    },
+                    {
+                        "kunci": "kondisi",
+                        "judul": "Kondisi",
+                        "tipe": "teks"
+                    },
+                    {
+                        "kunci": "sistem",
+                        "judul": "Tercatat",
+                        "tipe": "jumlah"
+                    },
+                    {
+                        "kunci": "fisik",
+                        "judul": "Fisik",
+                        "tipe": "jumlah"
+                    },
+                    {
+                        "kunci": "selisih",
+                        "judul": "Selisih",
+                        "tipe": "jumlah"
+                    },
+                    {
+                        "kunci": "satuan_dasar",
+                        "judul": "Satuan",
+                        "tipe": "teks"
+                    },
+                    {
+                        "kunci": "nilai",
+                        "judul": "Nilai",
+                        "tipe": "rupiah"
+                    },
+                    {
+                        "kunci": "alasan",
+                        "judul": "Alasan",
+                        "tipe": "teks"
+                    },
+                    {
+                        "kunci": "catatan",
+                        "judul": "Keterangan",
+                        "tipe": "teks"
+                    },
+                    {
+                        "kunci": "dokumen",
+                        "judul": "Dokumen",
+                        "tipe": "teks"
+                    }
+                ],
+                "jumlah_baris": 2,
+                "per_halaman": 50,
+                "baris": [
+                    {
+                        "waktu": "2026-12-22 22:09:36",
+                        "nama": "Decis 25 EC 100 ml",
+                        "lokasi": "Cabang Madiun",
+                        "kedaluwarsa": "2027-04-29",
+                        "kondisi": "Baik",
+                        "sistem": "28.000",
+                        "fisik": "27.000",
+                        "selisih": "-1.000",
+                        "satuan_dasar": "botol",
+                        "nilai": -31160,
+                        "alasan": "Hilang",
+                        "catatan": null,
+                        "dokumen": "SO-MDN-261222-001"
+                    },
+                    {
+                        "waktu": "2026-12-22 22:09:36",
+                        "nama": "Decis 25 EC 250 ml",
+                        "lokasi": "Cabang Madiun",
+                        "kedaluwarsa": "2027-08-04",
+                        "kondisi": "Baik",
+                        "sistem": "26.000",
+                        "fisik": "28.000",
+                        "selisih": "2.000",
+                        "satuan_dasar": "botol",
+                        "nilai": 141040,
+                        "alasan": "Salah hitung sebelumnya",
+                        "catatan": null,
+                        "dokumen": "SO-MDN-261222-001"
+                    }
+                ]
+            }
+        ]
+    }
+}
