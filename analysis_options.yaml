@@ -1,0 +1,4 @@
+# Aturan lint ada di tiap paket. Di sini hanya mengeluarkan salinan paket Swift yang dibuat `flutter pub get` di Mac.
+analyzer:
+  exclude:
+    - build/**

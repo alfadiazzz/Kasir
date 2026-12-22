@@ -118,6 +118,12 @@ class ApiKasir {
   // Persetujuan
   Future<List<Persetujuan>> persetujuanMenunggu() async => _data(await _api.get('/persetujuan', query: {'status': 'menunggu'})).map(Persetujuan.dariJson).toList();
 
+  /// Keputusan yang sudah lewat, terbaru dulu. Mengembalikan isi halaman dan apakah masih ada lagi.
+  Future<(List<Persetujuan>, bool)> riwayatPersetujuan(int halaman) async {
+    final r = await _api.get('/persetujuan', query: {'status': 'riwayat', 'page': halaman});
+    return (_data(r).map(Persetujuan.dariJson).toList(), halaman < ((r['meta'] as Map)['last_page'] as int));
+  }
+
   Future<void> setujui(int id, {String? catatan}) => _api.post('/persetujuan/$id/setujui', data: {'catatan': ?catatan});
 
   Future<void> tolak(int id, {String? catatan}) => _api.post('/persetujuan/$id/tolak', data: {'catatan': ?catatan});

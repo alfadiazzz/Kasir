@@ -13,10 +13,11 @@ final berandaProvider = FutureProvider.autoDispose.family<Beranda, String?>((ref
 
 /// Beranda owner (desain §5.2): omzet, per cabang, lalu tiga hal yang perlu dilihat.
 class LayarBeranda extends ConsumerStatefulWidget {
-  const LayarBeranda({super.key, required this.sesi, required this.bukaPersetujuan});
+  const LayarBeranda({super.key, required this.sesi, required this.bukaPersetujuan, required this.bukaLaporan});
 
   final StatusSesi sesi;
   final VoidCallback bukaPersetujuan;
+  final ValueChanged<String> bukaLaporan;
 
   @override
   ConsumerState<LayarBeranda> createState() => _LayarBerandaState();
@@ -110,7 +111,7 @@ class _LayarBerandaState extends ConsumerState<LayarBeranda> {
         if (widget.sesi.boleh('persetujuan.lihat')) _Tautan(LucideIcons.clipboardCheck, '${b.menunggu} menunggu persetujuan', widget.bukaPersetujuan, penting: b.menunggu > 0),
         if (widget.sesi.boleh('bon.laporan'))
           _Tautan(LucideIcons.receipt, 'Piutang total ${FormatTani.rupiah(b.piutang)}', () => bukaLayar(context, LayarBonManajemen(sesi: widget.sesi))),
-        _Tautan(LucideIcons.hourglass, '${b.hampirEd} barang hampir kedaluwarsa', null, penting: b.hampirEd > 0),
+        _Tautan(LucideIcons.hourglass, '${b.hampirEd} barang hampir kedaluwarsa', widget.sesi.boleh('laporan.lihat') ? () => widget.bukaLaporan('hampir-ed') : null, penting: b.hampirEd > 0),
       ]),
     );
     final maks = b.cabang.fold(0, (m, c) => c.omzet > m ? c.omzet : m);

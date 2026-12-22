@@ -28,7 +28,7 @@ class _Api extends ApiKasir {
   }
 
   @override
-  Future<void> setujui(int id, {String? catatan}) async => panggilan.add('setujui:$id');
+  Future<void> setujui(int id, {String? catatan}) async => panggilan.add('setujui:$id:$catatan');
 
   @override
   Future<List<Pelanggan>> daftarPelanggan({String? cari}) async => _l('pelanggan_cari').map(Pelanggan.dariJson).toList();
@@ -78,8 +78,12 @@ void main() {
     expect(find.text('Hanya Owner yang dapat memutuskan.'), findsNWidgets(3));
     await t.tap(find.text('Setujui'));
     await t.pumpAndSettle();
+    expect(api.panggilan, isEmpty, reason: 'catatan opsional ditanyakan dulu');
+    await t.enterText(find.byType(TextField), 'barang masih utuh');
+    await t.tap(find.widgetWithText(FilledButton, 'Setujui').last);
+    await t.pumpAndSettle();
     final retur = _l('persetujuan_menunggu').firstWhere((x) => x['jenis'] == 'retur');
-    expect(api.panggilan, ['setujui:${retur['id']}']);
+    expect(api.panggilan, ['setujui:${retur['id']}:barang masih utuh']);
   });
 
   testWidgets('Persetujuan: Owner memutuskan bon; daftar diperbarui otomatis', (t) async {

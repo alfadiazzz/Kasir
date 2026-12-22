@@ -1,0 +1,209 @@
+{
+ "data": {
+  "jenis": "penjualan",
+  "judul": "Penjualan",
+  "dari": "2026-12-22",
+  "sampai": "2026-12-22",
+  "ringkasan": [
+   {
+    "label": "Omzet",
+    "nilai": 7940000,
+    "tipe": "rupiah"
+   },
+   {
+    "label": "Transaksi",
+    "nilai": 40,
+    "tipe": "angka"
+   },
+   {
+    "label": "Rata-rata per transaksi",
+    "nilai": 198500,
+    "tipe": "rupiah"
+   },
+   {
+    "label": "Penjualan",
+    "nilai": 7940000,
+    "tipe": "rupiah"
+   },
+   {
+    "label": "Retur",
+    "nilai": 0,
+    "tipe": "rupiah"
+   },
+   {
+    "label": "Tunai",
+    "nilai": 7508000,
+    "tipe": "rupiah"
+   },
+   {
+    "label": "Transfer",
+    "nilai": 0,
+    "tipe": "rupiah"
+   },
+   {
+    "label": "Bon",
+    "nilai": 432000,
+    "tipe": "rupiah"
+   }
+  ],
+  "grafik": [
+   {
+    "judul": "Omzet per hari",
+    "jenis": "garis",
+    "tipe": "rupiah",
+    "data": [
+     {
+      "label": "2026-12-22",
+      "nilai": 7940000
+     }
+    ]
+   },
+   {
+    "judul": "Omzet per cabang",
+    "jenis": "batang",
+    "tipe": "rupiah",
+    "data": [
+     {
+      "label": "Cabang Caruban",
+      "nilai": 2195000
+     },
+     {
+      "label": "Cabang Ngawi",
+      "nilai": 2187000
+     },
+     {
+      "label": "Cabang Maospati",
+      "nilai": 1781000
+     },
+     {
+      "label": "Cabang Madiun",
+      "nilai": 1777000
+     }
+    ]
+   }
+  ],
+  "catatan": [],
+  "tabel": [
+   {
+    "kunci": "hari",
+    "judul": "Per hari",
+    "kolom": [
+     {
+      "kunci": "tanggal",
+      "judul": "Tanggal",
+      "tipe": "tanggal"
+     },
+     {
+      "kunci": "omzet",
+      "judul": "Omzet",
+      "tipe": "rupiah"
+     },
+     {
+      "kunci": "penjualan",
+      "judul": "Penjualan",
+      "tipe": "rupiah"
+     },
+     {
+      "kunci": "retur",
+      "judul": "Retur",
+      "tipe": "rupiah"
+     },
+     {
+      "kunci": "transaksi",
+      "judul": "Transaksi",
+      "tipe": "angka"
+     },
+     {
+      "kunci": "rata",
+      "judul": "Rata-rata per transaksi",
+      "tipe": "rupiah"
+     }
+    ],
+    "jumlah_baris": 1,
+    "per_halaman": 50,
+    "baris": [
+     {
+      "tanggal": "2026-12-22",
+      "omzet": 7940000,
+      "penjualan": 7940000,
+      "retur": 0,
+      "transaksi": 40,
+      "rata": 198500
+     }
+    ]
+   },
+   {
+    "kunci": "cabang",
+    "judul": "Per cabang",
+    "kolom": [
+     {
+      "kunci": "lokasi",
+      "judul": "Cabang",
+      "tipe": "teks"
+     },
+     {
+      "kunci": "omzet",
+      "judul": "Omzet",
+      "tipe": "rupiah"
+     },
+     {
+      "kunci": "penjualan",
+      "judul": "Penjualan",
+      "tipe": "rupiah"
+     },
+     {
+      "kunci": "retur",
+      "judul": "Retur",
+      "tipe": "rupiah"
+     },
+     {
+      "kunci": "transaksi",
+      "judul": "Transaksi",
+      "tipe": "angka"
+     },
+     {
+      "kunci": "rata",
+      "judul": "Rata-rata per transaksi",
+      "tipe": "rupiah"
+     }
+    ],
+    "jumlah_baris": 4,
+    "per_halaman": 50,
+    "baris": [
+     {
+      "lokasi": "Cabang Caruban",
+      "omzet": 2195000,
+      "penjualan": 2195000,
+      "retur": 0,
+      "transaksi": 10,
+      "rata": 219500
+     },
+     {
+      "lokasi": "Cabang Ngawi",
+      "omzet": 2187000,
+      "penjualan": 2187000,
+      "retur": 0,
+      "transaksi": 10,
+      "rata": 218700
+     },
+     {
+      "lokasi": "Cabang Maospati",
+      "omzet": 1781000,
+      "penjualan": 1781000,
+      "retur": 0,
+      "transaksi": 10,
+      "rata": 178100
+     },
+     {
+      "lokasi": "Cabang Madiun",
+      "omzet": 1777000,
+      "penjualan": 1777000,
+      "retur": 0,
+      "transaksi": 10,
+      "rata": 177700
+     }
+    ]
+   }
+  ]
+ }
+}

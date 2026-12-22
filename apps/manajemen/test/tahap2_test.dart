@@ -79,6 +79,8 @@ void main() {
     expect(find.text('Regent 50 SC (botol)'), findsOneWidget);
     await t.tap(find.text('Setujui'));
     await t.pumpAndSettle();
+    await t.tap(find.widgetWithText(FilledButton, 'Setujui').last); // dialog catatan opsional
+    await t.pumpAndSettle();
     expect(api.panggilan, ['setujui:1']);
     expect(find.text('Tidak ada yang menunggu persetujuan.'), findsOneWidget);
   });

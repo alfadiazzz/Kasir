@@ -21,11 +21,36 @@ abstract final class FormatTani {
   /// Jumlah desimal dari server ("2.500", "12.000") → "2,5", "12".
   /// Server mengirim jumlah sebagai string berdesimal titik, 3 angka.
   static String jumlah(String dariServer) {
+    if (dariServer.startsWith('-')) return '-${jumlah(dariServer.substring(1))}'; // "-0.500" tidak boleh kehilangan minusnya
     final bagian = dariServer.split('.');
     final bulat = ribuan(int.parse(bagian[0]));
     if (bagian.length == 1) return bulat;
     final pecahan = bagian[1].replaceFirst(RegExp(r'0+$'), '');
     return pecahan.isEmpty ? bulat : '$bulat,$pecahan';
+  }
+
+  /// Sel laporan dari server menurut tipenya (rupiah, angka, jumlah, persen, tanggal, waktu, teks). Kosong = "–".
+  static String menurutTipe(Object? nilai, String tipe) {
+    if (nilai == null || nilai == '') return '–';
+    String dua(int n) => '$n'.padLeft(2, '0');
+    String tgl(DateTime d) => '${dua(d.day)}-${dua(d.month)}-${d.year}';
+    switch (tipe) {
+      case 'rupiah':
+        return rupiah((nilai as num).toInt());
+      case 'angka':
+        return ribuan((nilai as num).toInt());
+      case 'jumlah':
+        return jumlah('$nilai');
+      case 'persen':
+        return '$nilai%';
+      case 'tanggal':
+        return tgl(DateTime.parse('$nilai'));
+      case 'waktu':
+        final d = DateTime.parse('$nilai').toLocal();
+        return '${tgl(d)} ${dua(d.hour)}.${dua(d.minute)}';
+      default:
+        return '$nilai';
+    }
   }
 
   /// Masukan pengguna "Rp1.250.000" / "1.250.000" / "1250000" → 1250000.

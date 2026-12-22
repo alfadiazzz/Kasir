@@ -1,3 +1,4 @@
+import '../format/format.dart';
 import 'tahap2.dart';
 
 /// Model Tahap 5 (beranda owner & laporan). Uang = int Rupiah; jumlah = string desimal.
@@ -100,4 +101,75 @@ class DetailCabang {
   final Map<String, int> metode;
   final List<ProdukTerlaris> terlaris;
   final List<SesiKas> kas;
+}
+
+/// Satu jenis laporan yang boleh dibuka pengguna ini. Filter: periode, lokasi, kategori.
+class JenisLaporan {
+  JenisLaporan.dariJson(Map<String, dynamic> j)
+      : jenis = j['jenis'] as String,
+        judul = j['judul'] as String,
+        filter = (j['filter'] as List).cast<String>().toSet();
+
+  final String jenis;
+  final String judul;
+  final Set<String> filter;
+}
+
+class KolomLaporan {
+  KolomLaporan.dariJson(Map<String, dynamic> j)
+      : kunci = j['kunci'] as String,
+        judul = j['judul'] as String,
+        tipe = j['tipe'] as String;
+
+  final String kunci;
+  final String judul;
+  final String tipe;
+
+  bool get angka => const {'rupiah', 'angka', 'jumlah', 'persen'}.contains(tipe);
+}
+
+class TabelLaporan {
+  TabelLaporan.dariJson(Map<String, dynamic> j)
+      : kunci = j['kunci'] as String,
+        judul = j['judul'] as String,
+        kolom = _daftar(j['kolom']).map(KolomLaporan.dariJson).toList(),
+        jumlahBaris = j['jumlah_baris'] as int,
+        perHalaman = j['per_halaman'] as int,
+        baris = _daftar(j['baris']);
+
+  final String kunci;
+  final String judul;
+  final List<KolomLaporan> kolom;
+  final int jumlahBaris;
+  final int perHalaman;
+
+  /// Satu halaman; `penting: true` = perlu dilihat (mis. selisih kas besar).
+  final List<Map<String, dynamic>> baris;
+}
+
+class GrafikLaporan {
+  GrafikLaporan.dariJson(Map<String, dynamic> j)
+      : judul = j['judul'] as String,
+        garis = j['jenis'] == 'garis',
+        tipe = j['tipe'] as String,
+        data = [for (final d in _daftar(j['data'])) (d['label'] as String, num.parse('${d['nilai']}'))];
+
+  final String judul;
+  final bool garis;
+  final String tipe;
+  final List<(String, num)> data;
+}
+
+/// Semua laporan berbentuk sama, jadi cukup satu layar. Server yang menentukan isi, kolom, dan urutannya.
+class Laporan {
+  Laporan.dariJson(Map<String, dynamic> j)
+      : ringkasan = [for (final r in _daftar(j['ringkasan'])) (r['label'] as String, FormatTani.menurutTipe(r['nilai'], r['tipe'] as String))],
+        grafik = _daftar(j['grafik']).map(GrafikLaporan.dariJson).toList(),
+        catatan = (j['catatan'] as List).cast<String>(),
+        tabel = _daftar(j['tabel']).map(TabelLaporan.dariJson).toList();
+
+  final List<(String, String)> ringkasan;
+  final List<GrafikLaporan> grafik;
+  final List<String> catatan;
+  final List<TabelLaporan> tabel;
 }

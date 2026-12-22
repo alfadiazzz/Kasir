@@ -31,6 +31,7 @@ class LayarPersetujuan extends ConsumerStatefulWidget {
 
 class _LayarPersetujuanState extends ConsumerState<LayarPersetujuan> {
   final _sibuk = <int>{};
+  bool _riwayat = false;
   Timer? _timer;
 
   @override
@@ -46,15 +47,13 @@ class _LayarPersetujuanState extends ConsumerState<LayarPersetujuan> {
   }
 
   Future<void> _putuskan(Persetujuan p, {required bool setuju}) async {
-    String? catatan;
-    if (!setuju) {
-      catatan = await showDialog<String>(context: context, builder: (_) => const _DialogCatatan());
-      if (catatan == null || !mounted) return;
-    }
+    final catatan = await showDialog<String>(context: context, builder: (_) => _DialogCatatan(setuju: setuju));
+    if (catatan == null || !mounted) return;
     setState(() => _sibuk.add(p.id));
     final api = ref.read(apiKasirProvider);
     final ok = await jalankan(context, () async {
-      setuju ? await api.setujui(p.id) : await api.tolak(p.id, catatan: catatan!.isEmpty ? null : catatan);
+      final isi = catatan.isEmpty ? null : catatan;
+      setuju ? await api.setujui(p.id, catatan: isi) : await api.tolak(p.id, catatan: isi);
       return true;
     }, sukses: setuju ? _pesanSetuju[p.jenis] ?? 'Disetujui.' : 'Ditolak.');
     if (!mounted) return;
@@ -63,7 +62,19 @@ class _LayarPersetujuanState extends ConsumerState<LayarPersetujuan> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          child: SegmentedButton<bool>(
+            segments: const [ButtonSegment(value: false, label: Text('Menunggu')), ButtonSegment(value: true, label: Text('Riwayat'))],
+            selected: {_riwayat},
+            onSelectionChanged: (s) => setState(() => _riwayat = s.single),
+          ),
+        ),
+        Expanded(child: _riwayat ? const _Riwayat() : _menunggu()),
+      ]);
+
+  Widget _menunggu() {
     final d = ref.watch(persetujuanMenungguProvider);
     return RefreshIndicator(
       onRefresh: () async => ref.refresh(persetujuanMenungguProvider.future),
@@ -91,8 +102,66 @@ class _LayarPersetujuanState extends ConsumerState<LayarPersetujuan> {
   }
 }
 
+/// Keputusan yang sudah lewat: siapa memutuskan, kapan, dan catatannya. Terbaru dulu, 50 per muat.
+class _Riwayat extends ConsumerStatefulWidget {
+  const _Riwayat();
+
+  @override
+  ConsumerState<_Riwayat> createState() => _RiwayatState();
+}
+
+class _RiwayatState extends ConsumerState<_Riwayat> {
+  final _isi = <Persetujuan>[];
+  int _halaman = 0;
+  bool _adaLagi = false;
+  bool _memuat = true;
+  String? _galat;
+
+  @override
+  void initState() {
+    super.initState();
+    _muat(1);
+  }
+
+  Future<void> _muat(int halaman) async {
+    if (halaman > 1) setState(() => _memuat = true);
+    try {
+      final (l, lagi) = await ref.read(apiKasirProvider).riwayatPersetujuan(halaman);
+      if (!mounted) return;
+      setState(() {
+        if (halaman == 1) _isi.clear();
+        _isi.addAll(l);
+        _halaman = halaman;
+        _adaLagi = lagi;
+        _galat = null;
+        _memuat = false;
+      });
+    } on GalatApi catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _galat = e.pesan;
+        _memuat = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => RefreshIndicator(
+        onRefresh: () => _muat(1),
+        child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.all(16), children: [
+          if (_galat != null) KotakGalat(_galat!, aksi: () => _muat(_halaman + 1), labelAksi: 'Coba lagi'),
+          if (!_memuat && _isi.isEmpty && _galat == null) const Padding(padding: EdgeInsets.only(top: 80), child: StatusKosong(pesan: 'Belum ada keputusan.')),
+          for (final p in _isi) Padding(padding: const EdgeInsets.only(bottom: 12), child: KartuPersetujuan(persetujuan: p)),
+          if (_memuat) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
+          if (_adaLagi && !_memuat) OutlinedButton(onPressed: () => _muat(_halaman + 1), child: const Text('Muat lebih banyak')),
+        ]),
+      );
+}
+
 class _DialogCatatan extends StatefulWidget {
-  const _DialogCatatan();
+  const _DialogCatatan({required this.setuju});
+
+  final bool setuju;
 
   @override
   State<_DialogCatatan> createState() => _DialogCatatanState();
@@ -109,11 +178,11 @@ class _DialogCatatanState extends State<_DialogCatatan> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: const Text('Tolak permintaan'),
+        title: Text(widget.setuju ? 'Setujui permintaan' : 'Tolak permintaan'),
         content: TextField(controller: _c, autofocus: true, decoration: const InputDecoration(labelText: 'Catatan untuk kasir (opsional)')),
         actions: [
           TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Batal')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(_c.text.trim()), child: const Text('Tolak')),
+          FilledButton(onPressed: () => Navigator.of(context).pop(_c.text.trim()), child: Text(widget.setuju ? 'Setujui' : 'Tolak')),
         ],
       );
 }

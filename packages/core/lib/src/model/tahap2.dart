@@ -289,7 +289,7 @@ class TokenOtorisasi {
 }
 
 class Persetujuan {
-  const Persetujuan({required this.id, required this.jenis, required this.status, required this.data, required this.pemohon, required this.dibuatPada, this.namaLokasi, this.catatan});
+  const Persetujuan({required this.id, required this.jenis, required this.status, required this.data, required this.pemohon, required this.dibuatPada, this.namaLokasi, this.catatan, this.pemutus, this.diputuskanPada});
 
   factory Persetujuan.dariJson(Map<String, dynamic> j) => Persetujuan(
         id: j['id'] as int,
@@ -299,6 +299,8 @@ class Persetujuan {
         pemohon: _peta(j['diminta_oleh'])['nama'] as String? ?? '-',
         namaLokasi: j['lokasi'] is Map ? _peta(j['lokasi'])['nama'] as String? : null,
         catatan: j['catatan'] as String?,
+        pemutus: j['diputuskan_oleh'] is Map ? _peta(j['diputuskan_oleh'])['nama'] as String? : null,
+        diputuskanPada: j['diputuskan_pada'] == null ? null : DateTime.parse(j['diputuskan_pada'] as String),
         dibuatPada: DateTime.parse(j['dibuat_pada'] as String),
       );
 
@@ -309,6 +311,8 @@ class Persetujuan {
   final String pemohon;
   final String? namaLokasi;
   final String? catatan;
+  final String? pemutus;
+  final DateTime? diputuskanPada;
   final DateTime dibuatPada;
 }
 

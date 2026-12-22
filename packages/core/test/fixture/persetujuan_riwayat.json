@@ -1,0 +1,147 @@
+{
+ "data": [
+  {
+   "id": 3,
+   "jenis": "harga_cabang",
+   "status": "disetujui",
+   "lokasi": {
+    "id": 3,
+    "kode": "MDN",
+    "nama": "Cabang Madiun",
+    "jenis": "cabang",
+    "alamat": "Jl. Panglima Sudirman 88, Madiun",
+    "telepon": "0351-704722",
+    "aktif": true
+   },
+   "diminta_oleh": {
+    "id": 7,
+    "nama": "Andi"
+   },
+   "data": {
+    "satuan_produk_id": 5,
+    "produk_id": 3,
+    "nama_produk": "Regent 50 SC 100 ml",
+    "satuan": "botol",
+    "tingkat": "langganan",
+    "harga_lama": 50000,
+    "harga_baru": 48000,
+    "alasan": "Pelanggan tetap minta harga lebih murah",
+    "berlaku_sampai": null
+   },
+   "diputuskan_oleh": {
+    "id": 1,
+    "nama": "Pak Syahrial"
+   },
+   "diputuskan_pada": "2026-12-22T19:06:05+07:00",
+   "catatan": "sampai akhir bulan saja",
+   "dibuat_pada": "2026-12-22T19:05:39+07:00"
+  },
+  {
+   "id": 2,
+   "jenis": "harga_cabang",
+   "status": "disetujui",
+   "lokasi": {
+    "id": 4,
+    "kode": "CRB",
+    "nama": "Cabang Caruban",
+    "jenis": "cabang",
+    "alamat": "Jl. Raya Caruban 45",
+    "telepon": "0351-779702",
+    "aktif": true
+   },
+   "diminta_oleh": {
+    "id": 9,
+    "nama": "Budi"
+   },
+   "data": {
+    "satuan_produk_id": 20,
+    "produk_id": 12,
+    "nama_produk": "Gramoxone 276 SL 1 L",
+    "satuan": "botol",
+    "tingkat": "eceran",
+    "harga_lama": 92000,
+    "harga_baru": 89000,
+    "alasan": "Promo musim tanam",
+    "berlaku_sampai": "2026-12-25"
+   },
+   "diputuskan_oleh": {
+    "id": 1,
+    "nama": "Pak Syahrial"
+   },
+   "diputuskan_pada": "2026-12-22T19:05:39+07:00",
+   "catatan": null,
+   "dibuat_pada": "2026-12-22T19:05:39+07:00"
+  },
+  {
+   "id": 1,
+   "jenis": "harga_cabang",
+   "status": "disetujui",
+   "lokasi": {
+    "id": 2,
+    "kode": "NGW",
+    "nama": "Cabang Ngawi",
+    "jenis": "cabang",
+    "alamat": "Jl. Yos Sudarso 12, Ngawi",
+    "telepon": "0351-710620",
+    "aktif": true
+   },
+   "diminta_oleh": {
+    "id": 5,
+    "nama": "Rina"
+   },
+   "data": {
+    "satuan_produk_id": 1,
+    "produk_id": 1,
+    "nama_produk": "Decis 25 EC 100 ml",
+    "satuan": "botol",
+    "tingkat": "eceran",
+    "harga_lama": 38000,
+    "harga_baru": 36000,
+    "alasan": "Toko sebelah jual Rp36.000",
+    "berlaku_sampai": null
+   },
+   "diputuskan_oleh": {
+    "id": 1,
+    "nama": "Pak Syahrial"
+   },
+   "diputuskan_pada": "2026-12-22T19:05:39+07:00",
+   "catatan": "Oke, ikuti pasar.",
+   "dibuat_pada": "2026-12-22T19:05:39+07:00"
+  }
+ ],
+ "links": {
+  "first": "http://127.0.0.1:8012/api/v1/persetujuan?page=1",
+  "last": "http://127.0.0.1:8012/api/v1/persetujuan?page=1",
+  "prev": null,
+  "next": null
+ },
+ "meta": {
+  "current_page": 1,
+  "from": 1,
+  "last_page": 1,
+  "links": [
+   {
+    "url": null,
+    "label": "pagination.previous",
+    "page": null,
+    "active": false
+   },
+   {
+    "url": "http://127.0.0.1:8012/api/v1/persetujuan?page=1",
+    "label": "1",
+    "page": 1,
+    "active": true
+   },
+   {
+    "url": null,
+    "label": "pagination.next",
+    "page": null,
+    "active": false
+   }
+  ],
+  "path": "http://127.0.0.1:8012/api/v1/persetujuan",
+  "per_page": 50,
+  "to": 3,
+  "total": 3
+ }
+}
