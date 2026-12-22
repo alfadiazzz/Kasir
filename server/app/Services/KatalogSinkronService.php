@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\Tingkat;
 use App\Models\HargaCabang;
 use App\Models\MutasiStok;
+use App\Models\Opname;
 use App\Models\Perangkat;
 use App\Models\Produk;
 use App\Models\SatuanProduk;
@@ -43,7 +44,7 @@ class KatalogSinkronService
         $lanjut = $halaman->count() > $batas ? $halaman[$batas - 1]->id : null;
         $halaman = $halaman->take($batas);
 
-        $stok = $this->stok->ringkasPerProduk($lokasiId);
+        $stok = in_array($lokasiId, Opname::lokasiTersembunyi(), true) ? null : $this->stok->ringkasPerProduk($lokasiId);
         $cabang = HargaCabang::where('lokasi_id', $lokasiId)->berlakuPada($sekarang)
             ->orderByDesc('berlaku_mulai')->orderByDesc('id')->get()->groupBy('satuan_produk_id');
         $produk = $halaman->map(fn (Produk $p) => $this->petakan($p, $lokasiId, $sekarang, $cabang, $stok))->values()->all();
@@ -95,7 +96,7 @@ class KatalogSinkronService
         ])->filter()->sort()->first();
     }
 
-    private function petakan(Produk $p, int $lokasiId, Carbon $waktu, $cabang, array $stok): array
+    private function petakan(Produk $p, int $lokasiId, Carbon $waktu, $cabang, ?array $stok): array
     {
         return [
             'id' => $p->id,
@@ -106,7 +107,7 @@ class KatalogSinkronService
             'kategori' => $p->kategori?->nama,
             'dijual_curah' => $p->dijual_curah,
             'punya_kedaluwarsa' => $p->punya_kedaluwarsa,
-            'stok' => $stok[$p->id]['jumlah'] ?? '0.000',
+            'stok' => $stok === null ? null : ($stok[$p->id]['jumlah'] ?? '0.000'),
             'ed_terdekat' => $stok[$p->id]['ed_terdekat'] ?? null,
             'satuan' => $p->satuan->map(function (SatuanProduk $s) use ($p, $lokasiId, $waktu, $cabang) {
                 $s->setRelation('produk', $p);

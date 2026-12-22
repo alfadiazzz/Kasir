@@ -4,6 +4,8 @@ import 'package:tani99_core/tani99_core.dart';
 
 import '../umum.dart';
 
+const _disembunyikan = 'Angka stok disembunyikan selama opname berjalan.';
+
 /// Cek stok (prd §7.10e): scan → stok di lokasi ini dan semua lokasi, per batch ED dan kondisi.
 class LayarCekStok extends ConsumerStatefulWidget {
   const LayarCekStok({super.key});
@@ -14,7 +16,7 @@ class LayarCekStok extends ConsumerStatefulWidget {
 
 class _LayarCekStokState extends ConsumerState<LayarCekStok> {
   HasilScan? _produk;
-  (List<BatchStokInfo>, List<Map<String, dynamic>>)? _stok;
+  (List<BatchStokInfo>, List<Map<String, dynamic>>, Map<int, String>)? _stok;
 
   Future<void> _scan(String kode) async {
     final api = ref.read(apiGudangProvider);
@@ -54,9 +56,15 @@ class _LayarCekStokState extends ConsumerState<LayarCekStok> {
               Card(
                 child: ListTile(
                   title: const Text('Di lokasi ini'),
-                  trailing: Text('${Mili.teks(total(s.$1.where((b) => b.lokasiId == lokasiSaya)))} $satuan', style: TemaTani.angkaBesar(ukuran: 28)),
+                  subtitle: s.$3.containsKey(lokasiSaya) ? const Text(_disembunyikan) : null,
+                  trailing: s.$3.containsKey(lokasiSaya)
+                      ? const Icon(LucideIcons.eyeOff)
+                      : Text('${Mili.teks(total(s.$1.where((b) => b.lokasiId == lokasiSaya)))} $satuan', style: TemaTani.angkaBesar(ukuran: 28)),
                 ),
               ),
+              for (final l in s.$3.entries)
+                if (l.key != lokasiSaya)
+                  ListTile(contentPadding: EdgeInsets.zero, title: Text(l.value), subtitle: const Text(_disembunyikan), trailing: const Icon(LucideIcons.eyeOff)),
               for (final l in {for (final b in s.$1) b.lokasiId: b.namaLokasi}.entries) ...[
                 Padding(padding: const EdgeInsets.only(top: 12), child: Text(l.value, style: Theme.of(context).textTheme.titleMedium)),
                 for (final b in s.$1.where((b) => b.lokasiId == l.key))
@@ -105,18 +113,20 @@ class LayarInfoStok extends ConsumerWidget {
         builder: (_, s) {
           if (s.hasError) return KotakGalat(s.error.toString());
           if (!s.hasData) return const Center(child: CircularProgressIndicator());
-          if (s.data!.isEmpty) return StatusKosong(pesan: jenis == JenisInfo.hampirEd ? 'Tidak ada barang yang hampir kedaluwarsa.' : 'Tidak ada stok di bawah minimum.');
-          return ListView.separated(
-            itemCount: s.data!.length,
+          final (daftar, sembunyi) = s.data!;
+          if (sembunyi && jenis == JenisInfo.menipis) return const StatusKosong(pesan: _disembunyikan);
+          if (daftar.isEmpty) return StatusKosong(pesan: jenis == JenisInfo.hampirEd ? 'Tidak ada barang yang hampir kedaluwarsa.' : 'Tidak ada stok di bawah minimum.');
+          final isi = ListView.separated(
+            itemCount: daftar.length,
             separatorBuilder: (_, _) => const Divider(height: 1),
             itemBuilder: (_, i) {
-              final x = s.data![i];
+              final x = daftar[i];
               final bahaya = x.status == 'lewat' || x.status == 'habis';
               return ListTile(
                 title: Text(x.nama),
                 subtitle: Text(jenis == JenisInfo.hampirEd
-                    ? '${FormatTani.jumlah(x.jumlah)} ${x.satuanDasar} · ${teksEd(x.kedaluwarsa)}'
-                    : 'Sisa ${FormatTani.jumlah(x.jumlah)} ${x.satuanDasar} · minimum ${FormatTani.jumlah(x.minimum ?? '0')}'),
+                    ? '${x.jumlah == null ? '' : '${FormatTani.jumlah(x.jumlah!)} ${x.satuanDasar} · '}${teksEd(x.kedaluwarsa)}'
+                    : 'Sisa ${FormatTani.jumlah(x.jumlah ?? '0')} ${x.satuanDasar} · minimum ${FormatTani.jumlah(x.minimum ?? '0')}'),
                 trailing: BadgeStatus(
                   switch (x.status) {
                     'lewat' => 'Kedaluwarsa',
@@ -129,6 +139,12 @@ class LayarInfoStok extends ConsumerWidget {
               );
             },
           );
+          if (!sembunyi) return isi;
+          return Column(children: [
+            const ListTile(leading: Icon(LucideIcons.eyeOff), title: Text(_disembunyikan)),
+            const Divider(height: 1),
+            Expanded(child: isi),
+          ]);
         },
       ),
     );

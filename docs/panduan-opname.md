@@ -30,4 +30,4 @@ Boleh berhenti kapan saja. Hitungan yang sudah disimpan tidak hilang, dan PDA la
 2. PDA menampilkan selisih: **merah** kurang, **biru** lebih. Pilih alasannya dengan jujur, lalu **Kirim ke pusat**.
 3. Stok baru berubah setelah pusat menyetujui. Kalau ada barang yang diminta **dihitung ulang**, angkanya muncul di menu Stok opname.
 
-**Jangan** membuka Cek stok sebelum menghitung. Hitung dulu apa yang ada di rak, supaya selisihnya ketahuan.
+Selama opname berjalan, **Cek stok** di PDA tidak menampilkan angka stok lokasi ini. Itu disengaja: hitung apa yang ada di rak. Angkanya tampil lagi setelah sesi ditutup.

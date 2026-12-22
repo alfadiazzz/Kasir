@@ -289,7 +289,7 @@ class InfoStok {
         produkId: j['produk_id'] as int,
         nama: j['nama'] as String,
         satuanDasar: (j['satuan_dasar'] as String?) ?? '',
-        jumlah: j['jumlah'].toString(),
+        jumlah: j['jumlah'] as String?,
         status: j['status'] as String,
         kedaluwarsa: j['tgl_kedaluwarsa'] as String?,
         sisaHari: j['sisa_hari'] as int?,
@@ -299,7 +299,9 @@ class InfoStok {
   final int produkId;
   final String nama;
   final String satuanDasar;
-  final String jumlah;
+
+  /// Kosong selama lokasi ini diopname.
+  final String? jumlah;
 
   /// hampir | lewat (ED), menipis | habis (minimum).
   final String status;

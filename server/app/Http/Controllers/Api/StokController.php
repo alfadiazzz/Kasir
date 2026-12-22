@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\BatchStok;
+use App\Models\Lokasi;
+use App\Models\Opname;
 use App\Models\SuratJalanBaris;
 use Illuminate\Http\Request;
 
@@ -12,6 +14,7 @@ class StokController extends Controller
     /**
      * Stok per batch. Semua peran boleh melihat stok semua lokasi (prd.md §7.10e "cek stok
      * di lokasi ini dan semua lokasi lain"); mengubah stok tetap hanya di lokasi sendiri.
+     * Untuk PDA, lokasi yang sedang diopname disebut di `disembunyikan` tanpa batch-nya (K-613).
      */
     public function index(Request $request)
     {
@@ -19,7 +22,8 @@ class StokController extends Controller
             'produk_id' => 'nullable|integer|exists:produk,id',
             'lokasi_id' => 'nullable|integer|exists:lokasi,id',
         ]);
-        $q = BatchStok::with(['produk.satuanDasar', 'lokasi'])->where('jumlah', '>', 0)->orderBy('lokasi_id')->orderBy('ed_kunci');
+        $sembunyi = Opname::lokasiTersembunyi();
+        $q = BatchStok::with(['produk.satuanDasar', 'lokasi'])->where('jumlah', '>', 0)->whereNotIn('lokasi_id', $sembunyi)->orderBy('lokasi_id')->orderBy('ed_kunci');
         if (isset($v['produk_id'])) {
             $q->where('produk_id', $v['produk_id']);
         }
@@ -34,7 +38,7 @@ class StokController extends Controller
             'tgl_kedaluwarsa' => $b->tgl_kedaluwarsa?->toDateString(),
             'kondisi' => $b->kondisi,
             'jumlah' => $b->jumlah,
-        ])];
+        ]), 'disembunyikan' => Lokasi::whereIn('id', $sembunyi)->when($v['lokasi_id'] ?? null, fn ($w, $id) => $w->whereKey($id))->get(['id', 'nama'])];
         if (isset($v['produk_id'])) {
             // Barang yang sudah dikirim tapi belum diterima (surat jalan berstatus dikirim).
             $hasil['dalam_perjalanan'] = SuratJalanBaris::with('suratJalan.tujuan')->where('produk_id', $v['produk_id'])

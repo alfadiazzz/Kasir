@@ -5,7 +5,6 @@ import '../model/model.dart';
 import '../model/tahap2.dart';
 import '../model/tahap3.dart';
 import '../model/tahap6.dart';
-import 'api_kasir.dart';
 import 'klien_api.dart';
 
 final apiGudangProvider = Provider<ApiGudang>((ref) => ApiGudang(ref.watch(klienApiProvider)));
@@ -144,12 +143,22 @@ class ApiGudang {
   Future<SesiOpname> batalkanOpname(int id) => _opname('/$id/batalkan');
 
   // Stok info
-  Future<List<InfoStok>> hampirEd({int? lokasi}) async => _data(await _api.get('/stok/hampir-ed', query: {'lokasi': ?lokasi})).map(InfoStok.dariJson).toList();
+  /// `disembunyikan`: lokasi ini sedang diopname, jadi server tidak mengirim jumlahnya (K-613).
+  Future<(List<InfoStok>, bool disembunyikan)> hampirEd({int? lokasi}) => _infoStok('/stok/hampir-ed', lokasi);
 
-  Future<List<InfoStok>> menipis({int? lokasi}) async => _data(await _api.get('/stok/menipis', query: {'lokasi': ?lokasi})).map(InfoStok.dariJson).toList();
+  Future<(List<InfoStok>, bool disembunyikan)> menipis({int? lokasi}) => _infoStok('/stok/menipis', lokasi);
 
-  /// Stok per batch semua lokasi + yang sedang dalam perjalanan.
-  Future<(List<BatchStokInfo>, List<Map<String, dynamic>>)> cekStok(int produkId) => ApiKasir(_api).stokPerBatch(produkId);
+  Future<(List<InfoStok>, bool)> _infoStok(String url, int? lokasi) async {
+    final r = await _api.get(url, query: {'lokasi': ?lokasi});
+    return (_data(r).map(InfoStok.dariJson).toList(), r['disembunyikan'] == true);
+  }
+
+  /// Stok per batch semua lokasi + yang sedang dalam perjalanan + lokasi (id → nama) yang angkanya disembunyikan selama opname (K-613).
+  Future<(List<BatchStokInfo>, List<Map<String, dynamic>>, Map<int, String>)> cekStok(int produkId) async {
+    final r = await _api.get('/stok', query: {'produk_id': produkId});
+    List<Map<String, dynamic>> daftar(String kunci) => [for (final e in (r[kunci] as List?) ?? const []) (e as Map).cast<String, dynamic>()];
+    return (_data(r).map(BatchStokInfo.dariJson).toList(), daftar('dalam_perjalanan'), {for (final l in daftar('disembunyikan')) l['id'] as int: l['nama'] as String});
+  }
 
   Future<List<Map<String, dynamic>>> stokMinimum(int lokasi) async => _data(await _api.get('/stok-minimum', query: {'lokasi': lokasi}));
 

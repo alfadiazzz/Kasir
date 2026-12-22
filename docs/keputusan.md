@@ -213,7 +213,7 @@ Rencana: `docs/rencana/tahap-6.md`. B1–B3 disetujui sesuai rekomendasi. Butir 
 
 **K-601 · Yang menyetujui selisih (B3): Admin pusat dan Owner.** Ini mengubah matriks PRD §5, yang tadinya hanya memberi Owner hak melihat. Notifikasi tetap hanya ke Admin. Pilihannya menyetujui semua, atau mengembalikan barang tertentu; stok belum berubah sampai semuanya disetujui.
 
-**K-602 · Menghitung tanpa melihat stok tercatat (B1).** Server tidak mengirim angka sistem atau selisih ke PDA sebelum sesi ditutup; PDA hanya tahu tanggal mana yang tercatat. Nilai rupiah hanya dikirim ke Manajemen: Owner menurut harga modal, Admin menurut eceran pusat (K-503). Batasnya: menu Cek stok di PDA (K-118) tetap menampilkan stok.
+**K-602 · Menghitung tanpa melihat stok tercatat (B1).** Server tidak mengirim angka sistem atau selisih ke PDA sebelum sesi ditutup; PDA hanya tahu tanggal mana yang tercatat. Nilai rupiah hanya dikirim ke Manajemen: Owner menurut harga modal, Admin menurut eceran pusat (K-503). Menu lain di PDA mengikuti K-613.
 
 **K-603 · Barang belum dihitung (B2)** tidak dianggap habis. Sesi "Semua barang" dan "Per kategori" baru bisa ditutup setelah setiap barang yang masih punya stok tercatat dihitung atau dinyatakan "Memang tidak ada". Cakupan rak diganti "Barang pilihan".
 
@@ -234,3 +234,5 @@ Rencana: `docs/rencana/tahap-6.md`. B1–B3 disetujui sesuai rekomendasi. Butir 
 **K-611 · Laporan Selisih opname.** Harga modal dan eceran disimpan saat disetujui, jadi laporan lama tidak berubah kalau harga berubah.† Kurang dan lebih dihitung bersih per barang per sesi, sehingga tertukar tanggal atau pindah ke stok rusak tidak menambah keduanya.† Kerugian selisih tidak masuk laba kotor, dan HPP rata-rata tidak berubah.
 
 **K-612 · Koneksi putus saat menyimpan hitungan.**† Isian di PDA dikunci sampai server menjawab, supaya pengiriman ulang memakai isi dan Idempotency-Key yang sama dan "Tambah" tidak tercatat dua kali.
+
+**K-613 · Angka stok disembunyikan di PDA selama opname berjalan** (keputusan pemilik 22 Des 2026). Selama sesi berstatus dihitung, termasuk saat hitung ulang, server tidak mengirim jumlah stok lokasi itu ke perangkat Gudang; setelah ditutup atau dibatalkan, angkanya tampil lagi. Berlaku di Cek stok (tanpa jumlah, ED, maupun total), Hampir ED (nama dan tanggal tetap, tanpa jumlah), Stok menipis (daftar dikosongkan, karena masuk daftar saja sudah menunjukkan kisaran stok), dan pesan "stok tidak cukup" saat mengirim barang.† PDA cabang lain juga tidak melihat angka lokasi itu.† Kasir dan Manajemen tidak berubah.

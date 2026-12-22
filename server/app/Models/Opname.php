@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\JenisPerangkat;
+use App\Support\Konteks;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -12,6 +14,16 @@ use LogicException;
 class Opname extends Model
 {
     public const AKTIF = ['berjalan', 'ditutup', 'menunggu'];
+
+    /**
+     * Lokasi yang sedang dihitung. Angka stoknya tidak dikirim ke PDA (K-613); Kasir dan Manajemen tetap melihatnya.
+     *
+     * @return list<int>
+     */
+    public static function lokasiTersembunyi(): array
+    {
+        return Konteks::saat()->perangkat?->jenis === JenisPerangkat::Gudang ? self::where('status', 'berjalan')->pluck('lokasi_id')->all() : [];
+    }
 
     protected $table = 'opname';
 

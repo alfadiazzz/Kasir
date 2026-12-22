@@ -11,6 +11,7 @@ use App\Models\Pengguna;
 use App\Models\Perangkat;
 use App\Models\Persetujuan;
 use App\Models\Produk;
+use App\Models\StokMinimum;
 use App\Services\StokService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -186,6 +187,84 @@ class OpnameTest extends TestCase
         $this->assertStringNotContainsString('selisih', $isi);
         $this->assertStringNotContainsString('10.000', $isi);
         $this->getJson("/api/v1/opname/$id/selisih")->assertStatus(422)->assertJsonPath('pesan', 'Selisih baru bisa dilihat setelah sesi ditutup.');
+    }
+
+    /** K-613: Cek stok, Hampir ED, Stok menipis, katalog, dan galat kirim di PDA. */
+    public function test_angka_stok_disembunyikan_di_pda_selama_dihitung(): void
+    {
+        $mgt = $this->cabang('MGT', 'Magetan');
+        $this->isi($this->decis, '25', '2027-05-31', 'baik', $mgt);
+        $this->isi($this->decis, '2', '2027-01-15');
+        $this->isi($this->decis, '1', '2027-03-31', 'rusak');
+        StokMinimum::create(['lokasi_id' => $this->ngw->id, 'produk_id' => $this->decis->id, 'jumlah_dasar' => '50']);
+        $cek = fn () => $this->getJson("/api/v1/stok?produk_id={$this->decis->id}")->assertOk();
+        $tampil = function () use ($cek) {
+            $r = $cek();
+            $this->assertSame([], $r->json('disembunyikan'));
+            $this->assertEqualsCanonicalizing(['2.000', '10.000', '1.000', '25.000'], $r->json('data.*.jumlah'));
+            $this->getJson('/api/v1/stok/hampir-ed')->assertJsonPath('disembunyikan', false)->assertJsonPath('data.0.jumlah', '2.000');
+            $this->getJson('/api/v1/stok/menipis')->assertJsonPath('disembunyikan', false)->assertJsonPath('data.0.jumlah', '12.000');
+        };
+        $sembunyi = function () use ($cek, $mgt) {
+            $r = $cek();
+            $this->assertSame([['id' => $this->ngw->id, 'nama' => $this->ngw->nama]], $r->json('disembunyikan'));
+            $this->assertSame([$mgt->id], $r->json('data.*.lokasi.id'));
+            $this->assertSame(['25.000'], $r->json('data.*.jumlah'));
+            $this->getJson("/api/v1/stok?lokasi_id={$this->ngw->id}")->assertOk()->assertJsonPath('data', []);
+            $this->getJson("/api/v1/stok?lokasi_id={$mgt->id}")->assertOk()->assertJsonPath('disembunyikan', []);
+            $this->getJson('/api/v1/stok/hampir-ed')->assertJsonPath('disembunyikan', true)->assertJsonPath('data.0.tgl_kedaluwarsa', '2027-01-15')->assertJsonPath('data.0.jumlah', null);
+            $this->getJson('/api/v1/stok/menipis')->assertJsonPath('disembunyikan', true)->assertJsonPath('data', []);
+            $this->getJson('/api/v1/stok/ringkasan-gudang')->assertJsonPath('data.menipis', 0);
+            foreach ($this->getJson('/api/v1/katalog/sinkron')->assertOk()->json('data.produk') as $p) {
+                $this->assertNull($p['stok']);
+            }
+        };
+
+        $tampil();
+        $id = $this->mulai(['cakupan' => 'pilihan']);
+        $sembunyi();
+
+        // Kasir di lokasi yang sama dan Manajemen tidak berubah; PDA cabang lain juga tidak melihat angkanya.
+        $this->masukDi($this->staf, $this->perangkat('kasir', $this->ngw));
+        $tampil();
+        $this->di($this->admin);
+        $this->assertCount(4, $cek()->json('data'));
+        $this->masukDi($this->pengguna('staf', $mgt), $this->perangkat('gudang', $mgt));
+        $this->assertSame(['25.000'], $cek()->json('data.*.jumlah'));
+        $this->getJson('/api/v1/stok/menipis')->assertJsonPath('disembunyikan', false);
+        $this->diPda();
+
+        $this->hitung($id, $this->decis, [['2027-01-15', '2'], ['2027-03-31', '7', '1']])->assertOk();
+        $this->kirim("opname/$id/tutup")->assertOk()->assertJsonPath('data.status', 'ditutup');
+        $tampil();
+        $z = $this->kirimSelisih($id);
+        $tampil();
+
+        // Dikembalikan pusat: kembali dihitung, jadi disembunyikan lagi.
+        $this->di($this->admin);
+        $this->postJson("/api/v1/persetujuan/$z/tolak", ['barang' => [$this->decis->id]])->assertOk();
+        $this->diPda();
+        $sembunyi();
+        $this->hitung($id, $this->decis, [['2027-01-15', '2'], ['2027-03-31', '10', '1']])->assertOk();
+        $this->kirim("opname/$id/tutup")->assertOk()->assertJsonPath('data.status', 'selesai');
+        $tampil();
+
+        $batal = $this->mulai();
+        $sembunyi();
+        $this->kirim("opname/$batal/batalkan")->assertOk();
+        $tampil();
+    }
+
+    public function test_galat_kirim_barang_tidak_menyebut_stok_selama_opname(): void
+    {
+        $this->pusat();
+        $sj = $this->kirim('surat-jalan')->assertCreated()->json('data.id');
+        $isi = ['baris' => [['satuan_produk_id' => $this->decis->satuan->firstWhere('nama', 'botol')->id, 'jumlah' => '99']]];
+        $this->kirim("surat-jalan/$sj/kirim", $isi)->assertStatus(422)->assertJsonPath('pesan', 'Stok Decis tinggal 10 botol, diminta 99 botol.');
+
+        $this->mulai();
+        $r = $this->kirim("surat-jalan/$sj/kirim", $isi)->assertStatus(422)->assertJsonPath('pesan', 'Stok Decis tidak cukup untuk dikirim. Angka stok disembunyikan selama opname berjalan.');
+        $this->assertStringNotContainsString('10', $r->getContent());
     }
 
     public function test_sesi_tidak_bisa_ditutup_selama_ada_barang_belum_dihitung(): void

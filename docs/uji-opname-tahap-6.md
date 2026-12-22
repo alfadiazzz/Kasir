@@ -22,3 +22,5 @@ Test otomatis sudah menutup aturan stok dan hak akses. Yang belum diuji: PDA SEU
 | 14 | Laporan → Mutasi stok | baris "Stok opname" dengan nomor SO |
 | 15 | Sesi "Per kategori", tutup sebelum selesai | daftar "Belum dihitung" muncul; "Memang tidak ada" mencatat 0 |
 | 16 | Kalau Firebase sudah disiapkan: kirim opname | HP Admin mendapat notifikasi, HP Owner tidak |
+| 17 | Selama sesi berjalan: PDA → Cek stok, Hampir ED, Stok menipis | tertulis "Angka stok disembunyikan selama opname berjalan", bukan 0; stok lokasi lain tetap tampil; Kasir tetap menampilkan stok |
+| 18 | Tutup atau batalkan sesi, buka Cek stok lagi | angkanya tampil kembali |

@@ -1,10 +1,10 @@
 # Rencana Tahap 6A (stok opname) — Tani 99
 
-22 Des 2026 · untuk dias · Status: **DISETUJUI pemilik 22 Des 2026 21.49 WIB** (sesuai rekomendasi, termasuk Owner ikut boleh menyetujui selisih). Ini ringkasan bagian 6A. Keputusan pelaksanaan: `docs/keputusan.md` K-601..K-612. Persiapan uji coba cabang (6B) dikerjakan terpisah setelah 6A di-merge.
+22 Des 2026 · untuk dias · Status: **DISETUJUI pemilik 22 Des 2026 21.49 WIB** (sesuai rekomendasi, termasuk Owner ikut boleh menyetujui selisih). Ini ringkasan bagian 6A. Keputusan pelaksanaan: `docs/keputusan.md` K-601..K-613. Persiapan uji coba cabang (6B) dikerjakan terpisah setelah 6A di-merge.
 
 ## Keputusan
 
-- **B1.** Selama menghitung, PDA tidak menampilkan stok tercatat. Angkanya baru tampil di ringkasan selisih. Rupiah hanya di Manajemen: Owner menurut harga modal, Admin menurut eceran pusat.
+- **B1.** Selama menghitung, PDA tidak menampilkan stok tercatat. Angkanya baru tampil di ringkasan selisih. Tambahan 22 Des 2026: Cek stok dan daftar stok lain di PDA juga menyembunyikan angka lokasi itu sampai hitungan ditutup atau dibatalkan (K-613). Rupiah hanya di Manajemen: Owner menurut harga modal, Admin menurut eceran pusat.
 - **B2.** Barang yang belum dihitung tidak dianggap habis; harus dijawab "Hitung sekarang" atau "Memang tidak ada". Cakupan rak diganti "Barang pilihan".
 - **B3.** Admin pusat dan Owner boleh menyetujui; notifikasi hanya ke Admin. Pilihannya setujui semua atau kembalikan barang tertentu.
 
