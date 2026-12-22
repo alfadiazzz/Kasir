@@ -280,9 +280,10 @@ void main() {
     expect(find.text('Buka kas dulu sebelum berjualan.'), findsOneWidget);
   });
 
-  testWidgets('B4: kas hari ini sudah ditutup → tidak bisa berjualan, pesan sama dengan server', (t) async {
+  testWidgets('B4: kas hari ini sudah ditutup → tidak bisa berjualan, tanpa tombol Buka kas (K-209)', (t) async {
     await pasang(t, kasTutup: true);
-    expect(find.text('Buka kas dulu sebelum berjualan.'), findsOneWidget);
+    expect(find.text('Kas hari ini sudah ditutup.'), findsOneWidget);
+    expect(find.text('Buka kas'), findsNothing, reason: 'buka kas kedua hari ini pasti ditolak server');
     expect(find.text('BAYAR  F12'), findsNothing);
   });
 

@@ -246,7 +246,10 @@ void main() {
     await t.enterText(find.widgetWithText(TextField, 'maks ${FormatTani.jumlah(maks)}'), '${int.parse(maks.split('.').first) + 1}');
     await t.tap(find.text('Kemasan masih tersegel'));
     await t.pump();
-    expect(find.text('Lebih dari maks ${FormatTani.jumlah(maks)}'), findsOneWidget);
+    final pesan = find.text('${c.baris.first.namaProduk}: lebih dari maks ${FormatTani.jumlah(maks)}.');
+    expect(pesan, findsOneWidget);
+    // Pesan di bawah tabel, bukan di kolom isian 90 px yang memotongnya jadi "Lebih d…".
+    expect(find.descendant(of: find.byType(TextField), matching: pesan), findsNothing);
     expect(t.widget<FilledButton>(find.widgetWithText(FilledButton, 'Simpan retur & cetak struk')).onPressed, isNull);
   });
 

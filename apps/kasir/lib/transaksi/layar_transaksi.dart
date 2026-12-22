@@ -298,6 +298,8 @@ class _LayarTransaksiState extends ConsumerState<LayarTransaksi> {
     });
     final aktifTerbuka = kas.value?.aktif?.status == 'buka'; // B4: sesi hari ini yang sudah ditutup bukan kas terbuka
     if (kas.hasValue && !aktifTerbuka) {
+      // K-209: kas hari ini yang sudah ditutup tidak bisa dibuka lagi, jadi jangan tawarkan tombol Buka kas.
+      if (kas.value!.aktif != null) return const StatusKosong(pesan: 'Kas hari ini sudah ditutup.');
       final lama = kas.value!.belumDitutup;
       return StatusKosong(
         pesan: lama != null ? 'Kas tanggal ${lama.tanggal} belum ditutup. Tutup dulu sebelum membuka kas hari ini.' : 'Buka kas dulu sebelum berjualan.',

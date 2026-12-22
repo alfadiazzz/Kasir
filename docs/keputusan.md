@@ -178,3 +178,5 @@ Format: nomor · tanggal · keputusan · alasan.
 **K-417 · "Transaksi hari ini" diambil ulang setiap tab dibuka** (`FutureProvider.autoDispose`), disegarkan setelah penjualan dari antrean tersimpan, dan punya tombol Muat ulang.
 
 **K-418 · Temuan kecil uji Tahap 4 ikut diperbaiki.** (a) Tombol "Uang pas"/nominal cepat mengembalikan fokus ke kolom uang, jadi Enter langsung menyelesaikan pembayaran; di Windows klik tombol melepas fokus kolom. (b) Jumlah retur di atas "maks" ditandai di kolom dan tombol simpan dimatikan (dihitung dalam perseribu tanpa float); server tetap memeriksa ulang. (c) Retur yang menunggu/disetujui hanya tampil di "Belum diproses", tidak diulang di "Retur hari ini".
+
+**K-419 · Setelah kas hari ini ditutup, layar Kasir hanya menampilkan "Kas hari ini sudah ditutup."** tanpa tombol Buka kas (keputusan pemilik 22 Des 2026), karena buka kas kedua hari itu pasti ditolak (K-209). Pesan galat jumlah retur di atas maks dipindah ke bawah tabel ("<barang>: lebih dari maks X."), sementara kolom isiannya cukup berbingkai merah. Sebelumnya teks di kolom 90 px terpotong jadi "Lebih d…".
