@@ -68,6 +68,11 @@ class HakAksesTest extends TestCase
             'minta izin bon' => ['POST', '/api/v1/persetujuan/bon', [], false, false, true, false],
             'beranda' => ['GET', '/api/v1/beranda', [], true, true, false, false],
             'detail cabang' => ['GET', '/api/v1/beranda/cabang/{cabang}', [], true, true, false, false],
+            'daftar laporan' => ['GET', '/api/v1/laporan', [], true, true, false, false],
+            'laporan penjualan' => ['GET', '/api/v1/laporan/penjualan', [], true, true, false, false],
+            'laporan laba' => ['GET', '/api/v1/laporan/laba', [], true, false, false, false],
+            'ekspor laporan' => ['GET', '/api/v1/laporan/penjualan/ekspor', [], true, true, false, false],
+            'ekspor laba' => ['GET', '/api/v1/laporan/laba/ekspor', [], true, false, false, false],
             'lihat pengaturan' => ['GET', '/api/v1/pengaturan', [], true, true, true, true],
             'ubah pengaturan' => ['PATCH', '/api/v1/pengaturan', ['nilai' => ['retur_maks_hari' => 7]], true, false, false, false],
             'log aktivitas' => ['GET', '/api/v1/log-aktivitas', [], true, false, false, false],
@@ -108,10 +113,10 @@ class HakAksesTest extends TestCase
         $r = $this->json($metode, $u, $isi, ['Idempotency-Key' => (string) Str::uuid()]);
 
         if ($boleh) {
-            $this->assertNotContains($r->status(), [401, 403], "$siapa seharusnya BOLEH $metode $url, dapat {$r->status()}: ".$r->getContent());
-            $this->assertLessThan(500, $r->status(), $r->getContent());
+            $this->assertNotContains($r->getStatusCode(), [401, 403], "$siapa seharusnya BOLEH $metode $url, dapat {$r->getStatusCode()}: ".$r->getContent());
+            $this->assertLessThan(500, $r->getStatusCode(), $r->getContent());
         } else {
-            $this->assertSame(403, $r->status(), "$siapa seharusnya DITOLAK $metode $url: ".$r->getContent());
+            $this->assertSame(403, $r->getStatusCode(), "$siapa seharusnya DITOLAK $metode $url: ".$r->getContent());
             $this->assertSame('Anda tidak punya akses untuk tindakan ini.', $r->json('pesan'));
         }
     }

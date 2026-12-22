@@ -36,4 +36,14 @@ class MutasiStok extends Model
     {
         return $this->belongsTo(BatchStok::class, 'batch_id');
     }
+
+    public function produk(): BelongsTo
+    {
+        return $this->belongsTo(Produk::class);
+    }
+
+    public function lokasi(): BelongsTo
+    {
+        return $this->belongsTo(Lokasi::class);
+    }
 }

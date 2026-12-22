@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\ImporController;
 use App\Http\Controllers\Api\KasController;
 use App\Http\Controllers\Api\KatalogSinkronController;
 use App\Http\Controllers\Api\KategoriController;
+use App\Http\Controllers\Api\LaporanController;
 use App\Http\Controllers\Api\LogAktivitasController;
 use App\Http\Controllers\Api\LokasiController;
 use App\Http\Controllers\Api\OtorisasiController;
@@ -186,6 +187,12 @@ Route::middleware(['auth:sanctum', 'pengguna', 'idempotensi'])->group(function (
     Route::middleware('can:beranda.lihat')->group(function () {
         Route::get('beranda', [BerandaController::class, 'index']);
         Route::get('beranda/cabang/{lokasi}', [BerandaController::class, 'cabang'])->whereNumber('lokasi');
+    });
+
+    Route::middleware('can:laporan.lihat')->group(function () {
+        Route::get('laporan', [LaporanController::class, 'daftar']);
+        Route::get('laporan/{jenis}', [LaporanController::class, 'show']);
+        Route::get('laporan/{jenis}/ekspor', [LaporanController::class, 'ekspor']);
     });
 
     // Impor
