@@ -180,3 +180,29 @@ Format: nomor · tanggal · keputusan · alasan.
 **K-418 · Temuan kecil uji Tahap 4 ikut diperbaiki.** (a) Tombol "Uang pas"/nominal cepat mengembalikan fokus ke kolom uang, jadi Enter langsung menyelesaikan pembayaran; di Windows klik tombol melepas fokus kolom. (b) Jumlah retur di atas "maks" ditandai di kolom dan tombol simpan dimatikan (dihitung dalam perseribu tanpa float); server tetap memeriksa ulang. (c) Retur yang menunggu/disetujui hanya tampil di "Belum diproses", tidak diulang di "Retur hari ini".
 
 **K-419 · Setelah kas hari ini ditutup, layar Kasir hanya menampilkan "Kas hari ini sudah ditutup."** tanpa tombol Buka kas (keputusan pemilik 22 Des 2026), karena buka kas kedua hari itu pasti ditolak (K-209). Pesan galat jumlah retur di atas maks dipindah ke bawah tabel ("<barang>: lebih dari maks X."), sementara kolom isiannya cukup berbingkai merah. Sebelumnya teks di kolom 90 px terpotong jadi "Lebih d…".
+
+## Tahap 5 — Manajemen: beranda, laporan, notifikasi (rencana disetujui pemilik 22 Des 2026)
+
+Rencana: `docs/rencana/tahap-5.md`. B1–B5 disetujui sesuai rekomendasi. Butir bertanda † adalah pilihan pelaksanaan yang tidak disebut di rencana.
+
+**K-501 · Omzet (B2)** = penjualan selesai (tunai + transfer + bon) − retur yang diproses hari itu. Void tidak dihitung, pelunasan ditampilkan terpisah. Satu rumus di `OmzetService` dipakai beranda, laporan, dan Excel; test memastikan ketiganya sama. Hari yang masih berjalan dibandingkan sampai jam yang sama. Pembanding nol atau negatif tampil "–".
+
+**K-502 · Laba kotor (B3)** memakai harga modal saat barang dijual. Penjualan tanpa harga modal dipisah sebagai "Belum ada harga modal" (sudah dikurangi returnya), sehingga selalu berlaku omzet = modal + laba + tanpa modal.† Retur rusak mengurangi laba sebesar nilai retur.
+
+**K-503 · Admin (B4)** tidak menerima laba dan harga modal dari server, termasuk di Excel. Nilai stok untuk Admin memakai harga eceran pusat.†
+
+**K-504 · Semua laporan berformat sama**† (ringkasan, grafik, catatan, tabel, dengan tipe tiap kolom dari server). Aplikasi cukup satu layar dan Excel satu penulis; laporan baru tidak butuh kode aplikasi. Tabel 50 baris per halaman.
+
+**K-505 · Batas ekspor Excel**† `laporan_ekspor_maks_baris` (bawaan 50.000) selain `laporan_maks_hari` (366). Di atas itu server menolak dengan saran memperpendek periode atau memilih satu cabang.
+
+**K-506 · Beranda.**† Menunggu persetujuan, piutang, dan hampir kedaluwarsa selalu keadaan sekarang, walau tanggal yang dipilih sudah lewat. Hampir kedaluwarsa dihitung per produk, bukan per batch. Terlaris diurutkan menurut omzet. Cabang nonaktif tetap muncul kalau ada penjualan. Cabang dianggap tutup hanya kalau semua kasnya tutup, dan selisih yang tampil adalah yang terbesar.
+
+**K-507 · Notifikasi (B1)** lewat Firebase, dikirim dari antrean setelah permintaan tersimpan. Penerima ditentukan saat mengirim: akun yang berhak memutuskan jenis itu dan sesinya masih hidup, jadi keluar, dinonaktifkan, atau dicabut langsung menghentikan notifikasi. Tanpa kunci Firebase tidak ada yang diantrekan. Pengiriman diulang hanya kalau tidak satu HP pun menerima, supaya tidak ada yang mendapat dua kali.†
+
+**K-508 · Aplikasi jalan tanpa Firebase.** `google-services.json` opsional: tanpa berkas itu Android tetap bisa dibangun dan aplikasi hanya tidak menerima notifikasi. Memakai alamat *token* FCM; penggantinya (FID) ditandai baru oleh `firebase_messaging` 17 tetapi belum dipakai di server.†
+
+**K-509 · Riwayat persetujuan** berisi yang disetujui dan ditolak saja; permintaan yang dibatalkan kasir tidak tampil.† Menyetujui sekarang juga membuka dialog catatan opsional, jadi butuh satu ketukan lagi.
+
+**K-510 · Menyimpan Excel**† dengan dialog simpan di Mac dan lembar bagikan di HP (`share_plus`, paket baru).
+
+**K-511 · Baris cabang menampilkan rupiah penuh,**† bukan "12,4jt", supaya bisa dicocokkan dengan laporan.
