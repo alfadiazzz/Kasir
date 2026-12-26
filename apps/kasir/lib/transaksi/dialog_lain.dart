@@ -18,6 +18,12 @@ Future<String?> dialogJumlah(BuildContext context, {required String nama, requir
             setS(() => galat = 'Isi jumlah lebih dari 0, mis. 2,5');
             return;
           }
+          // Barcode minimal 8 angka: scan barang berikutnya saat dialog terbuka jangan diterima sebagai jumlah.
+          if (j.length > '999999.999'.length) {
+            c.clear();
+            setS(() => galat = 'Itu seperti barcode, bukan jumlah. Isi jumlah barang ini dulu.');
+            return;
+          }
           Navigator.of(context).pop(j);
         }
 

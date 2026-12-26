@@ -148,6 +148,26 @@ void main() {
     await t.pump();
   }
 
+  testWidgets('dialog jumlah curah: barcode yang discan ditolak dan isian dikosongkan, jumlah wajar diterima', (t) async {
+    await pasang(t);
+    await ketik(t, '8990000003');
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    await t.pumpAndSettle();
+    final isian = find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField));
+    for (final barcode in ['89900000990028', '8990000001', '12345678']) {
+      await t.enterText(isian, barcode);
+      await t.testTextInput.receiveAction(TextInputAction.done);
+      await t.pumpAndSettle();
+      expect(find.textContaining('bukan jumlah'), findsOneWidget, reason: barcode);
+      expect(t.widget<TextField>(isian).controller!.text, isEmpty);
+      expect(wadah.read(keranjangProvider).kosong, isTrue);
+    }
+    await t.enterText(isian, '2,5');
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    await t.pumpAndSettle();
+    expect(wadah.read(keranjangProvider).total, 18750);
+  });
+
   testWidgets('scan barcode + Enter menambah baris; scan lagi menambah jumlah; barcode asing ditolak', (t) async {
     await pasang(t);
     await ketik(t, '8990000001');
