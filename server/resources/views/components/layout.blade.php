@@ -55,8 +55,7 @@
             <a href="{{ route('toko.daftar', ['kategori' => ['Alat']]) }}">Alat pertanian</a></nav>
         <nav aria-label="Bantuan"><h2>Bantuan</h2>
             <a href="{{ route('bantuan') }}#belanja">Cara belanja</a>
-            <a href="{{ route('bantuan') }}#pengiriman">Pengiriman</a>
-            <a href="{{ route('bantuan') }}#retur">Retur barang tersegel</a></nav>
+            <a href="{{ route('bantuan') }}#pengiriman">Pengiriman</a></nav>
         <nav aria-label="Pesanan"><h2>Pesanan</h2>
             <a href="{{ route('lacak') }}">Lacak pesanan</a>
             <a href="{{ route('keranjang') }}">Keranjang</a>
