@@ -89,6 +89,8 @@ final class Hak
             'opname.kelola' => $staf,
             'opname.lihat' => $semua, // staf hanya lokasinya, tanpa nilai rupiah
             'persetujuan.opname' => $ownerAdmin,
+            // Toko Online: semua pesanannya disiapkan di pusat (K-805).
+            'pesanan_online.kelola' => fn (Pengguna $p) => $p->adalahOwner() || $p->adalahAdmin() || $p->stafPusat(),
         ];
     }
 }

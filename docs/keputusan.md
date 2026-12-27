@@ -268,3 +268,19 @@ Rencana: `docs/rencana/kasir-toko-pusat.md`, disetujui pemilik 27 Des 2026. Tand
 **K-705 · Penjualan dan persetujuan bersamaan.** Keduanya mengunci satu baris `kunci_proses` sebagai perintah pertama di transaksinya, supaya jatah dan stok yang dibaca pasti yang terbaru.† Bukan baris `lokasi`, karena baris itu ikut terkunci oleh foreign key mutasi stok dan bisa saling menunggu dengan pengiriman.† Hanya berlaku di pusat; penjualan cabang tidak terpengaruh. Diuji dengan enam proses sungguhan yang berjalan bersamaan.
 
 **K-706 · Kasir membawa peta jatah.** `GET /katalog/sinkron` mengirim peta jatah lengkap di halaman pertama setiap kali, hanya untuk pusat, karena jatah bisa hilang tanpa mengubah produknya.† Angka di layar bisa tertinggal sampai satu selang sinkron; keputusan akhir tetap di server.† Angka permintaan yang menunggu diperiksa tiap `permintaan_cek_detik` (60, bisa diatur Owner).
+
+## Toko Online (27 Des 2026)
+
+Rencana: `docs/rencana/toko-online.md`, disetujui pemilik 27 Des 2026. Tanda † = pilihan teknis saat pengerjaan.
+
+**K-801 · Toko Online memakai stok pusat langsung.** Stok berkurang saat pesanan dibuat (mutasi `penjualan` dengan rujukan `pesanan_online`) dan kembali ke batch yang sama kalau pesanan batal (`void`). Tidak bergantung pada `melayani_penjualan`.†
+
+**K-802 · Jatah cabang juga dikunci untuk pesanan online.** Yang tampil dan bisa dipesan = stok layak jual − jatah cabang (K-704), diperiksa ulang di balik `kunci_proses` yang sama dengan Kasir (K-705).†
+
+**K-803 · Harga online = harga eceran yang berlaku di pusat.** Barang curah hanya dijual per satuan dasar (kemasan 1 kg), sak 50 kg tidak dijual online. Harga langganan dan poin belum berlaku karena pembeli tidak punya akun.
+
+**K-804 · Pembayaran.** Transfer dengan foto bukti yang diperiksa staf, dan bayar di tempat tanpa batas nilai. Lewat `online_batas_bayar_jam` pesanan batal sendiri; pesanan yang buktinya sedang diperiksa tidak pernah batal sendiri.† Bukti yang ditolak memberi batas waktu baru.†
+
+**K-805 · Halaman staf.** Browser didaftarkan sebagai perangkat dengan kode dari Manajemen, lalu masuk dengan PIN, sama seperti aplikasi lain. Hak `pesanan_online.kelola`: Owner, Admin, staf pusat.†
+
+**K-806 · Pesanan online belum masuk omzet, kas, dan laba.** Dicatat terpisah dulu; `hpp_dasar` tetap disimpan per baris supaya labanya bisa dihitung nanti.†
