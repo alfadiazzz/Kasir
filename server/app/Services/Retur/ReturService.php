@@ -282,7 +282,7 @@ class ReturService
             $hasil[] = "lewat {$hari} hari (batas {$maks} hari)";
         }
         if ($t->lokasi_id !== $perangkat->lokasi_id) {
-            $hasil[] = 'dibeli di '.$t->lokasi->nama;
+            $hasil[] = 'dibeli di '.$t->lokasi->namaPenjualan();
         }
         $batas = (int) $this->pengaturan->get('retur_batas_persetujuan');
         if ($nilai >= $batas) {

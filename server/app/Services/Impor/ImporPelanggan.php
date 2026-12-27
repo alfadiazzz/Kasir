@@ -34,7 +34,7 @@ class ImporPelanggan
     {
         $galat = [];
         $peringatan = [];
-        $lokasi = Lokasi::where('jenis', 'cabang')->get()->keyBy(fn ($l) => strtoupper($l->kode));
+        $lokasi = Lokasi::yangBerjualan()->get()->keyBy(fn ($l) => strtoupper($l->kode));
         [$menurutHp, $menurutNama, $sidikAda, $bonAwalAda] = $this->yangSudahAda();
         $bolehBatas = Gate::forUser($oleh)->allows('pelanggan.atur_batas_bon');
         $batasBawaan = (int) $this->pengaturan->get('bon_batas_bawaan');

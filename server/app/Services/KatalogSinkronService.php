@@ -9,6 +9,7 @@ use App\Models\Opname;
 use App\Models\Perangkat;
 use App\Models\Produk;
 use App\Models\SatuanProduk;
+use App\Services\Gudang\JatahCabangService;
 use Illuminate\Support\Carbon;
 
 /**
@@ -20,7 +21,7 @@ use Illuminate\Support\Carbon;
  */
 class KatalogSinkronService
 {
-    public function __construct(private HargaService $harga, private StokService $stok) {}
+    public function __construct(private HargaService $harga, private StokService $stok, private JatahCabangService $jatah) {}
 
     /**
      * Satu halaman katalog (maks $batas produk, urut id). Aplikasi mengulang dengan `setelah` = `lanjut`
@@ -62,6 +63,8 @@ class KatalogSinkronService
             'lanjut' => $lanjut,
             'produk' => $produk,
             'dihapus' => $dihapus,
+            // Selalu lengkap (bukan hanya yang berubah), karena jatah bisa hilang tanpa mengubah produk atau stoknya.
+            'jatah_cabang' => (object) ($setelah === 0 && $perangkat->lokasi->adalahPusat() ? $this->jatah->perProduk() : []),
         ];
     }
 

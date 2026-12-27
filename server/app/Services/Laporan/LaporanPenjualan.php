@@ -15,7 +15,7 @@ class LaporanPenjualan
         $rentang = [$f->dari, $f->sebelum, $f->lokasi, $f->kategori];
         $perHari = $this->omzet->per('hari', ...$rentang);
         $perLokasi = $this->omzet->per('lokasi', ...$rentang);
-        $nama = Lokasi::pluck('nama', 'id');
+        $nama = Lokasi::get()->mapWithKeys(fn ($l) => [$l->id => $l->namaPenjualan()]);
         $kosong = array_fill_keys(['penjualan', 'transaksi', 'bon', 'retur', 'omzet'], 0);
         $hari = collect($f->hari())->map(fn ($h) => ['tanggal' => $h] + $this->baris($perHari[$h] ?? $kosong));
         $cabang = $perLokasi->map(fn ($x, $id) => ['lokasi' => $nama[$id]] + $this->baris($x))->sortByDesc('omzet')->values();

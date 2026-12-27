@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\JenisPerangkat;
 use App\Exceptions\AturanBisnisException;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\PermintaanResource;
@@ -16,6 +17,8 @@ use Illuminate\Http\Request;
 class SuratJalanController extends Controller
 {
     private const DETAIL = ['asal', 'tujuan', 'baris.produk.satuanDasar', 'baris.satuan', 'baris.batch'];
+
+    private const PERMINTAAN = ['lokasi', 'pembuat', 'pemutus', 'baris.produk.satuanDasar', 'baris.satuan', 'suratJalan'];
 
     private const BARIS = [
         'baris' => 'required|array|min:1|max:300',
@@ -103,11 +106,13 @@ class SuratJalanController extends Controller
 
     public function permintaan(Request $request)
     {
-        $v = $request->validate(['status' => 'nullable|in:menunggu,diproses,ditolak,selesai']);
+        $v = $request->validate(['status' => 'nullable|in:menunggu,disetujui,diproses,ditolak,selesai']);
         $u = $request->user();
-        $q = PermintaanBarang::with('lokasi', 'pembuat', 'baris.produk', 'baris.satuan', 'suratJalan')->orderByDesc('id');
+        $q = PermintaanBarang::with(self::PERMINTAAN)->orderByDesc('id');
         if ($u->stafCabang()) {
             $q->where('lokasi_id', $u->lokasi_id);
+        } elseif ($u->stafPusat() && Konteks::saat()->perangkat?->jenis === JenisPerangkat::Gudang) {
+            $q->whereIn('status', ['disetujui', 'diproses', 'selesai']); // yang belum disetujui hanya tampil di Kasir Toko Pusat
         }
         if (isset($v['status'])) {
             $q->where('status', $v['status']);
@@ -121,20 +126,53 @@ class SuratJalanController extends Controller
         $v = $request->validate(self::BARIS + ['catatan' => 'nullable|string|max:255']);
         $p = $layanan->buat($request->user(), $v);
 
-        return (new PermintaanResource($p->load('lokasi', 'pembuat', 'baris.produk', 'baris.satuan', 'suratJalan')))->response()->setStatusCode(201);
+        return (new PermintaanResource($p->load(self::PERMINTAAN)))->response()->setStatusCode(201);
+    }
+
+    /** Angka di menu Permintaan Kasir Toko Pusat; dipanggil berkala, jadi sengaja ringan. */
+    public function permintaanMenunggu()
+    {
+        return ['data' => ['jumlah' => PermintaanBarang::where('status', 'menunggu')->count()]];
+    }
+
+    /** Detail beserta stok cabang dan sisa pusat, untuk yang memutuskan. */
+    public function lihatPermintaan(Request $request, PermintaanBarang $permintaan, PermintaanService $layanan)
+    {
+        $permintaan->load(self::PERMINTAAN);
+
+        return (new PermintaanResource($permintaan))->denganPertimbangan($layanan->pertimbangan($permintaan, $request->user(), Konteks::saat()->perangkat));
+    }
+
+    public function setujuiPermintaan(Request $request, PermintaanBarang $permintaan, PermintaanService $layanan)
+    {
+        $v = $request->validate([
+            'baris' => 'required|array|min:1|max:300',
+            'baris.*.id' => 'required|integer|distinct',
+            'baris.*.jumlah' => ['required', 'regex:/^\d{1,9}(\.\d{1,3})?$/'],
+        ]);
+        $p = $layanan->setujui($permintaan, $request->user(), Konteks::saat()->perangkat, $v['baris']);
+
+        return new PermintaanResource($p->load(self::PERMINTAAN));
+    }
+
+    public function kembalikanPermintaan(Request $request, PermintaanBarang $permintaan, PermintaanService $layanan)
+    {
+        $v = $request->validate(['catatan' => 'required|string|max:255']);
+
+        return new PermintaanResource($layanan->kembalikan($permintaan, $request->user(), $v['catatan'])->load(self::PERMINTAAN));
     }
 
     public function prosesPermintaan(Request $request, PermintaanBarang $permintaan, PermintaanService $layanan)
     {
-        return (new SuratJalanResource($layanan->proses($permintaan, $request->user())->load(self::DETAIL)))->response()->setStatusCode(201);
+        return (new SuratJalanResource($layanan->proses($permintaan, $request->user(), Konteks::saat()->perangkat)->load(self::DETAIL)))->response()->setStatusCode(201);
     }
 
     public function tolakPermintaan(Request $request, PermintaanBarang $permintaan, PermintaanService $layanan)
     {
-        $v = $request->validate(['alasan' => 'nullable|string|max:255']);
-        $p = $layanan->tolak($permintaan, $request->user(), $v['alasan'] ?? null);
+        $v = $request->validate(['alasan' => 'required|string|max:255']);
+        $p = $layanan->tolak($permintaan, $request->user(), Konteks::saat()->perangkat, $v['alasan']);
 
-        return new PermintaanResource($p->load('lokasi', 'pembuat', 'baris.produk', 'baris.satuan', 'suratJalan'));
+        return new PermintaanResource($p->load(self::PERMINTAAN));
     }
 
     private function bolehBaca(Request $request, SuratJalan $sj): void

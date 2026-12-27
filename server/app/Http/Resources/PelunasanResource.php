@@ -14,7 +14,7 @@ class PelunasanResource extends JsonResource
             'id' => $this->id,
             'nomor' => $this->nomor,
             'dibuat_pada' => $this->dibuat_pada->toIso8601String(),
-            'lokasi' => ['id' => $this->lokasi_id, 'kode' => $this->lokasi->kode, 'nama' => $this->lokasi->nama],
+            'lokasi' => ['id' => $this->lokasi_id, 'kode' => $this->lokasi->kode, 'nama' => $this->lokasi->namaPenjualan()],
             'kasir' => ['id' => $this->kasir_id, 'nama' => $this->kasir->nama],
             'pelanggan' => ['id' => $this->pelanggan->id, 'nama' => $this->pelanggan->nama, 'no_hp' => $this->pelanggan->no_hp, 'saldo_poin' => (int) $this->pelanggan->saldo_poin],
             'jumlah' => (int) $this->jumlah,

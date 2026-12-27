@@ -27,7 +27,7 @@ class ReturController extends Controller
         return ['data' => [
             'transaksi' => [
                 'id' => $t->id, 'nomor' => $t->nomor, 'dibuat_pada' => $t->dibuat_pada->toIso8601String(), 'total' => (int) $t->total,
-                'lokasi' => ['id' => $t->lokasi_id, 'kode' => $t->lokasi->kode, 'nama' => $t->lokasi->nama],
+                'lokasi' => ['id' => $t->lokasi_id, 'kode' => $t->lokasi->kode, 'nama' => $t->lokasi->namaPenjualan()],
                 'pelanggan' => $t->pelanggan ? ['id' => $t->pelanggan->id, 'nama' => $t->pelanggan->nama] : null,
             ],
             'baris' => $h['baris'],

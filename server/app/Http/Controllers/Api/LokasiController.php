@@ -6,6 +6,7 @@ use App\Exceptions\AturanBisnisException;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\LokasiResource;
 use App\Models\Lokasi;
+use App\Services\TokoPusatService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -33,19 +34,23 @@ class LokasiController extends Controller
         return (new LokasiResource(Lokasi::create($v)))->response()->setStatusCode(201);
     }
 
-    public function update(Request $request, Lokasi $lokasi)
+    public function update(Request $request, Lokasi $lokasi, TokoPusatService $tokoPusat)
     {
         $v = $request->validate([
             'nama' => 'sometimes|required|string|max:100',
             'alamat' => 'nullable|string|max:255',
             'telepon' => 'nullable|string|max:30',
             'aktif' => 'sometimes|boolean',
+            'melayani_penjualan' => 'sometimes|boolean',
+            'nama_toko' => 'nullable|string|max:100',
         ]);
         if (array_key_exists('aktif', $v) && ! $v['aktif'] && $lokasi->adalahPusat()) {
             throw new AturanBisnisException('Gudang pusat tidak bisa dinonaktifkan.');
         }
-        $lokasi->update($v);
+        if (! $lokasi->adalahPusat()) {
+            unset($v['melayani_penjualan'], $v['nama_toko']); // cabang selalu berjualan dengan namanya sendiri
+        }
 
-        return new LokasiResource($lokasi);
+        return new LokasiResource($tokoPusat->ubah($lokasi, $v));
     }
 }

@@ -70,7 +70,7 @@ class KirimNotifPersetujuan implements ShouldQueue
     private function isi(Persetujuan $z): string
     {
         $d = $z->data;
-        $cabang = preg_replace('/^Cabang /', '', $z->lokasi->nama);
+        $cabang = preg_replace('/^Cabang /', '', $z->jenis === 'opname' ? $z->lokasi->nama : $z->lokasi->namaPenjualan());
 
         return "$cabang minta ".match ($z->jenis) {
             'harga_cabang' => "ubah harga {$d['nama_produk']} → ".Rupiah::teks($d['harga_baru']),

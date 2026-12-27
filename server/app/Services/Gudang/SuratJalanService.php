@@ -30,7 +30,7 @@ use Illuminate\Support\Facades\DB;
  */
 class SuratJalanService
 {
-    public function __construct(private StokService $stok, private Penomoran $nomor, private PengaturanService $pengaturan) {}
+    public function __construct(private StokService $stok, private Penomoran $nomor, private PengaturanService $pengaturan, private JatahCabangService $jatah) {}
 
     /** Baris nomor surat jalan hari itu (selalu atas nama gudang pusat). Panggil di luar DB::transaction (K-318). */
     public function siapkanNomor(?Carbon $tanggal = null): void
@@ -61,6 +61,9 @@ class SuratJalanService
         $this->siapkanNomor($tanggal); // tidak melindungi bila dipanggil dari dalam transaksi lain, lihat PermintaanService::proses
 
         return DB::transaction(function () use ($oleh, $in, $permintaan, $asal, $tujuan, $arah, $pusat, $tanggal) {
+            if ($arah === 'kirim') {
+                $this->jatah->kunci(); // draf dari pusat menambah jatah cabang
+            }
             $sj = SuratJalan::create([
                 'nomor' => sprintf('SJ-%s-%03d', $tanggal->format('ymd'), $this->nomor->berikut($pusat->id, 'surat_jalan', $tanggal)),
                 'asal_lokasi_id' => $asal, 'tujuan_lokasi_id' => $tujuan, 'arah' => $arah, 'status' => 'draf', 'ada_selisih' => false,
@@ -76,6 +79,9 @@ class SuratJalanService
     public function ubahDraf(SuratJalan $sj, Pengguna $oleh, array $in): SuratJalan
     {
         return DB::transaction(function () use ($sj, $oleh, $in) {
+            if ($sj->arah === 'kirim') {
+                $this->jatah->kunci();
+            }
             $sj = $this->kunciDraf($sj, $oleh);
             if (array_key_exists('catatan', $in)) {
                 $sj->update(['catatan' => $in['catatan']]);
@@ -92,10 +98,13 @@ class SuratJalanService
     public function batal(SuratJalan $sj, Pengguna $oleh): SuratJalan
     {
         return DB::transaction(function () use ($sj, $oleh) {
+            if ($sj->arah === 'kirim') {
+                $this->jatah->kunci(); // jumlah yang disetujui bisa lebih besar daripada draf yang sudah dikurangi
+            }
             $sj = $this->kunciDraf($sj, $oleh);
             $sj->update(['status' => 'batal']);
             if ($sj->permintaan_id) {
-                PermintaanBarang::whereKey($sj->permintaan_id)->update(['status' => 'menunggu']);
+                PermintaanBarang::whereKey($sj->permintaan_id)->update(['status' => 'disetujui']); // tidak perlu disetujui dua kali
             }
             LogAktivitas::catat('surat_jalan.dibatalkan', $sj);
 

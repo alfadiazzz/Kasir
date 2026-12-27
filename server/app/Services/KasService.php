@@ -36,8 +36,8 @@ class KasService
 
     public function buka(Perangkat $perangkat, Pengguna $oleh, int $modalAwal): SesiKas
     {
-        if ($perangkat->jenis !== JenisPerangkat::Kasir || $perangkat->lokasi?->jenis !== 'cabang') {
-            throw new AturanBisnisException('Kas hanya bisa dibuka di komputer kasir cabang.');
+        if ($perangkat->jenis !== JenisPerangkat::Kasir || ! $perangkat->lokasi?->berjualan()) {
+            throw new AturanBisnisException('Kas hanya bisa dibuka di komputer kasir yang lokasinya melayani penjualan.');
         }
         if ($lama = $this->belumDitutup($perangkat)) {
             throw new AturanBisnisException("Kas tanggal {$lama->tanggal->format('d/m/Y')} belum ditutup. Tutup dulu sebelum membuka kas hari ini.");

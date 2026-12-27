@@ -44,6 +44,7 @@ return [
         'kas_tombol_cepat' => ['nilai' => '100000;150000;200000;250000', 'tipe' => 'string', 'label' => 'Tombol uang tunai cepat di kasir (Rp, pisah titik koma)'],
         'kas_pecahan' => ['nilai' => '100000;50000;20000;10000;5000;2000;1000', 'tipe' => 'string', 'label' => 'Pecahan uang untuk tutup kas (Rp, pisah titik koma; koin selalu ada)'],
         'katalog_sinkron_detik' => ['nilai' => 60, 'tipe' => 'integer', 'label' => 'Selang sinkron katalog kasir (detik)'],
+        'permintaan_cek_detik' => ['nilai' => 60, 'tipe' => 'integer', 'label' => 'Selang memeriksa permintaan cabang di Kasir Toko Pusat (detik)'],
         'otorisasi_berlaku_detik' => ['nilai' => 120, 'tipe' => 'integer', 'label' => 'Masa berlaku otorisasi PIN Owner/Admin (detik)'],
         'penerimaan_batal_hari' => ['nilai' => 0, 'tipe' => 'integer', 'label' => 'Barang masuk bisa dibatalkan sampai (hari setelah dibuat, 0 = hari yang sama)'],
         'suratjalan_selisih_ambang' => ['nilai' => 0, 'tipe' => 'integer', 'label' => 'Selisih surat jalan ditandai di atas (jumlah satuan dasar)'],

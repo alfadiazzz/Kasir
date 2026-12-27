@@ -72,7 +72,8 @@ class StokInfoService
             'surat_jalan_masuk' => (clone $masuk)->where('arah', 'kirim')->count(),
             'retur_masuk' => (clone $masuk)->where('arah', 'kembali')->count(),
             'draf_kirim' => SuratJalan::where('status', 'draf')->where('asal_lokasi_id', $lokasiId)->count(),
-            'permintaan_menunggu' => $pusat ? PermintaanBarang::where('status', 'menunggu')->count() : PermintaanBarang::where('status', 'menunggu')->where('lokasi_id', $lokasiId)->count(),
+            // Pusat: sudah disetujui dan menunggu gudang. Cabang: permintaannya sendiri yang belum disetujui.
+            'permintaan_menunggu' => $pusat ? PermintaanBarang::where('status', 'disetujui')->count() : PermintaanBarang::where('status', 'menunggu')->where('lokasi_id', $lokasiId)->count(),
             'hampir_ed' => $this->hampirEd($lokasiId)->count(),
             'menipis' => $this->menipis($lokasiId)->count(),
             'opname_ulang' => OpnameBaris::where('status', 'hitung_ulang')->whereHas('opname', fn ($q) => $q->where('lokasi_id', $lokasiId)->where('status', 'berjalan'))->count(),

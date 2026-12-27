@@ -20,8 +20,8 @@ class PengajuanHargaService
 
     public function ajukan(Pengguna $staf, SatuanProduk $satuan, Tingkat $tingkat, int $hargaBaru, string $alasan, ?string $berlakuSampai): Persetujuan
     {
-        if (! $staf->stafCabang()) {
-            throw new AturanBisnisException('Hanya staf cabang yang bisa mengajukan perubahan harga cabang.', 403);
+        if (! $staf->stafPenjualan()) {
+            throw new AturanBisnisException('Hanya staf yang berjualan yang bisa mengajukan perubahan harga cabang.', 403);
         }
         $lokasiId = $staf->lokasi_id;
         $hargaLama = $this->harga->efektif($satuan, $lokasiId, $tingkat);

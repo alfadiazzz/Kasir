@@ -13,6 +13,11 @@ class PermintaanBarang extends Model
 
     protected $guarded = ['id'];
 
+    protected function casts(): array
+    {
+        return ['diputuskan_pada' => 'datetime'];
+    }
+
     public function baris(): HasMany
     {
         return $this->hasMany(PermintaanBarangBaris::class);
@@ -28,8 +33,14 @@ class PermintaanBarang extends Model
         return $this->belongsTo(Pengguna::class, 'dibuat_oleh');
     }
 
+    public function pemutus(): BelongsTo
+    {
+        return $this->belongsTo(Pengguna::class, 'diputuskan_oleh');
+    }
+
     public function suratJalan(): HasOne
     {
-        return $this->hasOne(SuratJalan::class, 'permintaan_id');
+        // Draf yang dibatalkan tidak dihitung: permintaannya bisa diproses lagi menjadi surat jalan baru.
+        return $this->hasOne(SuratJalan::class, 'permintaan_id')->ofMany(['id' => 'max'], fn ($q) => $q->where('status', '!=', 'batal'));
     }
 }

@@ -24,7 +24,7 @@ class PerangkatService
         $lokasi = $lokasiId ? Lokasi::find($lokasiId) : null;
         match ($jenis) {
             JenisPerangkat::Manajemen => $lokasiId === null ?: throw new AturanBisnisException('Perangkat Manajemen tidak terikat ke lokasi.'),
-            JenisPerangkat::Kasir => $lokasi?->jenis === 'cabang' ?: throw new AturanBisnisException('Komputer kasir harus didaftarkan ke sebuah cabang.'),
+            JenisPerangkat::Kasir => $lokasi?->berjualan() ?: throw new AturanBisnisException($lokasi ? 'Aktifkan dulu "Melayani penjualan" di gudang pusat, baru daftarkan komputer kasirnya.' : 'Komputer kasir harus didaftarkan ke sebuah lokasi.'),
             JenisPerangkat::Gudang => $lokasi !== null ?: throw new AturanBisnisException('Perangkat gudang harus didaftarkan ke sebuah lokasi.'),
         };
         if ($lokasi && ! $lokasi->aktif) {

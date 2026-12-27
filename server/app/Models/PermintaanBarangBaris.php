@@ -15,7 +15,7 @@ class PermintaanBarangBaris extends Model
 
     protected function casts(): array
     {
-        return ['jumlah' => 'decimal:3'];
+        return ['jumlah' => 'decimal:3', 'jumlah_disetujui' => 'decimal:3'];
     }
 
     public function produk(): BelongsTo

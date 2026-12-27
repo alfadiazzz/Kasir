@@ -45,8 +45,8 @@ class BonController extends Controller
     public function ringkasan()
     {
         $per = Bon::where('status', 'belum_lunas')->groupBy('lokasi_id')->selectRaw('lokasi_id, SUM(sisa) AS sisa, COUNT(*) AS jumlah, COUNT(DISTINCT pelanggan_id) AS pelanggan')->get()->keyBy('lokasi_id');
-        $cabang = Lokasi::where('jenis', 'cabang')->orderBy('nama')->get()->map(fn ($l) => [
-            'lokasi' => ['id' => $l->id, 'kode' => $l->kode, 'nama' => $l->nama],
+        $cabang = Lokasi::orderBy('nama')->get()->filter(fn ($l) => $l->berjualan() || isset($per[$l->id]))->map(fn ($l) => [
+            'lokasi' => ['id' => $l->id, 'kode' => $l->kode, 'nama' => $l->namaPenjualan()],
             'sisa' => (int) ($per[$l->id]->sisa ?? 0), 'jumlah_bon' => (int) ($per[$l->id]->jumlah ?? 0), 'jumlah_pelanggan' => (int) ($per[$l->id]->pelanggan ?? 0),
         ]);
 
@@ -71,7 +71,7 @@ class BonController extends Controller
         return [
             'id' => $b->id, 'transaksi_id' => $b->transaksi_id, 'nomor_transaksi' => $b->sumber(),
             'tanggal' => $b->tanggal()->toIso8601String(), 'umur_hari' => (int) $b->tanggal()->copy()->startOfDay()->diffInDays(today()),
-            'lokasi' => ['id' => $b->lokasi_id, 'kode' => $b->lokasi->kode, 'nama' => $b->lokasi->nama],
+            'lokasi' => ['id' => $b->lokasi_id, 'kode' => $b->lokasi->kode, 'nama' => $b->lokasi->namaPenjualan()],
             'jumlah' => (int) $b->jumlah, 'terbayar' => (int) $b->terbayar, 'berkurang_retur' => (int) $b->berkurang_retur, 'sisa' => (int) $b->sisa, 'status' => $b->status,
         ];
     }

@@ -30,7 +30,7 @@ class BerandaService
         $sesi = SesiKas::whereDate('tanggal', $dari)->get()->groupBy('lokasi_id');
         $total = OmzetService::jumlahkan($per);
         $cabang = Lokasi::orderBy('nama')->get()
-            ->filter(fn ($l) => ($l->jenis === 'cabang' && $l->aktif) || isset($per[$l->id]))
+            ->filter(fn ($l) => ($l->berjualan() && $l->aktif) || isset($per[$l->id]))
             ->map(fn ($l) => [
                 'lokasi' => $this->lokasi($l), 'omzet' => $per[$l->id]['omzet'] ?? 0, 'transaksi' => $per[$l->id]['transaksi'] ?? 0,
                 'persen_kemarin' => OmzetService::persen($per[$l->id]['omzet'] ?? 0, $kemarin[$l->id]['omzet'] ?? 0),
@@ -107,6 +107,6 @@ class BerandaService
 
     private function lokasi(Lokasi $l): array
     {
-        return ['id' => $l->id, 'kode' => $l->kode, 'nama' => $l->nama];
+        return ['id' => $l->id, 'kode' => $l->kode, 'nama' => $l->namaPenjualan()];
     }
 }
