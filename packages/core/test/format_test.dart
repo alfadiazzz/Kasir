@@ -28,4 +28,13 @@ void main() {
     expect(FormatTani.bacaJumlah('2,9995'), '3.000');
     expect(FormatTani.bacaJumlah('abc'), isNull);
   });
+
+  test('barcode dikenali di isian jumlah, juga yang diawali nol', () {
+    for (final b in ['8990000001', '12345678', '00012345', ' 89900000990028']) {
+      expect(FormatTani.sepertiBarcode(b), isTrue, reason: b);
+    }
+    for (final j in ['2,5', '999999,999', '0.125', '']) {
+      expect(FormatTani.sepertiBarcode(j), isFalse, reason: j);
+    }
+  });
 }

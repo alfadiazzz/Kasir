@@ -43,4 +43,24 @@ void main() {
     await t.pump();
     expect(find.text('2'), findsOneWidget);
   });
+
+  testWidgets('PenghitungJumlah: barcode yang discan ke isian jumlah ditolak, jumlah wajar diterima', (t) async {
+    var nilai = 12000;
+    await t.pumpWidget(MaterialApp(home: Scaffold(body: StatefulBuilder(builder: (c, atur) => PenghitungJumlah(mili: nilai, desimal: true, onUbah: (v) => atur(() => nilai = v))))));
+    await t.tap(find.text('12'));
+    await t.pumpAndSettle();
+    for (final scan in ['89900000990028', '128990000001', '00012345']) {
+      await t.enterText(find.byType(TextField), scan);
+      await t.testTextInput.receiveAction(TextInputAction.done);
+      await t.pumpAndSettle();
+      expect(find.textContaining('bukan jumlah'), findsOneWidget, reason: scan);
+      expect(t.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
+      expect(t.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus, isTrue);
+      expect(nilai, 12000);
+    }
+    await t.enterText(find.byType(TextField), '2,5');
+    await t.tap(find.text('OK'));
+    await t.pumpAndSettle();
+    expect(nilai, 2500);
+  });
 }
