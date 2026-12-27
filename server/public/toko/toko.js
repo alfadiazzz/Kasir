@@ -90,10 +90,24 @@ document.querySelector('[data-bukti] input[type=file]')?.addEventListener('chang
     document.querySelector('[data-nama-foto]').textContent = f ? f.name : 'Pilih foto';
 });
 
+function salin(teks) {
+    if (navigator.clipboard) return navigator.clipboard.writeText(teks);
+    // navigator.clipboard hanya ada di localhost dan https, tidak di alamat Wi-Fi.
+    const kotak = document.createElement('textarea');
+    kotak.value = teks;
+    kotak.readOnly = true;
+    kotak.style.position = 'fixed';
+    document.body.append(kotak);
+    kotak.select();
+    const berhasil = document.execCommand('copy');
+    kotak.remove();
+    if (!berhasil) throw new Error('gagal menyalin');
+}
+
 document.addEventListener('click', async (e) => {
     const t = e.target.closest('[data-salin]');
     if (!t) return;
     const label = t.querySelector('span');
-    try { await navigator.clipboard.writeText(t.dataset.salin); label.textContent = 'Tersalin'; } catch { label.textContent = 'Salin manual'; }
+    try { await salin(t.dataset.salin); label.textContent = 'Tersalin'; } catch { label.textContent = 'Salin manual'; }
     setTimeout(() => { label.textContent = 'Salin'; }, 2000);
 });
