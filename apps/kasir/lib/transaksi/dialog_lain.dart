@@ -18,8 +18,8 @@ Future<String?> dialogJumlah(BuildContext context, {required String nama, requir
             setS(() => galat = 'Isi jumlah lebih dari 0, mis. 2,5');
             return;
           }
-          // Barcode minimal 8 angka: scan barang berikutnya saat dialog terbuka jangan diterima sebagai jumlah.
-          if (j.length > '999999.999'.length) {
+          // Scan barang berikutnya saat dialog terbuka jangan diterima sebagai jumlah.
+          if (FormatTani.sepertiBarcode(c.text)) {
             c.clear();
             setS(() => galat = 'Itu seperti barcode, bukan jumlah. Isi jumlah barang ini dulu.');
             return;
@@ -35,6 +35,8 @@ Future<String?> dialogJumlah(BuildContext context, {required String nama, requir
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
             decoration: InputDecoration(labelText: 'Jumlah ($satuan)', errorText: galat),
+            // Kosong: setelah Enter dari scanner isian tetap fokus, siap diketik.
+            onEditingComplete: () {},
             onSubmitted: (_) => ok(),
           ),
           actions: [

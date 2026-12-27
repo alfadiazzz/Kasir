@@ -112,22 +112,38 @@ class PenghitungJumlah extends StatelessWidget {
 
   Future<void> _ketik(BuildContext context) async {
     final c = TextEditingController(text: Mili.teks(mili).replaceAll('.', ''));
+    String? galat;
     final hasil = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Jumlah${satuan != null ? ' ($satuan)' : ''}'),
-        content: TextField(
-          controller: c,
-          autofocus: true,
-          keyboardType: TextInputType.numberWithOptions(decimal: desimal),
-          style: TemaTani.angkaBesar(ukuran: 28, warna: WarnaTani.arang900),
-          onSubmitted: (v) => Navigator.pop(ctx, v),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, c.text), child: const Text('OK')),
-        ],
-      ),
+      builder: (_) => StatefulBuilder(builder: (ctx, atur) {
+        void ok() {
+          // Scan barang berikutnya saat dialog terbuka jangan diterima sebagai jumlah.
+          if (FormatTani.sepertiBarcode(c.text)) {
+            c.clear();
+            atur(() => galat = 'Itu seperti barcode, bukan jumlah. Isi jumlah barang ini dulu.');
+            return;
+          }
+          Navigator.pop(ctx, c.text);
+        }
+
+        return AlertDialog(
+          title: Text('Jumlah${satuan != null ? ' ($satuan)' : ''}'),
+          content: TextField(
+            controller: c,
+            autofocus: true,
+            keyboardType: TextInputType.numberWithOptions(decimal: desimal),
+            style: TemaTani.angkaBesar(ukuran: 28, warna: WarnaTani.arang900),
+            decoration: InputDecoration(errorText: galat, errorMaxLines: 3),
+            // Kosong: setelah Enter dari scanner isian tetap fokus, siap diketik.
+            onEditingComplete: () {},
+            onSubmitted: (_) => ok(),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
+            FilledButton(onPressed: ok, child: const Text('OK')),
+          ],
+        );
+      }),
     );
     if (hasil == null) return;
     final j = FormatTani.bacaJumlah(hasil);

@@ -154,12 +154,13 @@ void main() {
     await t.testTextInput.receiveAction(TextInputAction.done);
     await t.pumpAndSettle();
     final isian = find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField));
-    for (final barcode in ['89900000990028', '8990000001', '12345678']) {
+    for (final barcode in ['89900000990028', '8990000001', '12345678', '00012345']) {
       await t.enterText(isian, barcode);
       await t.testTextInput.receiveAction(TextInputAction.done);
       await t.pumpAndSettle();
       expect(find.textContaining('bukan jumlah'), findsOneWidget, reason: barcode);
       expect(t.widget<TextField>(isian).controller!.text, isEmpty);
+      expect(t.state<EditableTextState>(find.descendant(of: isian, matching: find.byType(EditableText))).widget.focusNode.hasFocus, isTrue);
       expect(wadah.read(keranjangProvider).kosong, isTrue);
     }
     await t.enterText(isian, '2,5');

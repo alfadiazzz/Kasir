@@ -77,4 +77,7 @@ abstract final class FormatTani {
     }
     return '$bulat.${tiga.toString().padLeft(3, '0')}';
   }
+
+  /// Barcode minimal 8 angka, jadi isian jumlah dibatasi 6 angka di depan koma. Nol di depan ikut dihitung.
+  static bool sepertiBarcode(String teks) => RegExp(r'^\d{7}').hasMatch(teks.trim());
 }
