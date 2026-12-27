@@ -5,9 +5,11 @@ namespace Tests\Feature;
 use App\Services\BackupService;
 use App\Services\PengaturanService;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /** K-619. rclone diganti skrip kecil yang menyalin ke folder lain. */
@@ -33,6 +35,7 @@ class BackupTest extends TestCase
             [ -e "$(dirname "$0")/putus" ] && { echo "jaringan putus" >&2; exit 1; }
             case "$1" in
               copyto) cp "$2" "$3" ;;
+              copy) mkdir -p "$3" && cp -R "$2/." "$3" ;;
               lsf) ls "$2" ;;
             esac
             SH);
@@ -69,6 +72,15 @@ class BackupTest extends TestCase
             DB::statement('DROP DATABASE IF EXISTS '.self::DB_UJI);
             DB::beginTransaction();
         }
+    }
+
+    public function test_foto_bukti_transfer_ikut_dikirim(): void
+    {
+        $this->artisan('tani99:backup')->assertSuccessful(); // belum ada foto: bukan galat
+        Storage::fake('local');
+        $foto = UploadedFile::fake()->create('bukti.jpg', 5)->store('bukti-pesanan', 'local');
+        $this->artisan('tani99:backup')->assertSuccessful();
+        $this->assertFileEquals(Storage::disk('local')->path($foto), "{$this->kerja}/jauh/$foto");
     }
 
     public function test_yang_lama_dihapus_menurut_pengaturan(): void
