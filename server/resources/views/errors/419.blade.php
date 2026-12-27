@@ -1,0 +1,2 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Halaman sudah terlalu lama dibuka · Tani 99</title><link rel="stylesheet" href="{{ asset('toko/toko.css') }}"></head>
+<body><main class="lebar halaman"><section class="kotak kosong"><h1>Halaman sudah terlalu lama dibuka</h1><p>Muat ulang halaman sebelumnya, lalu coba lagi.</p><a class="tombol" href="{{ url('/') }}">Ke beranda</a></section></main></body></html>

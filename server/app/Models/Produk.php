@@ -18,12 +18,12 @@ class Produk extends Model
 
     protected $fillable = [
         'kode', 'kode_internal', 'nama', 'merek', 'kategori_id', 'bahan_aktif', 'foto', 'status',
-        'dijual_curah', 'punya_kedaluwarsa', 'hpp_rata',
+        'dijual_curah', 'dijual_online', 'punya_kedaluwarsa', 'hpp_rata',
     ];
 
     protected function casts(): array
     {
-        return ['dijual_curah' => 'boolean', 'punya_kedaluwarsa' => 'boolean', 'hpp_rata' => 'decimal:4'];
+        return ['dijual_curah' => 'boolean', 'dijual_online' => 'boolean', 'punya_kedaluwarsa' => 'boolean', 'hpp_rata' => 'decimal:4'];
     }
 
     protected static function booted(): void

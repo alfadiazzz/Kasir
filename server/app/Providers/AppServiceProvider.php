@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models;
 use App\Models\Pengguna;
 use App\Models\TokenAkses;
+use App\Services\Online\KatalogOnlineService;
 use App\Services\PengaturanService;
 use App\Support\Hak;
 use App\Support\Konteks;
@@ -20,6 +21,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->scoped(Konteks::class);
         $this->app->scoped(PengaturanService::class);
+        $this->app->scoped(KatalogOnlineService::class);
     }
 
     public function boot(): void
@@ -52,6 +54,7 @@ class AppServiceProvider extends ServiceProvider
             'pelunasan' => Models\Pelunasan::class,
             'retur' => Models\Retur::class,
             'opname' => Models\Opname::class,
+            'pesanan_online' => Models\PesananOnline::class,
         ]);
 
         foreach (Hak::daftar() as $hak => $cek) {

@@ -1,0 +1,2 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Kamu tidak punya akses · Tani 99</title><link rel="stylesheet" href="{{ asset('toko/toko.css') }}"></head>
+<body><main class="lebar halaman"><section class="kotak kosong"><h1>Kamu tidak punya akses</h1><p>Halaman ini hanya untuk Owner, Admin, dan staf Pusat.</p><a class="tombol" href="{{ url('/') }}">Ke beranda</a></section></main></body></html>
