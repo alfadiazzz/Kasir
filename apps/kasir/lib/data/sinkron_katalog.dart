@@ -25,6 +25,7 @@ class SinkronKatalog {
     final d = await simpan.baca(_nama);
     if (d is! Map) return;
     katalog.ganti((d['produk'] as List).map((e) => ProdukKatalog.dariJson((e as Map).cast<String, dynamic>())));
+    katalog.gantiJatah(HalamanKatalog.petaJatah(d['jatah_cabang']));
     sejak = d['sejak'] as String?;
     final sp = d['segarkan_pada'] as String?;
     _segarkanPada = sp == null ? null : DateTime.parse(sp);
@@ -70,10 +71,12 @@ class SinkronKatalog {
 
   Future<void> _simpan(HalamanKatalog pertama) async {
     sejak = pertama.waktuServer;
+    katalog.gantiJatah(pertama.jatahCabang);
     _segarkanPada = pertama.segarkanPada == null ? null : DateTime.parse(pertama.segarkanPada!);
     await simpan.tulis(_nama, {
       'sejak': sejak,
       'segarkan_pada': pertama.segarkanPada,
+      'jatah_cabang': katalog.jatah.map((id, j) => MapEntry('$id', j)),
       'produk': katalog.semua.map((p) => p.keJson()).toList(),
     });
   }

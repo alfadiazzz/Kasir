@@ -27,7 +27,7 @@ class LaporanTutupKas
                 ['tanggal', 'Tanggal', 'tanggal'], ['lokasi', 'Cabang', 'teks'], ['komputer', 'Komputer', 'teks'], ['status', 'Status', 'teks'], ['modal_awal', 'Modal awal', 'rupiah'],
                 ['seharusnya', 'Seharusnya', 'rupiah'], ['dihitung', 'Dihitung', 'rupiah'], ['selisih', 'Selisih', 'rupiah'], ['catatan', 'Catatan', 'teks'],
             ], $sesi, fn (SesiKas $s) => [
-                'tanggal' => $s->tanggal->toDateString(), 'lokasi' => $s->lokasi->nama, 'komputer' => $s->perangkat->nama, 'status' => $s->status === 'buka' ? 'belum tutup' : 'tutup',
+                'tanggal' => $s->tanggal->toDateString(), 'lokasi' => $s->lokasi->namaPenjualan(), 'komputer' => $s->perangkat->nama, 'status' => $s->status === 'buka' ? 'belum tutup' : 'tutup',
                 'modal_awal' => (int) $s->modal_awal, 'seharusnya' => $s->uang_seharusnya, 'dihitung' => $s->uang_dihitung, 'selisih' => $s->selisih,
                 'catatan' => $s->catatan, 'penting' => $this->kas->selisihBesar($s),
             ])],

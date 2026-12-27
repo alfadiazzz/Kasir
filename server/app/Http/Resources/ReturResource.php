@@ -16,7 +16,7 @@ class ReturResource extends JsonResource
             'dibuat_pada' => $this->dibuat_pada->toIso8601String(),
             'diproses_pada' => $this->diproses_pada?->toIso8601String(),
             'transaksi' => ['id' => $this->transaksi_id, 'nomor' => $this->transaksi->nomor, 'dibuat_pada' => $this->transaksi->dibuat_pada->toIso8601String()],
-            'lokasi' => ['id' => $this->lokasi_id, 'kode' => $this->lokasi->kode, 'nama' => $this->lokasi->nama],
+            'lokasi' => ['id' => $this->lokasi_id, 'kode' => $this->lokasi->kode, 'nama' => $this->lokasi->namaPenjualan()],
             'kasir' => ['id' => $this->kasir_id, 'nama' => $this->kasir->nama],
             'pelanggan' => $this->pelanggan ? ['id' => $this->pelanggan->id, 'nama' => $this->pelanggan->nama, 'saldo_poin' => (int) $this->pelanggan->saldo_poin] : null,
             'status' => $this->status,

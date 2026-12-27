@@ -208,12 +208,12 @@ class SuratJalanTest extends TestCase
     {
         $this->sebagai('staf', $this->ngw, JenisPerangkat::Gudang);
         $pid = $this->postJson('/api/v1/permintaan-barang', ['baris' => [['satuan_produk_id' => $this->urea->satuan[0]->id, 'jumlah' => '4']]], $this->kunci())
-            ->assertCreated()->assertJsonPath('data.status', 'menunggu')->json('data.id');
+            ->assertCreated()->assertJsonPath('data.status', 'disetujui')->json('data.id'); // Toko Pusat belum aktif: langsung ke gudang
         $this->sebagai('staf', $this->pst);
         $this->getJson('/api/v1/stok/ringkasan-gudang')->assertJsonPath('data.permintaan_menunggu', 1);
         $sj = $this->postJson("/api/v1/permintaan-barang/{$pid}/proses")->assertCreated();
         $this->assertSame([$this->ngw->id, '4.000'], [$sj->json('data.tujuan.id'), $sj->json('data.baris.0.jumlah_rencana')]);
-        $this->postJson("/api/v1/permintaan-barang/{$pid}/tolak")->assertStatus(422);
+        $this->postJson("/api/v1/permintaan-barang/{$pid}/tolak", ['alasan' => 'Stok habis'])->assertStatus(422);
         $this->postJson("/api/v1/surat-jalan/{$sj->json('data.id')}/kirim", ['baris' => [['satuan_produk_id' => $this->urea->satuan[0]->id, 'jumlah' => '4']]], $this->kunci())->assertOk();
         $this->terima($sj->json('data.id'), [['produk_id' => $this->urea->id, 'baik' => '4']])->assertOk();
         $this->getJson('/api/v1/permintaan-barang')->assertJsonPath('data.0.status', 'selesai');

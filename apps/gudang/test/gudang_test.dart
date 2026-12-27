@@ -34,6 +34,24 @@ class _ApiPalsu extends ApiGudang {
   _ApiPalsu() : super(KlienApi(alamatServer: 'https://t.test', token: PenyimpananTokenMemori()));
 
   final dikirim = <String, dynamic>{};
+
+  @override
+  Future<List<SuratJalan>> daftarSuratJalan({String? status, String? arah, bool selisih = false, String? tanggal}) async => [];
+
+  @override
+  Future<List<PermintaanBarang>> daftarPermintaan({String? status}) async {
+    dikirim['status'] = status;
+    return [
+      PermintaanBarang.dariJson({
+        'id': 5, 'lokasi': {'id': 2, 'kode': 'NGW', 'nama': 'Cabang Ngawi'}, 'status': 'disetujui', 'dibuat_oleh': 'Rina', 'diputuskan_oleh': 'Sari', 'bisa_dikembalikan': true,
+        'baris': [{'id': 1, 'produk_id': 4, 'nama': 'Urea 50 kg', 'satuan': 'sak', 'jumlah': '10.000', 'jumlah_disetujui': '6.000'}],
+      }),
+    ];
+  }
+
+  @override
+  Future<void> kembalikanPermintaan(int id, {required String catatan}) async => dikirim['kembali'] = (id, catatan);
+
   final kunci = <String>[];
   var gagal = false;
 
@@ -69,13 +87,22 @@ class _ApiPalsu extends ApiGudang {
   }
 }
 
-Future<_ApiPalsu> _pasang(WidgetTester t, Widget layar) async {
+class _Sesi extends PengelolaSesi {
+  _Sesi(this.perangkat);
+
+  final InfoPerangkat perangkat;
+
+  @override
+  StatusSesi build() => StatusSesi(tahap: TahapSesi.masuk, perangkat: perangkat);
+}
+
+Future<_ApiPalsu> _pasang(WidgetTester t, Widget layar, {InfoPerangkat? perangkat}) async {
   t.view.physicalSize = const Size(480, 900);
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
   final api = _ApiPalsu();
   await t.pumpWidget(ProviderScope(
-    overrides: [apiGudangProvider.overrideWithValue(api), koneksiProvider.overrideWithValue(const AsyncData(true))],
+    overrides: [apiGudangProvider.overrideWithValue(api), koneksiProvider.overrideWithValue(const AsyncData(true)), if (perangkat != null) sesiProvider.overrideWith(() => _Sesi(perangkat))],
     child: MaterialApp(theme: TemaTani.buat(skala: SkalaTani.pda), home: layar),
   ));
   await t.pumpAndSettle();
@@ -182,5 +209,20 @@ void main() {
     expect([baris['satuan_produk_id'], baris['jumlah'], baris['harga_beli_satuan']], [31, '1.000', 360000]);
     expect((baris['tgl_kedaluwarsa'] as String).substring(5), '06-30');
     expect(d.baris, isEmpty);
+  });
+
+  testWidgets('pusat: hanya permintaan disetujui, bisa dikembalikan ke Toko Pusat', (t) async {
+    final api = await _pasang(t, const LayarDaftarKirim(), perangkat: const InfoPerangkat(id: 1, nama: 'PDA', jenis: 'gudang', lokasi: Lokasi(id: 1, kode: 'PST', nama: 'Gudang Pusat', jenis: 'pusat')));
+    await t.pumpAndSettle();
+    expect(api.dikirim['status'], 'disetujui');
+    expect(find.text('• Urea 50 kg diminta 10, disetujui 6 sak'), findsOneWidget);
+    expect(find.text('Disetujui Sari'), findsOneWidget);
+    await t.tap(find.text('Kembalikan ke Toko Pusat'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField), 'Sak basah');
+    await t.pump();
+    await t.tap(find.widgetWithText(FilledButton, 'Kembalikan'));
+    await t.pumpAndSettle();
+    expect(api.dikirim['kembali'], (5, 'Sak basah'));
   });
 }

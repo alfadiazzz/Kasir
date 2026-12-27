@@ -18,10 +18,11 @@ final class Hak
         $ownerAdmin = fn (Pengguna $p) => $p->adalahOwner() || $p->adalahAdmin();
         $semua = fn (Pengguna $p) => true;
         $stafCabang = fn (Pengguna $p) => $p->stafCabang();
-        // Owner, admin, dan staf cabang (staf gudang pusat tidak, prd.md §5).
+        // Penjualan: staf cabang, dan staf pusat selama Toko Pusat aktif (prd.md §5).
+        $kasir = fn (Pengguna $p) => $p->stafPenjualan();
         $stafPusat = fn (Pengguna $p) => $p->stafPusat();
         $staf = fn (Pengguna $p) => $p->adalahStaf();
-        $luarGudangPusat = fn (Pengguna $p) => $p->adalahOwner() || $p->adalahAdmin() || $p->stafCabang();
+        $penjualan = fn (Pengguna $p) => $p->adalahOwner() || $p->adalahAdmin() || $p->stafPenjualan();
 
         return [
             'lokasi.kelola' => $owner,
@@ -30,7 +31,7 @@ final class Hak
             'katalog.lihat' => $semua,
             'katalog.kelola' => $ownerAdmin,
             'harga.kelola' => $ownerAdmin,
-            'harga.ajukan' => fn (Pengguna $p) => $p->stafCabang(),
+            'harga.ajukan' => $kasir,
             'harga.putuskan' => $owner,
             'persetujuan.lihat' => $ownerAdmin,
             'hpp.lihat' => $owner,
@@ -38,19 +39,19 @@ final class Hak
             'impor.kelola' => $ownerAdmin,
             'pengaturan.kelola' => $owner,
             'log.lihat' => $owner,
-            'transaksi.buat' => $stafCabang,
-            'transaksi.lihat' => $luarGudangPusat,
-            'transaksi.batalkan' => $stafCabang,
+            'transaksi.buat' => $kasir,
+            'transaksi.lihat' => $penjualan,
+            'transaksi.batalkan' => $kasir,
             // Token PIN Owner/Admin diminta dari perangkat staf (void kasir, batal barang masuk di PDA pusat).
             'otorisasi.minta' => $staf,
-            'pelanggan.lihat' => $luarGudangPusat,
-            'pelanggan.tambah' => $luarGudangPusat,
+            'pelanggan.lihat' => $penjualan,
+            'pelanggan.tambah' => $penjualan,
             'pelanggan.atur_tingkat' => $ownerAdmin,
-            'rekening.lihat' => $luarGudangPusat,
+            'rekening.lihat' => $penjualan,
             'rekening.kelola' => $owner,
-            'kas.kelola' => $stafCabang,
-            'kas.lihat' => $luarGudangPusat,
-            'katalog.sinkron' => $stafCabang,
+            'kas.kelola' => $kasir,
+            'kas.lihat' => $penjualan,
+            'katalog.sinkron' => $kasir,
             // Tahap 3 (Gudang). Aksi stok hanya dari PDA di lokasi staf itu (dicek di layanan, K-104).
             'supplier.lihat' => fn (Pengguna $p) => ! $p->stafCabang(), // juga tambah supplier dari layar barang masuk
             'supplier.kelola' => $ownerAdmin,
@@ -65,18 +66,20 @@ final class Hak
             'suratjalan.cek_selisih' => $ownerAdmin,
             'permintaan.lihat' => $semua,
             'permintaan.buat' => $stafCabang,
+            // Staf pusat memutuskan dari Kasir dan memproses dari PDA (dicek di PermintaanService).
+            'permintaan.putuskan' => fn (Pengguna $p) => $p->adalahAdmin() || $p->stafPusat(),
             'permintaan.proses' => fn (Pengguna $p) => $p->adalahAdmin() || $p->stafPusat(),
             'stok.atur_minimum' => $ownerAdmin,
             // Tahap 4 (Bon, retur, poin). Bon bisa dilunasi di cabang mana pun.
-            'bon.lihat' => $luarGudangPusat,
+            'bon.lihat' => $penjualan,
             'bon.laporan' => $ownerAdmin,
-            'pelunasan.buat' => $stafCabang,
-            'pelunasan.batalkan' => $stafCabang, // wajib token PIN Owner/Admin
-            'retur.ajukan' => $stafCabang,
-            'retur.batalkan' => $stafCabang, // wajib token PIN Owner/Admin
-            'retur.lihat' => $luarGudangPusat,
+            'pelunasan.buat' => $kasir,
+            'pelunasan.batalkan' => $kasir, // wajib token PIN Owner/Admin
+            'retur.ajukan' => $kasir,
+            'retur.batalkan' => $kasir, // wajib token PIN Owner/Admin
+            'retur.lihat' => $penjualan,
             'pelanggan.atur_batas_bon' => $owner,
-            'persetujuan.minta' => $stafCabang,
+            'persetujuan.minta' => $kasir,
             'persetujuan.bon' => $owner, // izin bon lewat batas (prd.md §7.6)
             'persetujuan.retur' => $ownerAdmin, // retur di luar syarat (prd.md §7.8)
             // Tahap 5 (Manajemen). Laba dan harga modal memakai hpp.lihat.

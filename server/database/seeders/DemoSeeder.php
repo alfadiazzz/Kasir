@@ -553,6 +553,8 @@ class DemoSeeder extends Seeder
             $sj->kirim($draf, $stafPusat, $pdaPusat, $baris);
         }
 
+        // Toko Pusat aktif, jadi permintaan Ngawi di bawah menunggu persetujuan di Kasir Toko Pusat.
+        $pst->update(['melayani_penjualan' => true, 'nama_toko' => 'Toko Pusat']);
         $k->pengguna = $staf['NGW'][0];
         $k->perangkat = null;
         app(PermintaanService::class)->buat($staf['NGW'][0], [

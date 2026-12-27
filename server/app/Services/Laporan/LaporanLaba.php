@@ -17,7 +17,7 @@ class LaporanLaba
     {
         $perHari = $this->laba->per('hari', $f);
         $hari = collect($f->hari())->map(fn ($h) => ['tanggal' => $h] + ($perHari[$h] ?? LabaService::baris(0, 0, 0)));
-        $lokasi = Lokasi::pluck('nama', 'id');
+        $lokasi = Lokasi::get()->mapWithKeys(fn ($l) => [$l->id => $l->namaPenjualan()]);
         $cabang = $this->laba->per('lokasi', $f)->map(fn ($x, $id) => ['lokasi' => $lokasi[$id]] + $x)->sortByDesc('laba')->values();
         $perProduk = $this->laba->per('produk', $f);
         $nama = Produk::whereIn('id', $perProduk->keys())->pluck('nama', 'id');

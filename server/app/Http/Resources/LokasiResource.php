@@ -17,6 +17,8 @@ class LokasiResource extends JsonResource
             'alamat' => $this->alamat,
             'telepon' => $this->telepon,
             'aktif' => $this->aktif,
+            'melayani_penjualan' => $this->berjualan(),
+            'nama_toko' => $this->nama_toko,
         ];
     }
 }

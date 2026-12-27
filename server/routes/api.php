@@ -183,7 +183,11 @@ Route::middleware(['auth:sanctum', 'pengguna', 'idempotensi'])->group(function (
     Route::get('permintaan-barang', [SuratJalanController::class, 'permintaan'])->can('permintaan.lihat');
     Route::post('permintaan-barang', [SuratJalanController::class, 'mintaBarang'])->can('permintaan.buat')->middleware('idempotensi:wajib');
     Route::post('permintaan-barang/{permintaan}/proses', [SuratJalanController::class, 'prosesPermintaan'])->can('permintaan.proses')->whereNumber('permintaan');
-    Route::post('permintaan-barang/{permintaan}/tolak', [SuratJalanController::class, 'tolakPermintaan'])->can('permintaan.proses')->whereNumber('permintaan');
+    Route::post('permintaan-barang/{permintaan}/tolak', [SuratJalanController::class, 'tolakPermintaan'])->can('permintaan.putuskan')->whereNumber('permintaan');
+    Route::get('permintaan-barang/menunggu', [SuratJalanController::class, 'permintaanMenunggu'])->can('permintaan.putuskan');
+    Route::get('permintaan-barang/{permintaan}', [SuratJalanController::class, 'lihatPermintaan'])->can('permintaan.putuskan')->whereNumber('permintaan');
+    Route::post('permintaan-barang/{permintaan}/setujui', [SuratJalanController::class, 'setujuiPermintaan'])->can('permintaan.putuskan')->whereNumber('permintaan');
+    Route::post('permintaan-barang/{permintaan}/kembalikan', [SuratJalanController::class, 'kembalikanPermintaan'])->can('permintaan.proses')->whereNumber('permintaan');
 
     // Tahap 6 · Stok opname
     Route::middleware('can:opname.kelola')->whereNumber(['opname', 'produk'])->group(function () {

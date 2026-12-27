@@ -6,7 +6,7 @@ import 'package:tani99_core/tani99_core.dart';
 
 /// Kontrak JSON terhadap server SUNGGUHAN (bukan data palsu): semua respons GET dibaca model aplikasi.
 /// Dilewati bila T99_SERVER tidak diisi. Jalankan dengan server berisi DemoSeeder:
-/// T99_SERVER=http://127.0.0.1:8000 T99_TOKEN_KASIR=.. T99_TOKEN_PDA=.. T99_TOKEN_ADMIN=.. flutter test test/kontrak_server_test.dart
+/// T99_SERVER=http://127.0.0.1:8000 T99_TOKEN_KASIR=.. T99_TOKEN_KASIR_PUSAT=.. T99_TOKEN_PDA=.. T99_TOKEN_ADMIN=.. flutter test test/kontrak_server_test.dart
 void main() {
   final env = Platform.environment;
   final server = env['T99_SERVER'];
@@ -60,6 +60,20 @@ void main() {
     }
     await g.daftarPermintaan(status: 'menunggu');
   }, skip: lewati);
+
+  test('Kasir Toko Pusat: katalog dengan jatah cabang, permintaan yang menunggu dan detailnya', () async {
+    final k = ApiKasir(klien('T99_TOKEN_KASIR_PUSAT'));
+    final g = ApiGudang(klien('T99_TOKEN_KASIR_PUSAT'));
+    expect((await k.halamanKatalog()).produk, isNotEmpty);
+    final menunggu = await g.daftarPermintaan(status: 'menunggu');
+    expect(await g.jumlahPermintaanMenunggu(), menunggu.length);
+    final p = await g.permintaan(menunggu.first.id);
+    expect(p.baris.first.sisaPusat, isNotNull);
+    await g.setujuiPermintaan(p.id, [for (final b in p.baris) {'id': b.id, 'jumlah': b.jumlah}]);
+    expect((await k.halamanKatalog()).jatahCabang[p.baris.first.produkId], isNotNull);
+    await g.kembalikanPermintaan(p.id, catatan: 'uji kontrak');
+    expect((await g.permintaan(p.id)).catatanGudang, 'uji kontrak');
+  }, skip: env['T99_TOKEN_KASIR_PUSAT'] == null ? 'T99_TOKEN_KASIR_PUSAT belum diisi' : false);
 
   test('Admin: kas semua cabang, persetujuan, stok minimum', () async {
     final k = ApiKasir(klien('T99_TOKEN_ADMIN'));

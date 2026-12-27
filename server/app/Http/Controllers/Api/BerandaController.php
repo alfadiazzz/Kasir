@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Exceptions\AturanBisnisException;
 use App\Http\Controllers\Controller;
 use App\Models\Lokasi;
+use App\Models\Transaksi;
 use App\Services\Laporan\BerandaService;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
@@ -21,7 +22,7 @@ class BerandaController extends Controller
 
     public function cabang(Request $request, Lokasi $lokasi)
     {
-        if ($lokasi->jenis !== 'cabang') {
+        if (! $lokasi->berjualan() && ! Transaksi::where('lokasi_id', $lokasi->id)->exists()) {
             throw new AturanBisnisException('Cabang tidak ditemukan.', 404);
         }
 

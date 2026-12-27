@@ -14,7 +14,7 @@ class LaporanPiutang
     {
         $bon = DB::table('bon AS b')->leftJoin('transaksi AS t', 't.id', '=', 'b.transaksi_id')->join('pelanggan AS p', 'p.id', '=', 'b.pelanggan_id')->join('lokasi AS l', 'l.id', '=', 'b.lokasi_id')
             ->where('b.status', 'belum_lunas')->when($f->lokasi, fn ($q) => $q->where('b.lokasi_id', $f->lokasi))
-            ->selectRaw('b.pelanggan_id, p.nama AS pelanggan, p.no_hp, b.lokasi_id, l.nama AS lokasi, b.sisa, DATE(COALESCE(t.dibuat_pada, b.tanggal_awal)) AS tanggal, DATEDIFF(?, COALESCE(t.dibuat_pada, b.tanggal_awal)) AS umur', [today()->toDateString()])->get()
+            ->selectRaw('b.pelanggan_id, p.nama AS pelanggan, p.no_hp, b.lokasi_id, COALESCE(l.nama_toko, l.nama) AS lokasi, b.sisa, DATE(COALESCE(t.dibuat_pada, b.tanggal_awal)) AS tanggal, DATEDIFF(?, COALESCE(t.dibuat_pada, b.tanggal_awal)) AS umur', [today()->toDateString()])->get()
             ->map(function ($b) {
                 $b->kelompok = array_find_key(self::UMUR, fn ($_, $batas) => (int) $b->umur <= $batas);
 

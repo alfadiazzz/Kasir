@@ -19,6 +19,7 @@ use App\Models\Transaksi;
 use App\Models\TransaksiBaris;
 use App\Services\Bon\BonService;
 use App\Services\Bon\PoinService;
+use App\Services\Gudang\JatahCabangService;
 use App\Support\Jumlah;
 use App\Support\KunciKirim;
 use App\Support\Rupiah;
@@ -35,6 +36,7 @@ class TransaksiService
     public function __construct(
         private HargaService $harga, private StokService $stok, private Penomoran $nomor, private OtorisasiService $otorisasi,
         private KasService $kas, private BonService $bon, private PoinService $poin, private PengaturanService $pengaturan,
+        private JatahCabangService $jatah,
     ) {}
 
     /**
@@ -48,8 +50,13 @@ class TransaksiService
         $tanggal = today();
         $this->nomor->siapkan($perangkat->lokasi_id, 'transaksi', $tanggal); // di luar transaksi (K-318)
 
+        $diPusat = $perangkat->lokasi->adalahPusat(); // dibaca di luar transaksi: di dalam, kunci jatah harus yang pertama
+
         // 3 percobaan: bila MySQL tetap memilih transaksi ini sebagai korban deadlock, seluruhnya diulang dari awal.
-        return DB::transaction(function () use ($kasir, $perangkat, $in, $tanggal, $kunci) {
+        return DB::transaction(function () use ($kasir, $perangkat, $in, $tanggal, $kunci, $diPusat) {
+            if ($diPusat) {
+                $this->jatah->kunci(); // jatah cabang tidak boleh disetujui di sela pemeriksaan stok di bawah
+            }
             if ($lama = $kunci?->cari(Transaksi::class, $perangkat->id)) {
                 return $lama;
             }
@@ -63,7 +70,7 @@ class TransaksiService
             $lokasiId = $perangkat->lokasi_id;
 
             $baris = $this->siapkanBaris($in['baris'], $lokasiId, $tingkat);
-            $this->cekStok($baris, $lokasiId);
+            $this->cekStok($baris, $lokasiId, $diPusat ? $this->jatah->perProduk() : []);
             $total = array_sum(array_column($baris, 'subtotal'));
             $bayar = $pakaiBon ? $this->hitungDp($in['pembayaran'], $total) : $this->hitungPembayaran($in['pembayaran'], $total);
             $bon = $total - $bayar['dibayar'];
@@ -201,8 +208,12 @@ class TransaksiService
         return $hasil;
     }
 
-    /** Semua produk dicek bersama (dua baris produk yang sama dijumlahkan) lalu semua yang kurang disebut sekaligus. */
-    private function cekStok(array $baris, int $lokasiId): void
+    /**
+     * Semua produk dicek bersama (dua baris produk yang sama dijumlahkan) lalu semua yang kurang disebut sekaligus.
+     *
+     * @param  array<int, string>  $jatah  jatah cabang per produk di Toko Pusat, tidak boleh dijual
+     */
+    private function cekStok(array $baris, int $lokasiId, array $jatah): void
     {
         $per = [];
         foreach ($baris as $b) {
@@ -213,12 +224,18 @@ class TransaksiService
         $kurang = [];
         foreach ($per as $x) {
             $ada = $this->stok->tersedia($x['produk'], $lokasiId);
+            $untukCabang = $jatah[$x['produk']->id] ?? '0';
+            if (Jumlah::positif($untukCabang)) {
+                $ada = Jumlah::banding($ada, $untukCabang) > 0 ? Jumlah::kurang($ada, $untukCabang) : Jumlah::bulat('0');
+            }
             if (Jumlah::banding($ada, $x['diminta']) < 0) {
-                $kurang[] = ['produk' => $x['produk']->nama, 'tersedia' => $ada, 'diminta' => $x['diminta'], 'satuan' => $x['produk']->satuanDasar?->nama ?? ''];
+                $kurang[] = ['produk' => $x['produk']->nama, 'tersedia' => $ada, 'diminta' => $x['diminta'], 'satuan' => $x['produk']->satuanDasar?->nama ?? '', 'jatah_cabang' => $untukCabang];
             }
         }
         if ($kurang) {
-            $pesan = collect($kurang)->map(fn ($k) => "Stok {$k['produk']} tinggal ".Jumlah::teks($k['tersedia']).' '.$k['satuan'].', keranjang berisi '.Jumlah::teks($k['diminta']).'.')->implode(' ');
+            $pesan = collect($kurang)->map(fn ($k) => (Jumlah::positif($k['jatah_cabang'])
+                ? "{$k['produk']} yang bisa dijual tinggal ".Jumlah::teks($k['tersedia']).' '.$k['satuan'].' karena '.Jumlah::teks($k['jatah_cabang']).' sudah disetujui untuk cabang'
+                : "Stok {$k['produk']} tinggal ".Jumlah::teks($k['tersedia']).' '.$k['satuan']).', keranjang berisi '.Jumlah::teks($k['diminta']).'.')->implode(' ');
             throw new AturanBisnisException(str_replace('  ', ' ', $pesan), 422, ['kurang' => $kurang]);
         }
     }

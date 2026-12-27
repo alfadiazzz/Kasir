@@ -1,6 +1,6 @@
 /// Model ringan dari respons API `/api/v1`. Nama kolom mengikuti server.
 class Lokasi {
-  const Lokasi({required this.id, required this.kode, required this.nama, required this.jenis, this.alamat, this.aktif = true});
+  const Lokasi({required this.id, required this.kode, required this.nama, required this.jenis, this.alamat, this.aktif = true, this.namaToko});
 
   factory Lokasi.dariJson(Map<String, dynamic> j) => Lokasi(
         id: j['id'] as int,
@@ -9,6 +9,7 @@ class Lokasi {
         jenis: j['jenis'] as String,
         alamat: j['alamat'] as String?,
         aktif: (j['aktif'] as bool?) ?? true,
+        namaToko: j['nama_toko'] as String?,
       );
 
   final int id;
@@ -18,7 +19,11 @@ class Lokasi {
   final String? alamat;
   final bool aktif;
 
+  /// Nama toko untuk penjualan di gudang pusat (Toko Pusat); null di cabang.
+  final String? namaToko;
+
   bool get adalahPusat => jenis == 'pusat';
+  String get namaPenjualan => namaToko ?? nama;
 }
 
 class Pengguna {

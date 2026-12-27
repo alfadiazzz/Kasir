@@ -14,6 +14,9 @@ class KatalogLokal {
   final Map<int, HasilCari> _satuan = {};
   final Map<int, String> _teks = {}; // id produk → "nama merek kode" huruf kecil
 
+  Map<int, String> _jatah = const {}; // id produk → jatah cabang, hanya di Toko Pusat
+
+  Map<int, String> get jatah => _jatah;
   int get jumlah => _produk.length;
   int get jumlahSatuan => _produk.values.fold(0, (a, p) => a + p.satuan.length);
   Iterable<ProdukKatalog> get semua => _produk.values;
@@ -29,7 +32,8 @@ class KatalogLokal {
   }
 
   void tambahAtauUbah(Iterable<ProdukKatalog> daftar) {
-    for (final p in daftar) {
+    for (final asli in daftar) {
+      final p = asli.denganJatah(_jatah[asli.id] ?? '0');
       hapus([p.id]);
       _produk[p.id] = p;
       _teks[p.id] = '${p.nama} ${p.merek ?? ''} ${p.kode}'.toLowerCase();
@@ -39,6 +43,13 @@ class KatalogLokal {
         if (s.adalahDasar && p.kodeInternal != null) _barcode[p.kodeInternal!] = HasilCari(p, s);
       }
     }
+  }
+
+  /// Peta lengkap dari server: yang tidak disebut berarti jatahnya sudah habis atau dilepas.
+  void gantiJatah(Map<int, String> baru) {
+    final berubah = {..._jatah.keys, ...baru.keys}.where((id) => _jatah[id] != baru[id]).toList();
+    _jatah = baru;
+    tambahAtauUbah([for (final id in berubah) ?_produk[id]]);
   }
 
   void hapus(Iterable<int> ids) {

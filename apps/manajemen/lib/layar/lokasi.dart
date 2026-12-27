@@ -25,6 +25,9 @@ class _LayarLokasiState extends ConsumerState<LayarLokasi> {
     final nama = TextEditingController(text: l?['nama'] as String?);
     final alamat = TextEditingController(text: l?['alamat'] as String?);
     final telepon = TextEditingController(text: l?['telepon'] as String?);
+    final namaToko = TextEditingController(text: (l?['nama_toko'] as String?) ?? 'Toko Pusat');
+    final pusat = l?['jenis'] == 'pusat';
+    var melayani = pusat && ((l?['melayani_penjualan'] as bool?) ?? false);
     var aktif = (l?['aktif'] as bool?) ?? true;
     final api = ref.read(klienApiProvider);
     await dialogFormulir(
@@ -58,6 +61,16 @@ class _LayarLokasiState extends ConsumerState<LayarLokasi> {
               decoration: const InputDecoration(labelText: 'Telepon'),
             ),
             if (l != null && l['jenis'] == 'cabang') SwitchListTile(value: aktif, onChanged: (v) => setState(() => aktif = v), title: const Text('Aktif')),
+            if (pusat) ...[
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: melayani,
+                onChanged: (v) => setState(() => melayani = v),
+                title: const Text('Melayani penjualan'),
+                subtitle: const Text('Komputer kasir bisa didaftarkan di sini. Penjualan memotong stok gudang pusat, dan permintaan cabang disetujui di Kasir dulu.'),
+              ),
+              if (melayani) TextField(controller: namaToko, decoration: const InputDecoration(labelText: 'Nama toko (di struk dan laporan)')),
+            ],
           ],
         ),
       ),
@@ -69,7 +82,11 @@ class _LayarLokasiState extends ConsumerState<LayarLokasi> {
                   '/lokasi',
                   data: {'kode': kode.text.trim().toUpperCase(), 'nama': nama.text, 'jenis': 'cabang', 'alamat': alamat.text, 'telepon': telepon.text},
                 )
-              : api.patch('/lokasi/${l['id']}', data: {'nama': nama.text, 'alamat': alamat.text, 'telepon': telepon.text, 'aktif': aktif}),
+              : api.patch('/lokasi/${l['id']}', data: {
+                  'nama': nama.text, 'alamat': alamat.text, 'telepon': telepon.text, 'aktif': aktif,
+                  if (pusat) 'melayani_penjualan': melayani,
+                  if (melayani) 'nama_toko': namaToko.text.trim(),
+                }),
           sukses: l == null ? 'Cabang baru dibuat dengan stok 0.' : 'Lokasi disimpan.',
         );
         if (r != null) _ulang();
@@ -93,7 +110,7 @@ class _LayarLokasiState extends ConsumerState<LayarLokasi> {
             child: Text(l['kode'] as String, style: const TextStyle(fontSize: 12, color: WarnaTani.tanah600)),
           ),
           title: Text(l['nama'] as String),
-          subtitle: Text([l['jenis'] == 'pusat' ? 'Gudang pusat' : 'Cabang', if (l['alamat'] != null) l['alamat']].join(' · ')),
+          subtitle: Text([l['jenis'] == 'pusat' ? 'Gudang pusat' : 'Cabang', if (l['jenis'] == 'pusat' && l['melayani_penjualan'] == true) 'berjualan sebagai ${l['nama_toko']}', if (l['alamat'] != null) l['alamat']].join(' · ')),
           trailing: (l['aktif'] as bool) ? null : const BadgeStatus('Nonaktif', jenis: JenisStatus.bahaya),
           onTap: boleh ? () => _form(l) : null,
         ),

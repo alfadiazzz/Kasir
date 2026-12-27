@@ -22,7 +22,7 @@ class _LayarDaftarKirimState extends ConsumerState<LayarDaftarKirim> {
     final api = ref.read(apiGudangProvider);
     final lokasi = ref.read(sesiProvider).perangkat?.lokasi?.id;
     final draf = (await api.daftarSuratJalan(status: 'draf')).where((s) => s.asal.id == lokasi).toList();
-    return (draf, _pusat ? await api.daftarPermintaan(status: 'menunggu') : <PermintaanBarang>[]);
+    return (draf, _pusat ? await api.daftarPermintaan(status: 'disetujui') : <PermintaanBarang>[]);
   }
 
   void _segarkan() => setState(() {
@@ -57,6 +57,32 @@ class _LayarDaftarKirimState extends ConsumerState<LayarDaftarKirim> {
     if (sj != null && mounted) await _buka(sj);
   }
 
+  /// Gudang tidak bisa memenuhi: Toko Pusat memutuskan ulang.
+  Future<void> _kembalikan(PermintaanBarang p) async {
+    final c = TextEditingController();
+    final catatan = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Kembalikan ke Toko Pusat?'),
+        content: TextField(controller: c, autofocus: true, maxLength: 255, decoration: const InputDecoration(labelText: 'Alasan, mis. stok di rak kurang')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
+          ListenableBuilder(
+            listenable: c,
+            builder: (_, _) => FilledButton(onPressed: c.text.trim().isEmpty ? null : () => Navigator.pop(ctx, c.text.trim()), child: const Text('Kembalikan')),
+          ),
+        ],
+      ),
+    );
+    if (catatan == null || !mounted) return;
+    final ok = await coba(context, () async {
+      await ref.read(apiGudangProvider).kembalikanPermintaan(p.id, catatan: catatan);
+      return true;
+    });
+    if (ok == true && mounted) tampilkanToast(context, 'Permintaan ${p.lokasi.nama} dikembalikan ke Toko Pusat.');
+    if (mounted) _segarkan();
+  }
+
   @override
   Widget build(BuildContext context) {
     return LayarPda(
@@ -77,13 +103,20 @@ class _LayarDaftarKirimState extends ConsumerState<LayarDaftarKirim> {
                 trailing: const Icon(LucideIcons.chevronRight),
                 onTap: () => _buka(sj),
               ),
-            if (minta.isNotEmpty) const ListTile(title: Text('Permintaan cabang', style: TextStyle(fontWeight: FontWeight.w700))),
+            if (minta.isNotEmpty) const ListTile(title: Text('Permintaan cabang yang disetujui', style: TextStyle(fontWeight: FontWeight.w700))),
             for (final p in minta)
-              ListTile(
-                leading: const Icon(LucideIcons.packageSearch),
-                title: Text('${p.lokasi.nama} · ${p.baris.length} barang'),
-                subtitle: Text([for (final b in p.baris) '${b.nama} ${FormatTani.jumlah(b.jumlah)} ${b.satuan}'].join(', ')),
-                trailing: TextButton(onPressed: () => _proses(p), child: const Text('Proses')),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Text('${p.lokasi.nama} · ${p.baris.length} barang', style: const TextStyle(fontWeight: FontWeight.w600)),
+                  for (final b in p.baris) Text('• ${b.ringkas}'),
+                  if (p.diputuskanOleh != null) Text('Disetujui ${p.diputuskanOleh}', style: Theme.of(context).textTheme.bodySmall),
+                  const SizedBox(height: 4),
+                  Wrap(alignment: WrapAlignment.end, spacing: 8, children: [
+                    if (p.bisaDikembalikan) TextButton(onPressed: () => _kembalikan(p), child: const Text('Kembalikan ke Toko Pusat')),
+                    FilledButton(onPressed: () => _proses(p), child: const Text('Proses')),
+                  ]),
+                ]),
               ),
           ]);
         },

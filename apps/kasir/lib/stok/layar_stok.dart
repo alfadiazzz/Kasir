@@ -42,6 +42,7 @@ class _CekStokState extends ConsumerState<_CekStok> {
   List<BatchStokInfo>? _batch;
   List<Map<String, dynamic>> _perjalanan = const [];
   String? _galatBatch;
+  var _sini = 'cabang ini';
 
   @override
   void dispose() {
@@ -67,7 +68,9 @@ class _CekStokState extends ConsumerState<_CekStok> {
 
   @override
   Widget build(BuildContext context) {
-    final lokasiSaya = ref.watch(sesiProvider).perangkat?.lokasi?.id;
+    final lokasi = ref.watch(sesiProvider).perangkat?.lokasi;
+    final lokasiSaya = lokasi?.id;
+    _sini = lokasi?.adalahPusat ?? false ? 'pusat' : 'cabang ini';
     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       SizedBox(
         width: 380,
@@ -79,7 +82,7 @@ class _CekStokState extends ConsumerState<_CekStok> {
           Expanded(
             child: ListView(children: [
               for (final p in _hasil)
-                ListTile(selected: p.id == _pilih?.id, title: Text(p.nama), subtitle: Text('Stok cabang ini: ${FormatTani.jumlah(p.stok)}'), onTap: () => _buka(p)),
+                ListTile(selected: p.id == _pilih?.id, title: Text(p.nama), subtitle: Text('Stok $_sini: ${FormatTani.jumlah(p.stok)}${p.adaJatahCabang ? ' · bisa dijual ${FormatTani.jumlah(p.bisaDijual)}' : ''}'), onTap: () => _buka(p)),
             ]),
           ),
         ]),
@@ -103,6 +106,14 @@ class _CekStokState extends ConsumerState<_CekStok> {
         Text('${s.nama}: Eceran ${FormatTani.rupiah(s.harga['eceran']!.harga)} · Langganan ${FormatTani.rupiah(s.harga['langganan']!.harga)} · Grosir ${FormatTani.rupiah(s.harga['grosir']!.harga)}'),
       const SizedBox(height: 16),
       const Text('Stok per lokasi', style: TextStyle(fontWeight: FontWeight.w700)),
+      if (p.adaJatahCabang)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: BadgeStatus('${FormatTani.jumlah(p.jatahCabang)} sudah disetujui untuk cabang, bisa dijual ${FormatTani.jumlah(p.bisaDijual)}', jenis: JenisStatus.peringatan),
+          ),
+        ),
       if (_galatBatch != null) KotakGalat(_galatBatch!),
       if (_batch == null && _galatBatch == null) const Padding(padding: EdgeInsets.all(8), child: LinearProgressIndicator()),
       if (_batch != null && _batch!.isEmpty) const Text('Tidak ada stok di lokasi mana pun.'),
@@ -110,7 +121,7 @@ class _CekStokState extends ConsumerState<_CekStok> {
         Padding(
           padding: const EdgeInsets.only(top: 8),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(e.key + (e.value.first.lokasiId == lokasiSaya ? ' (cabang ini)' : ''), style: const TextStyle(fontWeight: FontWeight.w600)),
+            Text(e.key + (e.value.first.lokasiId == lokasiSaya ? ' ($_sini)' : ''), style: const TextStyle(fontWeight: FontWeight.w600)),
             for (final b in e.value) Text('   ${FormatTani.jumlah(b.jumlah)} · ${_tgl(b.kedaluwarsa)}${b.kondisi != 'baik' ? ' · ${b.kondisi}' : ''}'),
           ]),
         ),
@@ -120,7 +131,7 @@ class _CekStokState extends ConsumerState<_CekStok> {
           child: Row(children: [
             const BadgeStatus('Dalam perjalanan', jenis: JenisStatus.info),
             const SizedBox(width: 8),
-            Text('${FormatTani.jumlah(j['jumlah'] as String)} ke cabang ini · ${j['nomor']}'),
+            Text('${FormatTani.jumlah(j['jumlah'] as String)} ke $_sini · ${j['nomor']}'),
           ]),
         ),
       const SizedBox(height: 24),

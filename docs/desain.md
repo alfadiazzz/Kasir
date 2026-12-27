@@ -115,6 +115,8 @@ Untuk toko retail, yang utama adalah **daftar keranjang**, bukan grid foto produ
 - **Bilah status bawah:** koneksi (● hijau Online / ● merah Terputus), status kas, jumlah transaksi hari ini.
 - Ganti pelanggan ke tingkat harga lain: harga di keranjang langsung berubah, dan baris yang harganya berubah berkedip `tanah-100` sekali.
 
+**Di Kasir Toko Pusat** sidebar mendapat satu menu lagi di bawah Stok: **Permintaan**, dengan angka permintaan cabang yang menunggu (lencana `gabah-500`). Kiri: daftar menunggu (paling lama di atas) dan riwayat. Kanan: tabel barang, diminta, stok cabang, sisa pusat, dan kolom jumlah yang disetujui; tombol **Tolak** (outline) dan **SETUJUI F12**. Jumlah di atas sisa pusat diberi tanda `bata-600` tetapi tetap bisa disetujui. Kalau keranjang melebihi yang boleh dijual, barisnya bertuliskan "8 untuk cabang, bisa dijual 2" di tempat peringatan stok kurang. Komputer kasir cabang tidak berubah.
+
 ### 3.2 Pintasan keyboard
 
 | Tombol | Aksi |

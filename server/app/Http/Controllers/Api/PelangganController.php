@@ -25,7 +25,7 @@ class PelangganController extends Controller
     {
         $riwayat = Transaksi::where('pelanggan_id', $pelanggan->id)->with('sesiKas.lokasi')->latest('id')->limit(50)->get()
             ->map(fn ($t) => [
-                'id' => $t->id, 'nomor' => $t->nomor, 'lokasi' => $t->sesiKas->lokasi->nama, 'total' => $t->total,
+                'id' => $t->id, 'nomor' => $t->nomor, 'lokasi' => $t->sesiKas->lokasi->namaPenjualan(), 'total' => $t->total,
                 'status' => $t->status, 'dibuat_pada' => $t->dibuat_pada->toIso8601String(),
             ])->all();
 

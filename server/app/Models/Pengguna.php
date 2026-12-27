@@ -65,6 +65,12 @@ class Pengguna extends Authenticatable
         return $this->adalahStaf() && $this->lokasi?->jenis === 'pusat';
     }
 
+    /** Staf yang boleh memakai Kasir: staf cabang, dan staf pusat selama Toko Pusat aktif. */
+    public function stafPenjualan(): bool
+    {
+        return $this->adalahStaf() && (bool) $this->lokasi?->berjualan();
+    }
+
     public function bolehLokasi(?int $lokasiId): bool
     {
         return $this->semuaLokasi() || ($lokasiId !== null && $this->lokasi_id === $lokasiId);

@@ -413,7 +413,7 @@ class _LayarTransaksiState extends ConsumerState<LayarTransaksi> {
                   const SizedBox(width: 16),
                   Text(FormatTani.rupiah((_saran[i].satuan.firstWhere((s) => s.adalahDasar, orElse: () => _saran[i].satuan.first).harga[k.tingkat] ?? _saran[i].satuan.first.harga['eceran']!).harga)),
                   const SizedBox(width: 16),
-                  Text('stok ${FormatTani.jumlah(_saran[i].stok)}', style: const TextStyle(color: WarnaTani.arang600)),
+                  Text(_saran[i].adaJatahCabang ? 'bisa dijual ${FormatTani.jumlah(_saran[i].bisaDijual)}' : 'stok ${FormatTani.jumlah(_saran[i].stok)}', style: const TextStyle(color: WarnaTani.arang600)),
                 ]),
               ),
             ),
