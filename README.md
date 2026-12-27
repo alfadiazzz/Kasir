@@ -54,7 +54,7 @@ php artisan serve --host=0.0.0.0 --port=8000
 Alamat server untuk aplikasi = `http://<IP Mac>:8000` (lihat IP di Pengaturan Sistem → Wi-Fi → Detail).
 Untuk server sungguhan wajib `https://`; pemasangannya di `docs/panduan-server.md`.
 
-Toko online di Mac ini: klik dua kali `nyalakan-toko.command`, lalu buka `http://localhost:8001` (staf Pusat: `/staf`).
+Toko online di Mac ini: klik dua kali `nyalakan-toko.command`, lalu buka `http://localhost:8001` (staf Pusat: `/staf`). HP di Wi-Fi yang sama memakai alamat yang tampil di jendelanya.
 
 Test server: `php artisan test` (memakai database `tani99_test`).
 
