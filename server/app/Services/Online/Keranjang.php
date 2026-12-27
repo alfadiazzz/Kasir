@@ -68,6 +68,9 @@ class Keranjang
         ]))->sortBy(fn ($b) => array_search($b->satuan->id, array_keys($isi), true))->values();
         $diminta = $baris->groupBy('barang.id')->map(fn ($g) => $g->reduce(fn ($c, $b) => Jumlah::tambah($c, $b->dasar), '0'));
 
-        return $baris->each(fn ($b) => $b->kurang = Jumlah::banding($b->barang->stok, $diminta[$b->barang->id]) < 0);
+        // Bukan arrow function: each() berhenti begitu callback mengembalikan false, sehingga baris berikutnya tidak diperiksa.
+        return $baris->each(function ($b) use ($diminta) {
+            $b->kurang = Jumlah::banding($b->barang->stok, $diminta[$b->barang->id]) < 0;
+        });
     }
 }

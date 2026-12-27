@@ -10,6 +10,7 @@ use App\Models\Produk;
 use App\Models\StokMinimum;
 use App\Services\Gudang\JatahCabangService;
 use App\Services\HargaService;
+use App\Services\PengaturanService;
 use App\Services\StokService;
 use App\Support\Jumlah;
 use Brick\Math\BigDecimal;
@@ -19,12 +20,18 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-/** Barang yang tampil di Toko Online: harga eceran pusat, dan stok pusat dikurangi jatah cabang (K-802, K-803). */
+/** Barang yang tampil di Toko Online: harga eceran pusat, dan stok pusat dikurangi jatah cabang (K-802, K-803, K-807). */
 class KatalogOnlineService
 {
     private ?Collection $isi = null;
 
-    public function __construct(private HargaService $harga, private StokService $stok, private JatahCabangService $jatah) {}
+    public function __construct(private HargaService $harga, private StokService $stok, private JatahCabangService $jatah, private PengaturanService $pengaturan) {}
+
+    /** Masa berlaku yang harus tersisa supaya barang boleh dijual online (K-807). */
+    public function sisaEdHari(): int
+    {
+        return max(0, (int) $this->pengaturan->get('online_sisa_ed_hari'));
+    }
 
     /**
      * Semua barang online, urut paling sering dibeli. Diingat selama satu request; `$segar` membaca ulang (di dalam transaksi).
@@ -42,6 +49,7 @@ class KatalogOnlineService
             return $this->isi = collect();
         }
         $stok = $this->stok->ringkasPerProduk($pusat->id);
+        $layakKirim = $this->stok->ringkasPerProduk($pusat->id, $this->sisaEdHari());
         $jatah = $this->jatah->perProduk();
         // Selama pusat diopname, tanda menipis disembunyikan seperti di PDA (K-613).
         $minimum = in_array($pusat->id, Opname::lokasiTersembunyi(), true) ? collect() : StokMinimum::where('lokasi_id', $pusat->id)->pluck('jumlah_dasar', 'produk_id');
@@ -52,8 +60,10 @@ class KatalogOnlineService
         return $this->isi = Produk::where('status', 'aktif')->where('dijual_online', true)
             ->with(['kategori:id,nama', 'satuan' => fn ($q) => $q->where('aktif', true)->whereNotNull('harga_eceran')])
             ->orderBy('nama')->get()
-            ->map(function (Produk $p) use ($pusat, $stok, $jatah, $minimum, $cabang, $terjual) {
+            ->map(function (Produk $p) use ($pusat, $stok, $layakKirim, $jatah, $minimum, $cabang, $terjual) {
                 $ada = Jumlah::kurang($stok[$p->id]['jumlah'] ?? '0', $jatah[$p->id] ?? '0');
+                // Jatah dihitung dari semua stok; yang dijual online tidak melebihi stok yang masa berlakunya masih cukup.
+                $ada = Jumlah::min($ada, $layakKirim[$p->id]['jumlah'] ?? '0');
                 $ada = Jumlah::positif($ada) ? $ada : Jumlah::bulat('0');
                 $dasar = $p->satuan->firstWhere('adalah_dasar', true);
                 $satuan = $p->satuan->filter(fn ($s) => ! $p->dijual_curah || $s->adalah_dasar)->map(function ($s) use ($p, $pusat, $cabang, $ada, $dasar) {

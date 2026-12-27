@@ -17,10 +17,10 @@ class KeranjangController extends Controller
         return view('toko.keranjang', ['baris' => $baris, 'lain' => $katalog->daftar()->whereNotIn('id', $ada)->where('habis', false)->take(5)]);
     }
 
-    /** `jumlah` menggantikan isi keranjang; dengan `tambah`, ditambahkan ke yang sudah ada. */
+    /** `jumlah` menggantikan isi keranjang; dengan `tambah`, ditambahkan ke yang sudah ada (boleh minus). */
     public function atur(Request $request, Keranjang $keranjang)
     {
-        $v = $request->validate(['satuan_id' => 'required|integer', 'jumlah' => 'required|integer|min:0|max:9999', 'tambah' => 'nullable|boolean']);
+        $v = $request->validate(['satuan_id' => 'required|integer', 'jumlah' => 'required|integer|min:-9999|max:9999', 'tambah' => 'nullable|boolean']);
         $jumlah = (int) $v['jumlah'] + (empty($v['tambah']) ? 0 : $keranjang->jumlah((int) $v['satuan_id']));
         $cukup = $keranjang->atur((int) $v['satuan_id'], $jumlah);
 

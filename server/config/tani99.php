@@ -57,6 +57,7 @@ return [
         'online_ongkir_reguler' => ['nilai' => 18000, 'tipe' => 'integer', 'label' => 'Toko Online: ongkos kirim Reguler (Rp)'],
         'online_ongkir_kargo' => ['nilai' => 35000, 'tipe' => 'integer', 'label' => 'Toko Online: ongkos kirim Kargo (Rp)'],
         'online_batas_bayar_jam' => ['nilai' => 24, 'tipe' => 'integer', 'label' => 'Toko Online: batas waktu transfer (jam)'],
+        'online_sisa_ed_hari' => ['nilai' => 30, 'tipe' => 'integer', 'label' => 'Toko Online: sisa masa berlaku paling sedikit (hari)'],
         'online_whatsapp' => ['nilai' => '081215855782', 'tipe' => 'string', 'label' => 'Toko Online: nomor WhatsApp Pusat'],
         'struk_catatan_kaki' => ['nilai' => 'Terima kasih, panen berlimpah!', 'tipe' => 'string', 'label' => 'Catatan kaki struk'],
     ],

@@ -3,8 +3,10 @@ document.documentElement.classList.add('js');
 const rp = (n) => 'Rp' + String(n).replace(/\B(?=(\d{3})+$)/g, '.');
 
 // Keranjang: kirim di belakang layar, lalu ganti hanya bagian yang bertanda data-segar.
-let sibuk = false;
-document.addEventListener('submit', async (e) => {
+// Dikirim satu per satu menurut urutan ketukan: isi keranjang ada di sesi, jadi kiriman bersamaan saling menimpa.
+let antrean = Promise.resolve(), menunggu = 0, berturut = 0, gagal = 0;
+const beliDikirim = new Set();
+document.addEventListener('submit', (e) => {
     const f = e.target.closest('form');
     if (f.matches('[data-sekali]')) {
         if (f.dataset.terkirim) return e.preventDefault();
@@ -13,27 +15,61 @@ document.addEventListener('submit', async (e) => {
     }
     if (!f.matches('[data-keranjang]')) return;
     e.preventDefault();
-    if (sibuk) return;
-    sibuk = true;
-    const tombol = e.submitter, wadah = f.closest('[data-segar], .detail-isi'), baris = f.closest('li')?.id;
+    if (f.matches('[data-beli]')) { // ketuk dua kali di halaman barang tidak menambah dua kali
+        if (beliDikirim.has(f)) return;
+        beliDikirim.add(f);
+    }
+    const tombol = e.submitter, isi = new FormData(f, tombol), wadah = f.closest('[data-segar], .detail-isi'), baris = f.closest('li')?.id;
+    f.setAttribute('aria-busy', 'true');
+    menunggu++;
+    berturut++;
+    antrean = antrean.then(() => kirimKeranjang(f, tombol, isi, wadah, baris));
+});
+
+/** @returns {Promise<boolean>} false kalau ada yang gagal, supaya pembeli tetap di halaman ini dan membaca pesannya */
+async function kirimKeranjang(f, tombol, isi, wadah, baris) {
+    let galat = false;
     try {
-        const r = await fetch(f.action, { method: 'POST', body: new FormData(f, tombol) });
+        const r = await fetch(f.action, { method: 'POST', body: isi });
         if (!r.ok) throw r;
         const baru = new DOMParser().parseFromString(await r.text(), 'text/html');
         document.querySelectorAll('[data-segar]').forEach((el) => {
             const b = baru.getElementById(el.id);
             if (b && !b.isEqualNode(el)) el.replaceWith(b);
         });
-        if (!tombol.isConnected) { // tombolnya ikut terganti: kembalikan fokus ke tempat yang sama
+        if (!tombol.isConnected && document.activeElement === document.body) { // tombolnya ikut terganti: kembalikan fokus ke tempat yang sama
             const w = (baris && document.getElementById(baris)) || document.getElementById(wadah.id);
             (w?.querySelector(`[data-peran="${tombol.dataset.peran || 'tambah'}"]:not(:disabled)`) || w?.querySelector('button:not(:disabled), a'))?.focus({ preventScroll: true });
         }
     } catch {
+        galat = true;
+        gagal++;
+    }
+    f.removeAttribute('aria-busy');
+    beliDikirim.delete(f);
+    if (--menunggu) return true;
+    const sendiri = berturut === 1, adaGagal = gagal > 0;
+    berturut = gagal = 0;
+    if (!adaGagal) return true;
+    if (sendiri && galat) {
         f.append(Object.assign(document.createElement('input'), { type: 'hidden', name: tombol.name, value: tombol.value }));
         f.submit(); // jaringan atau sesi bermasalah: biarkan browser menampilkan galatnya
-    } finally {
-        sibuk = false;
+        return false;
     }
+    const p = Object.assign(document.createElement('p'), { className: 'pesan pesan-bata', textContent: 'Sebagian perubahan keranjang belum tersimpan. Muat ulang halaman ini, lalu periksa keranjangmu.' });
+    const lebar = Object.assign(document.createElement('div'), { className: 'lebar' });
+    lebar.append(p);
+    document.getElementById('pemberitahuan').replaceChildren(lebar);
+    scrollTo({ top: 0 });
+    return false;
+}
+
+// Pindah halaman menunggu keranjang selesai dikirim, supaya ketukan terakhir tidak hilang.
+document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href]');
+    if (!menunggu || !a || a.target || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    antrean.then((beres) => { if (beres) location.href = a.href; });
 });
 // Halaman yang dibuka lagi lewat tombol Kembali: boleh dikirim lagi.
 addEventListener('pageshow', () => document.querySelectorAll('[data-terkirim]').forEach((f) => delete f.dataset.terkirim));
