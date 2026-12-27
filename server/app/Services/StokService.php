@@ -50,16 +50,17 @@ class StokService
      * Kurangi stok kondisi baik secara FEFO: ED terdekat dulu, tanpa ED paling akhir,
      * batch yang sudah lewat ED dilewati (ED hari ini masih boleh).
      *
+     * @param  int  $sisaHari  masa berlaku yang harus tersisa; batch yang lebih dekat ED-nya dilewati
      * @return list<array{batch: BatchStok, jumlah: string, mutasi: MutasiStok}>
      *
      * @throws StokTidakCukupException
      */
-    public function kurangiFefo(Produk $produk, int $lokasiId, string $jumlah, string $jenis, Model $referensi, ?string $catatan = null): array
+    public function kurangiFefo(Produk $produk, int $lokasiId, string $jumlah, string $jenis, Model $referensi, ?string $catatan = null, int $sisaHari = 0): array
     {
         $this->pastikanTransaksi();
         $sisa = $this->pastikanPositif($jumlah);
 
-        $batch = $this->batchLayakJual($produk->id, $lokasiId)->lockForUpdate()->get();
+        $batch = $this->batchLayakJual($produk->id, $lokasiId, $sisaHari)->lockForUpdate()->get();
         $tersedia = $batch->reduce(fn ($c, $b) => Jumlah::tambah($c, $b->jumlah), '0');
         if (Jumlah::banding($tersedia, $sisa) < 0) {
             $satuan = $produk->satuanDasar?->nama ?? '';
@@ -126,12 +127,13 @@ class StokService
     /**
      * Stok layak jual semua produk di satu lokasi, untuk sinkron katalog kasir.
      *
+     * @param  int  $sisaHari  masa berlaku yang harus tersisa
      * @return array<int, array{jumlah: string, ed_terdekat: ?string}>
      */
-    public function ringkasPerProduk(int $lokasiId): array
+    public function ringkasPerProduk(int $lokasiId, int $sisaHari = 0): array
     {
         $hasil = [];
-        $baris = $this->layakJual($lokasiId)->reorder()->groupBy('produk_id')
+        $baris = $this->layakJual($lokasiId, $sisaHari)->reorder()->groupBy('produk_id')
             ->selectRaw('produk_id, SUM(jumlah) AS jumlah, MIN(tgl_kedaluwarsa) AS ed')->get();
         foreach ($baris as $b) {
             $hasil[$b->produk_id] = ['jumlah' => Jumlah::bulat((string) $b->jumlah), 'ed_terdekat' => $b->ed];
@@ -140,17 +142,17 @@ class StokService
         return $hasil;
     }
 
-    private function batchLayakJual(int $produkId, int $lokasiId)
+    private function batchLayakJual(int $produkId, int $lokasiId, int $sisaHari = 0)
     {
-        return $this->layakJual($lokasiId)->where('produk_id', $produkId);
+        return $this->layakJual($lokasiId, $sisaHari)->where('produk_id', $produkId);
     }
 
-    private function layakJual(int $lokasiId)
+    private function layakJual(int $lokasiId, int $sisaHari = 0)
     {
         return BatchStok::where('lokasi_id', $lokasiId)
             ->where('kondisi', 'baik')
             ->where('jumlah', '>', 0)
-            ->where(fn ($q) => $q->whereNull('tgl_kedaluwarsa')->orWhere('tgl_kedaluwarsa', '>=', today()->toDateString()))
+            ->where(fn ($q) => $q->whereNull('tgl_kedaluwarsa')->orWhere('tgl_kedaluwarsa', '>=', today()->addDays($sisaHari)->toDateString()))
             ->orderBy('ed_kunci')
             ->orderBy('id');
     }

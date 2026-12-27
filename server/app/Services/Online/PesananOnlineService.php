@@ -78,7 +78,7 @@ class PesananOnlineService
                     'jumlah' => $b->jumlah, 'jumlah_dasar' => $b->dasar, 'harga_satuan' => $b->satuan->harga, 'subtotal' => $b->subtotal,
                     'hpp_dasar' => $produk[$b->barang->id]->hpp_rata,
                 ]);
-                foreach ($this->stok->kurangiFefo($produk[$b->barang->id], $pusat->id, $b->dasar, 'penjualan', $p) as $ambil) {
+                foreach ($this->stok->kurangiFefo($produk[$b->barang->id], $pusat->id, $b->dasar, 'penjualan', $p, sisaHari: $this->katalog->sisaEdHari()) as $ambil) {
                     $pb->batch()->create(['batch_id' => $ambil['batch']->id, 'jumlah_dasar' => $ambil['jumlah']]);
                 }
             }

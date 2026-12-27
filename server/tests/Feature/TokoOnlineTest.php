@@ -14,6 +14,7 @@ use App\Models\Persetujuan;
 use App\Models\PesananOnline;
 use App\Models\Produk;
 use App\Models\Rekening;
+use App\Services\Online\KatalogOnlineService;
 use App\Services\Online\PesananOnlineService;
 use App\Services\PerangkatService;
 use App\Services\StokService;
@@ -24,7 +25,7 @@ use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-/** Toko Online: K-801 sampai K-806. */
+/** Toko Online: K-801 sampai K-807. */
 class TokoOnlineTest extends TestCase
 {
     private Produk $decis;
@@ -290,5 +291,55 @@ class TokoOnlineTest extends TestCase
         app(PerangkatService::class)->cabut(Perangkat::latest('id')->first());
         $this->get('/staf')->assertRedirect('/staf/masuk');
         $this->get('/staf/masuk')->assertSee('Daftarkan browser ini');
+    }
+
+    public function test_barang_yang_hampir_kedaluwarsa_tidak_dijual_online(): void
+    {
+        $this->stok($this->decis, '4', today()->addDays(29)->toDateString());
+        $this->stok($this->decis, '3', today()->addDays(30)->toDateString());
+        $katalog = fn () => app(KatalogOnlineService::class)->daftar(segar: true)[$this->decis->id]->stok;
+        $this->assertSame('13.000', $katalog()); // 10 + 3; yang tinggal 29 hari tidak ikut
+
+        $p = $this->pesan(jumlah: 5);
+        $ed = $p->baris[0]->batch->map(fn ($b) => BatchStok::find($b->batch_id)->tgl_kedaluwarsa->toDateString())->all();
+        $this->assertSame([today()->addDays(30)->toDateString(), '2028-01-31'], $ed);
+        $this->assertSame('12.000', $this->sisa()); // Kasir masih boleh menjual yang 29 hari
+
+        // Jatah cabang memakan stok yang sisa masa berlakunya pendek dulu, tetapi tetap utuh.
+        $permintaan = PermintaanBarang::create(['lokasi_id' => $this->cabang()->id, 'status' => 'disetujui', 'dibuat_oleh' => $this->pengguna('owner')->id]);
+        $permintaan->baris()->create(['produk_id' => $this->decis->id, 'satuan_produk_id' => $this->decis->satuan[0]->id, 'jumlah' => 6, 'jumlah_disetujui' => 6]);
+        $this->assertSame('6.000', $katalog());
+    }
+
+    public function test_tombol_jumlah_menambah_dari_isi_keranjang_terbaru(): void
+    {
+        $ubah = fn (int $n) => $this->post('/keranjang', ['satuan_id' => $this->decis->satuan[0]->id, 'jumlah' => $n, 'tambah' => 1])->assertSessionHasNoErrors();
+        $this->masukkan(1);
+        $ubah(1);
+        $ubah(1);
+        $this->assertSame(3, session('keranjang')[$this->decis->satuan[0]->id]);
+        $ubah(-1);
+        $this->assertSame(2, session('keranjang')[$this->decis->satuan[0]->id]);
+        $ubah(-5);
+        $this->assertSame([], session('keranjang'));
+    }
+
+    public function test_stok_semua_barang_di_keranjang_diperiksa_bukan_hanya_yang_pertama(): void
+    {
+        $lain = $this->produk('Antracol 70 WP 250 g', [['nama' => 'bungkus', 'faktor' => 1, 'harga_eceran' => 36000]]);
+        $this->stok($lain, '5', '2028-01-31');
+        $permintaan = PermintaanBarang::create(['lokasi_id' => $this->cabang()->id, 'dibuat_oleh' => $this->pengguna('staf', $this->cabang())->id, 'status' => 'disetujui']);
+        $isi = [$this->decis->satuan[0]->id => 1, $lain->satuan[0]->id => 3];
+        $this->withSession(['keranjang' => $isi])->get('/keranjang')->assertOk()->assertSee($lain->nama)->assertSee('Lanjut ke checkout');
+        $this->get('/checkout')->assertOk();
+
+        // Barang kedua menjadi jatah cabang setelah masuk keranjang.
+        $permintaan->baris()->create(['produk_id' => $lain->id, 'satuan_produk_id' => $lain->satuan[0]->id, 'jumlah' => 4, 'jumlah_disetujui' => 4]);
+        $this->app->forgetScopedInstances(); // katalog diingat per request
+        $this->get('/keranjang')->assertOk()->assertSee('Stok tidak cukup');
+        $this->get('/checkout')->assertRedirect('/keranjang');
+        $this->post('/checkout', $this->isiForm(['subtotal' => 38000 + 3 * 36000]))->assertSessionHasErrors('umum');
+        $this->assertSame(0, PesananOnline::count());
+        $this->assertSame('5.000', $this->sisa($lain));
     }
 }

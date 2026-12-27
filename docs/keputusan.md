@@ -284,3 +284,5 @@ Rencana: `docs/rencana/toko-online.md`, disetujui pemilik 27 Des 2026. Tanda †
 **K-805 · Halaman staf.** Browser didaftarkan sebagai perangkat dengan kode dari Manajemen, lalu masuk dengan PIN, sama seperti aplikasi lain. Hak `pesanan_online.kelola`: Owner, Admin, staf pusat.†
 
 **K-806 · Pesanan online belum masuk omzet, kas, dan laba.** Dicatat terpisah dulu; `hpp_dasar` tetap disimpan per baris supaya labanya bisa dihitung nanti.†
+
+**K-807 · Sisa masa berlaku barang online.** Barang yang masa berlakunya tersisa kurang dari `online_sisa_ed_hari` (30, bisa diatur) tidak dijual online, karena masih menempuh pengiriman. Barang tanpa kedaluwarsa tidak terpengaruh, dan Kasir tetap boleh menjualnya. Jatah cabang dihitung dari semua stok, jadi yang tampil online = yang lebih kecil antara stok − jatah dan stok yang masa berlakunya cukup.†

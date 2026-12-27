@@ -94,6 +94,7 @@ main:focus{outline:none}
 .kartu-kaki{display:flex;align-items:center;justify-content:center;min-height:48px;background:var(--daun-100);color:var(--daun-800);font-size:14px;font-weight:600}
 .kartu-tambah{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;font-size:14px;font-weight:600}.kartu-tambah:hover{background:#D3E5D3}.kartu-tambah:focus-visible{outline-offset:-3px}
 .kartu-kosong{background:var(--krem);color:var(--arang-600)}
+[data-keranjang][aria-busy=true]{opacity:.6}
 .jumlah{display:inline-flex;align-items:center;justify-content:space-between;width:136px;border:1px solid var(--arang-300);border-radius:8px;background:#fff;font-weight:600}
 .jumlah button{display:grid;place-items:center;width:46px;height:46px;border-radius:8px}.jumlah button:hover:not(:disabled){background:var(--daun-100)}
 .jumlah input{width:44px;height:46px;border:0;text-align:center;font-weight:600;background:none;appearance:textfield;-moz-appearance:textfield}.jumlah input::-webkit-inner-spin-button{appearance:none}
