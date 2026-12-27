@@ -22,6 +22,7 @@ cd public || exit 1
 APP_DEBUG=false PHP_CLI_SERVER_WORKERS=6 php -d upload_max_filesize=10M -d post_max_size=12M -S 0.0.0.0:8001 \
     ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php >/dev/null 2>&1 &
 server=$!
+caffeinate -i -w $server & # Mac yang tidur mematikan toko dan melewatkan backup 23.30
 trap 'pkill -P $server; kill $jadwal $server 2>/dev/null' EXIT # pekerja php tidak ikut mati bersama induknya
 trap 'exit 0' HUP INT TERM
 
