@@ -90,8 +90,11 @@ class Keranjang {
     for (final x in baris.where((x) => x.produk.id == b.produk.id)) {
       diminta += x.jumlahMilli * milli(x.satuan.faktor) ~/ 1000;
     }
-    final stok = milli(b.produk.stok);
-    if (diminta > stok) return 'Stok tinggal ${FormatTani.jumlah(b.produk.stok)}';
+    if (diminta > milli(b.produk.bisaDijual)) {
+      return b.produk.adaJatahCabang
+          ? '${FormatTani.jumlah(b.produk.jatahCabang)} untuk cabang, bisa dijual ${FormatTani.jumlah(b.produk.bisaDijual)}'
+          : 'Stok tinggal ${FormatTani.jumlah(b.produk.stok)}';
+    }
     final ed = b.produk.edTerdekat;
     if (ed != null) {
       final t = DateTime.parse(ed);

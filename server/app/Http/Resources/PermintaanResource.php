@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Lokasi;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -29,6 +30,7 @@ class PermintaanResource extends JsonResource
             'catatan_gudang' => $this->catatan_gudang,
             'diputuskan_oleh' => $this->pemutus?->nama,
             'diputuskan_pada' => $this->diputuskan_pada?->toIso8601String(),
+            'bisa_dikembalikan' => $this->status === 'disetujui' && (bool) Lokasi::pusat()?->melayani_penjualan,
             'dibuat_oleh' => $this->pembuat->nama,
             'dibuat_pada' => $this->created_at?->toIso8601String(),
             'surat_jalan_id' => $this->suratJalan?->id,

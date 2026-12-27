@@ -104,7 +104,18 @@ class ApiGudang {
 
   Future<SuratJalan> prosesPermintaan(int id) async => SuratJalan.dariJson(_satu(await _api.post('/permintaan-barang/$id/proses')));
 
-  Future<void> tolakPermintaan(int id, {String? alasan}) => _api.post('/permintaan-barang/$id/tolak', data: {'alasan': ?alasan});
+  Future<void> tolakPermintaan(int id, {required String alasan}) => _api.post('/permintaan-barang/$id/tolak', data: {'alasan': alasan});
+
+  /// Detail beserta stok cabang dan sisa pusat, untuk yang memutuskan (Kasir Toko Pusat dan Admin).
+  Future<PermintaanBarang> permintaan(int id) async => PermintaanBarang.dariJson(_satu(await _api.get('/permintaan-barang/$id')));
+
+  Future<int> jumlahPermintaanMenunggu() async => _satu(await _api.get('/permintaan-barang/menunggu'))['jumlah'] as int;
+
+  /// [baris]: {id, jumlah} untuk semua baris permintaan; 0 = tidak diberikan.
+  Future<void> setujuiPermintaan(int id, List<Map<String, dynamic>> baris) => _api.post('/permintaan-barang/$id/setujui', data: {'baris': baris});
+
+  /// Persetujuan ditarik: permintaan menunggu lagi dan jatah cabangnya lepas.
+  Future<void> kembalikanPermintaan(int id, {required String catatan}) => _api.post('/permintaan-barang/$id/kembalikan', data: {'catatan': catatan});
 
   // Stok opname (Tahap 6)
   /// Sesi yang belum selesai di lokasi PDA ini; null kalau tidak ada.

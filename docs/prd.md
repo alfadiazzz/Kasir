@@ -56,23 +56,26 @@ Cabang hanya berisi staf operasional. Tidak ada peran kepala cabang tersendiri. 
 
 ### Matriks hak akses
 
-| Fitur | Owner | Admin pusat | Staf cabang | Staf gudang pusat |
+| Fitur | Owner | Admin pusat | Staf cabang | Staf pusat |
 |---|---|---|---|---|
-| Transaksi penjualan, bon, pelunasan | – | – | ✅ | – |
-| Daftarkan/ubah pelanggan | ✅ | ✅ | ✅ (tambah & ubah kontak) | – |
-| Tutup kas | lihat | lihat | ✅ | – |
-| Retur | setujui (lihat §7.7) | setujui | ajukan | – |
+| Transaksi penjualan, bon, pelunasan | – | – | ✅ | ✅ \* |
+| Daftarkan/ubah pelanggan | ✅ | ✅ | ✅ (tambah & ubah kontak) | ✅ \* (tambah & ubah kontak) |
+| Tutup kas | lihat | lihat | ✅ | ✅ \* |
+| Retur | setujui (lihat §7.7) | setujui | ajukan | ajukan \* |
 | Barang masuk dari supplier | lihat | lihat | – | ✅ |
 | Kirim barang ke cabang | lihat | ✅ (buat permintaan) | minta barang | ✅ |
+| Setujui permintaan barang cabang | lihat | ✅ | – | ✅ \* (dari Kasir) |
 | Terima kiriman | lihat | lihat | ✅ | ✅ (retur ke pusat) |
 | Stok opname | setujui selisih (K-601) | setujui selisih | ✅ | ✅ |
 | Katalog produk, satuan, barcode | ✅ | ✅ | – | tambah produk baru (draft) |
 | Harga pusat & harga langganan | ✅ | ✅ | – | – |
-| Ajukan perubahan harga cabang | – | – | ✅ | – |
+| Ajukan perubahan harga cabang | – | – | ✅ | ✅ \* |
 | Setujui perubahan harga cabang | ✅ | – | – | – |
 | Harga modal & laba | ✅ | – **[usulan]** | – | – |
 | Batas bon, aturan poin, akun, lokasi | ✅ | – | – | – |
 | Laporan | semua | semua kecuali laba | lokasinya sendiri, tanpa laba | lokasinya sendiri |
+
+\* Hanya selama Toko Pusat aktif (§7.2). Staf pusat merangkap gudang dan toko dengan satu akun; menyetujui permintaan cabang hanya dari komputer Kasir, tidak dari PDA. **[keputusan 27 Des 2026]**
 
 ## 6. Aplikasi yang dibangun
 
@@ -80,7 +83,7 @@ Cabang hanya berisi staf operasional. Tidak ada peran kepala cabang tersendiri. 
 
 | Aplikasi | Platform | Pengguna |
 |---|---|---|
-| **Tani 99 Kasir** | Windows | Staf operasional di cabang |
+| **Tani 99 Kasir** | Windows | Staf operasional di cabang dan di Toko Pusat |
 | **Tani 99 Gudang** | Android (PDA SEUIC), juga bisa di HP Android biasa dengan kamera | Staf operasional (cabang & gudang pusat) |
 | **Tani 99 Manajemen** | iOS, Android, macOS | Owner, admin pusat |
 | **Server API** | VPS Indonesia | Semua aplikasi |
@@ -98,6 +101,8 @@ Cabang hanya berisi staf operasional. Tidak ada peran kepala cabang tersendiri. 
 ### 7.2 Lokasi
 - Jenis lokasi: **Gudang pusat** (satu) dan **Cabang** (banyak).
 - Owner bisa menambah cabang baru dari aplikasi Manajemen. Cabang baru mulai dengan stok 0.
+- **Toko Pusat. [keputusan 27 Des 2026]** Owner bisa mengaktifkan "Melayani penjualan" di gudang pusat dan mengisi nama tokonya. Komputer kasir lalu bisa didaftarkan ke gudang pusat; penjualannya **langsung memotong stok gudang pusat** (satu stok, FEFO, mutasi seperti biasa). Kas, bon, retur, dan laporannya tercatat atas nama toko itu.
+- **Jatah cabang dikunci. [keputusan 27 Des 2026]** Barang yang sudah disetujui untuk cabang tetapi belum dikirim tidak bisa dijual di Toko Pusat.
 
 ### 7.3 Katalog produk
 - Data produk: nama, merek, kategori (misalnya Insektisida, Fungisida, Herbisida, Pupuk, Benih, Alat), bahan aktif *(opsional)*, foto *(opsional)*, status aktif.
@@ -176,7 +181,8 @@ Semua perubahan stok tercatat sebagai **mutasi** (jenis, jumlah, lokasi, batch, 
 - Barcode yang belum terdaftar bisa dibuat sebagai **produk draft** (nama + satuan dasar) atau dihubungkan ke produk yang sudah ada. Produk draft baru bisa dijual setelah admin melengkapi harganya.
 
 **b. Kirim barang pusat ke cabang**
-- Cabang bisa membuat **permintaan barang** (opsional). Admin atau gudang pusat membuat **surat jalan**: tujuan cabang, scan barang, jumlah. Batch dipilih otomatis secara FEFO.
+- Cabang bisa membuat **permintaan barang** (opsional). Selama Toko Pusat aktif, permintaan **masuk ke Toko Pusat dulu**: disetujui (jumlah tiap barang bisa diubah, 0 = tidak diberikan) atau ditolak dengan alasan, oleh staf pusat di Kasir atau Admin. Baru setelah disetujui permintaan muncul di PDA gudang. Gudang bisa mengembalikannya dengan catatan. Selama Toko Pusat belum aktif, permintaan langsung ke gudang. **[keputusan 27 Des 2026]**
+- Admin atau gudang pusat membuat **surat jalan**: tujuan cabang, scan barang, jumlah. Batch dipilih otomatis secara FEFO.
 - Saat dikirim, stok pusat berkurang dan barang berstatus **dalam perjalanan**.
 - Surat jalan bisa dicetak atau dilihat sebagai daftar di PDA cabang.
 

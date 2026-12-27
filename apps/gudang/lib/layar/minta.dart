@@ -5,7 +5,7 @@ import 'package:tani99_core/tani99_core.dart';
 import '../pindai_kamera.dart';
 import '../umum.dart';
 
-/// Minta barang ke pusat (B5a): scan + jumlah → kirim. Pusat/Admin mengubahnya jadi surat jalan.
+/// Minta barang ke pusat (B5a): scan + jumlah → kirim. Disetujui Toko Pusat dulu, baru gudang mengubahnya jadi surat jalan.
 class LayarMinta extends ConsumerStatefulWidget {
   const LayarMinta({super.key});
 
@@ -75,19 +75,9 @@ class _RiwayatMinta extends ConsumerWidget {
             return ListView(children: [
               for (final p in s.data!)
                 ListTile(
-                  title: Text([for (final b in p.baris) '${b.nama} ${FormatTani.jumlah(b.jumlah)} ${b.satuan}'].join(', ')),
+                  title: Text([for (final b in p.baris) b.ringkas].join(', ')),
                   subtitle: Text('${tanggalPendek(p.dibuatPada)}${p.alasanTolak != null ? ' · ${p.alasanTolak}' : ''}'),
-                  trailing: BadgeStatus(switch (p.status) {
-                    'menunggu' => 'Menunggu',
-                    'diproses' => 'Diproses',
-                    'selesai' => 'Diterima',
-                    _ => 'Ditolak',
-                  }, jenis: switch (p.status) {
-                    'menunggu' => JenisStatus.peringatan,
-                    'diproses' => JenisStatus.info,
-                    'selesai' => JenisStatus.sukses,
-                    _ => JenisStatus.bahaya,
-                  }),
+                  trailing: BadgePermintaan(p.status),
                 ),
             ]);
           },

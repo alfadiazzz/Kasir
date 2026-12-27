@@ -1,3 +1,6 @@
+import '../format/format.dart';
+import '../komponen/pda.dart' show Mili;
+
 /// Model Tahap 3 (gudang). Jumlah = string desimal dari server ("12.000"), satuan dasar kecuali disebut lain.
 Map<String, dynamic> _peta(Object? o) => (o as Map).cast<String, dynamic>();
 List<Map<String, dynamic>> _daftar(Object? o) => ((o as List?) ?? const []).map(_peta).toList();
@@ -189,15 +192,60 @@ class SuratJalan {
 }
 
 class BarisPermintaan {
-  const BarisPermintaan({required this.nama, required this.satuan, required this.jumlah});
+  const BarisPermintaan({
+    required this.nama,
+    required this.satuan,
+    required this.jumlah,
+    this.id = 0,
+    this.produkId = 0,
+    this.jumlahDisetujui,
+    this.faktor = '1',
+    this.satuanDasar,
+    this.stokCabang,
+    this.sisaPusat,
+  });
+
+  factory BarisPermintaan.dariJson(Map<String, dynamic> j) => BarisPermintaan(
+        id: (j['id'] as int?) ?? 0,
+        produkId: (j['produk_id'] as int?) ?? 0,
+        nama: j['nama'] as String,
+        satuan: j['satuan'] as String,
+        jumlah: j['jumlah'].toString(),
+        jumlahDisetujui: j['jumlah_disetujui']?.toString(),
+        faktor: (j['faktor'] ?? '1').toString(),
+        satuanDasar: j['satuan_dasar'] as String?,
+        stokCabang: j['stok_cabang']?.toString(),
+        sisaPusat: j['sisa_pusat']?.toString(),
+      );
+
+  final int id;
+  final int produkId;
 
   final String nama;
   final String satuan;
   final String jumlah;
+
+  /// null = belum diputuskan, 0 = tidak diberikan.
+  final String? jumlahDisetujui;
+  final String faktor;
+  final String? satuanDasar;
+
+  /// Satuan dasar, hanya di detail untuk yang memutuskan. [sisaPusat] = stok pusat dikurangi jatah cabang.
+  final String? stokCabang;
+  final String? sisaPusat;
+
+  /// "Urea 10 sak", atau "Urea diminta 10, disetujui 6 sak" kalau jumlahnya diubah.
+  String get ringkas {
+    final d = jumlahDisetujui;
+    final diminta = FormatTani.jumlah(jumlah);
+    if (d == null || Mili.dari(d) == Mili.dari(jumlah)) return '$nama $diminta $satuan';
+    if (Mili.dari(d) == 0) return '$nama diminta $diminta $satuan, tidak diberikan';
+    return '$nama diminta $diminta, disetujui ${FormatTani.jumlah(d)} $satuan';
+  }
 }
 
 class PermintaanBarang {
-  const PermintaanBarang({required this.id, required this.lokasi, required this.status, required this.dibuatOleh, this.catatan, this.alasanTolak, this.dibuatPada, this.suratJalanId, this.baris = const []});
+  const PermintaanBarang({required this.id, required this.lokasi, required this.status, required this.dibuatOleh, this.catatan, this.alasanTolak, this.dibuatPada, this.suratJalanId, this.catatanGudang, this.diputuskanOleh, this.diputuskanPada, this.bisaDikembalikan = false, this.baris = const []});
 
   factory PermintaanBarang.dariJson(Map<String, dynamic> j) => PermintaanBarang(
         id: j['id'] as int,
@@ -208,7 +256,11 @@ class PermintaanBarang {
         alasanTolak: j['alasan_tolak'] as String?,
         dibuatPada: j['dibuat_pada'] as String?,
         suratJalanId: j['surat_jalan_id'] as int?,
-        baris: _daftar(j['baris']).map((b) => BarisPermintaan(nama: b['nama'] as String, satuan: b['satuan'] as String, jumlah: b['jumlah'].toString())).toList(),
+        catatanGudang: j['catatan_gudang'] as String?,
+        diputuskanOleh: j['diputuskan_oleh'] as String?,
+        diputuskanPada: j['diputuskan_pada'] as String?,
+        bisaDikembalikan: (j['bisa_dikembalikan'] as bool?) ?? false,
+        baris: _daftar(j['baris']).map(BarisPermintaan.dariJson).toList(),
       );
 
   final int id;
@@ -219,6 +271,13 @@ class PermintaanBarang {
   final String? alasanTolak;
   final String? dibuatPada;
   final int? suratJalanId;
+  /// Alasan gudang (atau Toko Pusat) mengembalikan permintaan yang sudah disetujui.
+  final String? catatanGudang;
+
+  /// null pada permintaan `disetujui` = otomatis, karena Toko Pusat belum aktif.
+  final String? diputuskanOleh;
+  final String? diputuskanPada;
+  final bool bisaDikembalikan;
   final List<BarisPermintaan> baris;
 }
 

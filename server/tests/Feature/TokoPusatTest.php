@@ -203,7 +203,7 @@ class TokoPusatTest extends TestCase
         // Draf dibatalkan → disetujui lagi dan masih terkunci; dikembalikan → menunggu dan lepas.
         $this->sebagai('admin');
         $this->postJson("/api/v1/surat-jalan/$sj/batal")->assertOk();
-        $this->getJson('/api/v1/permintaan-barang')->assertJsonPath('data.0.status', 'disetujui')->assertJsonPath('data.0.surat_jalan', null);
+        $this->getJson('/api/v1/permintaan-barang')->assertJsonPath('data.0.status', 'disetujui')->assertJsonPath('data.0.surat_jalan_id', null);
         $this->sebagai('staf', $this->pst);
         $this->postJson("/api/v1/permintaan-barang/$id/kembalikan")->assertStatus(422);
         $this->postJson("/api/v1/permintaan-barang/$id/kembalikan", ['catatan' => 'Barang rusak'])->assertOk()

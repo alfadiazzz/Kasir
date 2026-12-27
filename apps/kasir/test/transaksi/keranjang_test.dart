@@ -136,4 +136,13 @@ void main() {
       expect(r.bisaSelesai, isFalse);
     });
   });
+
+  test('peringatan jatah cabang di Toko Pusat', () {
+    final p = _urea.denganStok('10.000').denganJatah('8.000');
+    final k = Keranjang()..tambah(p, p.satuan[0], milli: 2000);
+    String? pesan() => k.peringatan(0, hariIni: DateTime(2026, 12, 27), edHari: 30);
+    expect(pesan(), isNull);
+    k.geser(0, 1000);
+    expect(pesan(), '8 untuk cabang, bisa dijual 2');
+  });
 }

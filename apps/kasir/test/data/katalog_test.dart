@@ -103,4 +103,27 @@ void main() {
     expect(s.perluPenuh(DateTime.parse('2026-12-17T09:00:00+07:00')), isFalse);
     expect(s.perluPenuh(DateTime.parse('2026-12-17T10:00:01+07:00')), isTrue);
   });
+
+  test('jatah cabang: peta utuh dari halaman pertama, bertahan di disk, hilang saat tidak disebut lagi', () async {
+    final simpan = PenyimpananMemori();
+    var jatah = <String, String>{'1': '4.000'};
+    Future<HalamanKatalog> ambil({String? sejak, int? setelah, int batas = 1000}) async => HalamanKatalog.dariJson(
+        {..._halaman(sejak == null ? [_produk(1), _produk(2)] : [], penuh: sejak == null, jp: 2, js: 4), 'jatah_cabang': jatah});
+    final katalog = KatalogLokal();
+    final s = SinkronKatalog(katalog: katalog, simpan: simpan, ambil: ambil);
+    await s.jalankan();
+    expect(katalog.produk(1)!.bisaDijual, '1.000');
+    expect(katalog.produk(2)!.bisaDijual, '5.000');
+    katalog.perbaruiStok({'1': '4.500'}); // sesudah menjual, server mengirim stok apa adanya
+    expect(katalog.produk(1)!.bisaDijual, '0.500');
+    expect(katalog.cariBarcode('899000000010')!.produk.bisaDijual, '0.500');
+
+    final dimuat = KatalogLokal();
+    await SinkronKatalog(katalog: dimuat, simpan: simpan, ambil: ambil).muatDariDisk();
+    expect(dimuat.produk(1)!.jatahCabang, '4.000');
+
+    jatah = {};
+    await s.jalankan();
+    expect(katalog.produk(1)!.bisaDijual, '4.500');
+  });
 }

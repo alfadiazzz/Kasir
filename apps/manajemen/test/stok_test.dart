@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tani99_core/tani99_core.dart';
 import 'package:tani99_manajemen/layar/barang_masuk.dart';
+import 'package:tani99_manajemen/layar/lokasi.dart';
 import 'package:tani99_manajemen/layar/stok.dart';
 import 'package:tani99_manajemen/layar/surat_jalan.dart';
 
@@ -106,7 +107,7 @@ void main() {
   testWidgets('permintaan: proses jadi draf surat jalan', (t) async {
     final server = _Server({
       'GET /permintaan-barang': {'data': [
-        {'id': 1, 'lokasi': _lok, 'status': 'menunggu', 'catatan': 'Stok menipis menjelang musim tanam', 'alasan_tolak': null, 'dibuat_oleh': 'Rina', 'dibuat_pada': '2026-12-17T15:39:35+07:00', 'surat_jalan_id': null,
+        {'id': 1, 'lokasi': _lok, 'status': 'disetujui', 'catatan': 'Stok menipis menjelang musim tanam', 'alasan_tolak': null, 'dibuat_oleh': 'Rina', 'dibuat_pada': '2026-12-17T15:39:35+07:00', 'surat_jalan_id': null,
           'baris': [{'produk_id': 6, 'nama': 'Furadan 3 GR 2 kg', 'satuan_produk_id': 10, 'satuan': 'bungkus', 'jumlah': '10.000'}]},
       ]},
       'POST /permintaan-barang/1/proses': {'data': _sj(status: 'draf')},
@@ -117,7 +118,8 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.textContaining('Cabang Ngawi'));
     await t.pumpAndSettle();
-    expect(find.text('Furadan 3 GR 2 kg'), findsOneWidget);
+    expect(find.text('Furadan 3 GR 2 kg 10 bungkus'), findsOneWidget);
+    expect(find.text('Tolak'), findsOneWidget, reason: 'Toko Pusat belum aktif: gudang yang menolak');
     await t.tap(find.text('Proses jadi surat jalan'));
     await t.pumpAndSettle();
     expect(find.text('Batalkan draf'), findsOneWidget, reason: 'langsung membuka draf yang dibuat');
@@ -147,5 +149,48 @@ void main() {
     await t.pumpAndSettle();
     final post = server.diterima.firstWhere((o) => o.method == 'POST');
     expect((post.data as Map)['alasan'], 'Salah faktur');
+  });
+
+  testWidgets('permintaan menunggu: Admin menyetujui sebagian, Owner hanya melihat', (t) async {
+    final p = {'id': 1, 'lokasi': _lok, 'status': 'menunggu', 'catatan': null, 'alasan_tolak': null, 'dibuat_oleh': 'Rina', 'dibuat_pada': '2026-12-27T08:00:00+07:00', 'surat_jalan_id': null,
+      'baris': [{'id': 9, 'produk_id': 6, 'nama': 'Urea', 'satuan_produk_id': 10, 'satuan': 'sak', 'jumlah': '10.000', 'jumlah_disetujui': null, 'faktor': '1.000', 'satuan_dasar': 'sak', 'stok_cabang': '2.000', 'sisa_pusat': '8.000'}]};
+    final server = _Server({'GET /permintaan-barang': {'data': [p]}, 'GET /permintaan-barang/1': {'data': p}, 'POST /permintaan-barang/1/setujui': {'data': p}});
+    await t.pumpWidget(_app(const LayarPermintaan(sesi: StatusSesi(tahap: TahapSesi.masuk, hak: {'permintaan.lihat'})), server));
+    await t.pumpAndSettle();
+    await t.tap(find.textContaining('Cabang Ngawi'));
+    await t.pumpAndSettle();
+    expect(find.text('Periksa & setujui'), findsNothing);
+
+    await t.pumpWidget(const SizedBox());
+    await t.pumpWidget(_app(const LayarPermintaan(sesi: StatusSesi(tahap: TahapSesi.masuk, hak: {'permintaan.lihat', 'permintaan.proses', 'permintaan.putuskan'})), server));
+    await t.pumpAndSettle();
+    await t.tap(find.textContaining('Cabang Ngawi'));
+    await t.pumpAndSettle();
+    expect(find.text('Proses jadi surat jalan'), findsNothing);
+    await t.tap(find.text('Periksa & setujui'));
+    await t.pumpAndSettle();
+    await t.tap(find.widgetWithText(FilledButton, 'Setujui'));
+    await t.pumpAndSettle();
+    final post = server.diterima.singleWhere((o) => o.method == 'POST');
+    expect((post.data as Map)['baris'], [{'id': 9, 'jumlah': '8.000'}]);
+  });
+
+  testWidgets('lokasi: Owner mengaktifkan Toko Pusat', (t) async {
+    final server = _Server({
+      'GET /lokasi': {'data': [{'id': 1, 'kode': 'PST', 'nama': 'Gudang Pusat', 'jenis': 'pusat', 'alamat': null, 'telepon': null, 'aktif': true, 'melayani_penjualan': false, 'nama_toko': null}]},
+      'PATCH /lokasi/1': {'data': <String, Object?>{}},
+    });
+    await t.pumpWidget(_app(const LayarLokasi(sesi: StatusSesi(tahap: TahapSesi.masuk, hak: {'lokasi.kelola'})), server));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Gudang Pusat'));
+    await t.pumpAndSettle();
+    expect(find.text('Toko Pusat'), findsNothing);
+    await t.tap(find.text('Melayani penjualan'));
+    await t.pumpAndSettle();
+    expect(find.text('Toko Pusat'), findsOneWidget);
+    await t.tap(find.text('Simpan'));
+    await t.pumpAndSettle();
+    final data = server.diterima.singleWhere((o) => o.method == 'PATCH').data as Map;
+    expect([data['melayani_penjualan'], data['nama_toko']], [true, 'Toko Pusat']);
   });
 }

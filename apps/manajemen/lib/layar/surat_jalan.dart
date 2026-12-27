@@ -310,7 +310,7 @@ class _DialogDrafSuratJalanState extends State<DialogDrafSuratJalan> {
       );
 }
 
-/// Stok › Permintaan barang dari cabang: proses jadi draf surat jalan, atau tolak.
+/// Stok › Permintaan barang dari cabang: Admin bisa menyetujui saat Toko Pusat tutup, lalu memprosesnya jadi draf surat jalan.
 class LayarPermintaan extends ConsumerStatefulWidget {
   const LayarPermintaan({super.key, required this.sesi});
 
@@ -339,10 +339,49 @@ class _LayarPermintaanState extends ConsumerState<LayarPermintaan> {
 
   Future<void> _tolak(PermintaanBarang p) async {
     final alasan = await mintaTeks(context, judul: 'Tolak permintaan ${p.lokasi.nama}?', label: 'Alasan', tombol: 'Tolak');
-    if (alasan == null) return;
+    if (alasan != null) await _putuskan(() => ref.read(apiGudangProvider).tolakPermintaan(p.id, alasan: alasan));
+  }
+
+  Future<void> _kembalikan(PermintaanBarang p) async {
+    final catatan = await mintaTeks(context, judul: 'Kembalikan permintaan ${p.lokasi.nama} ke Toko Pusat?', label: 'Alasan', tombol: 'Kembalikan');
+    if (catatan != null) await _putuskan(() => ref.read(apiGudangProvider).kembalikanPermintaan(p.id, catatan: catatan));
+  }
+
+  Future<void> _putuskan(Future<void> Function() aksi) async {
     try {
-      await ref.read(apiGudangProvider).tolakPermintaan(p.id, alasan: alasan);
-      _muat();
+      await aksi();
+    } on GalatApi catch (e) {
+      if (mounted) tampilkanToast(context, e.pesan, galat: true);
+    }
+    if (mounted) _muat(); // juga setelah galat: mungkin sudah diputuskan orang lain
+  }
+
+  Future<void> _periksa(PermintaanBarang p) async {
+    try {
+      final detail = await ref.read(apiGudangProvider).permintaan(p.id);
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text('Permintaan ${p.lokasi.nama}'),
+          content: SizedBox(
+            width: 760,
+            child: SingleChildScrollView(
+              child: FormPermintaan(
+                permintaan: detail,
+                saatSetujui: (baris) {
+                  Navigator.pop(ctx);
+                  _putuskan(() => ref.read(apiGudangProvider).setujuiPermintaan(p.id, baris));
+                },
+                saatTolak: () {
+                  Navigator.pop(ctx);
+                  _tolak(p);
+                },
+              ),
+            ),
+          ),
+        ),
+      );
     } on GalatApi catch (e) {
       if (mounted) tampilkanToast(context, e.pesan, galat: true);
     }
@@ -351,6 +390,7 @@ class _LayarPermintaanState extends ConsumerState<LayarPermintaan> {
   @override
   Widget build(BuildContext context) {
     final proses = widget.sesi.boleh('permintaan.proses');
+    final putuskan = widget.sesi.boleh('permintaan.putuskan');
     return Scaffold(
       appBar: AppBar(title: const Text('Permintaan barang')),
       body: FutureBuilder(
@@ -363,16 +403,25 @@ class _LayarPermintaanState extends ConsumerState<LayarPermintaan> {
             for (final p in s.data!)
               ExpansionTile(
                 title: Text('${p.lokasi.nama} · ${p.baris.length} barang'),
-                subtitle: Text('${p.dibuatOleh}${p.catatan != null ? ' · ${p.catatan}' : ''}${p.alasanTolak != null ? ' · ditolak: ${p.alasanTolak}' : ''}'),
-                trailing: BadgeStatus(p.status, jenis: p.status == 'menunggu' ? JenisStatus.peringatan : p.status == 'ditolak' ? JenisStatus.bahaya : JenisStatus.sukses),
+                subtitle: Text('${p.dibuatOleh}${p.catatan != null ? ' · ${p.catatan}' : ''}${p.alasanTolak != null ? ' · ditolak: ${p.alasanTolak}' : ''}${p.catatanGudang != null ? ' · dikembalikan: ${p.catatanGudang}' : ''}'),
+                trailing: BadgePermintaan(p.status),
                 children: [
-                  for (final b in p.baris) ListTile(dense: true, title: Text(b.nama), trailing: Text('${FormatTani.jumlah(b.jumlah)} ${b.satuan}')),
-                  if (proses && p.status == 'menunggu')
+                  for (final b in p.baris) ListTile(dense: true, title: Text(b.ringkas)),
+                  if (p.diputuskanOleh != null) ListTile(dense: true, title: Text('Diputuskan ${p.diputuskanOleh}')),
+                  if (putuskan && p.status == 'menunggu')
+                    Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: FilledButton(onPressed: () => _periksa(p), child: const Text('Periksa & setujui')),
+                    ),
+                  if (proses && p.status == 'disetujui')
                     Padding(
                       padding: const EdgeInsets.all(8),
                       child: Wrap(spacing: 12, children: [
                         FilledButton(onPressed: () => _proses(p), child: const Text('Proses jadi surat jalan')),
-                        OutlinedButton(onPressed: () => _tolak(p), child: const Text('Tolak')),
+                        if (p.bisaDikembalikan)
+                          OutlinedButton(onPressed: () => _kembalikan(p), child: const Text('Kembalikan ke Toko Pusat'))
+                        else
+                          OutlinedButton(onPressed: () => _tolak(p), child: const Text('Tolak')),
                       ]),
                     ),
                 ],

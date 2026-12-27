@@ -12,6 +12,7 @@ export 'src/api/versi.dart';
 export 'src/auth/sesi.dart';
 export 'src/format/format.dart';
 export 'src/komponen/dialog_pin.dart';
+export 'src/komponen/form_permintaan.dart';
 export 'src/komponen/gerbang_sesi.dart';
 export 'src/komponen/grafik.dart';
 export 'src/komponen/kartu_persetujuan.dart';

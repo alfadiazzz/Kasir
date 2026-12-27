@@ -1,3 +1,4 @@
+import '../komponen/pda.dart' show Mili;
 import 'model.dart';
 
 /// Model Tahap 2 (kasir jualan). Uang = int Rupiah; jumlah = string desimal dari server ("12.500").
@@ -369,6 +370,7 @@ class ProdukKatalog {
     this.merek,
     this.kategori,
     this.edTerdekat,
+    this.jatahCabang = '0',
   });
 
   factory ProdukKatalog.dariJson(Map<String, dynamic> j) => ProdukKatalog(
@@ -397,9 +399,24 @@ class ProdukKatalog {
   final String? edTerdekat;
   final List<SatuanKatalog> satuan;
 
-  ProdukKatalog denganStok(String stokBaru) => ProdukKatalog(
+  /// Hanya di Toko Pusat: bagian [stok] yang sudah disetujui untuk cabang, tidak boleh dijual. Tidak ikut [keJson]
+  /// karena server mengirimnya sebagai peta terpisah.
+  final String jatahCabang;
+
+  bool get adaJatahCabang => Mili.dari(jatahCabang) > 0;
+
+  String get bisaDijual {
+    final sisa = Mili.dari(stok) - Mili.dari(jatahCabang);
+    return Mili.keServer(sisa < 0 ? 0 : sisa);
+  }
+
+  ProdukKatalog denganStok(String stokBaru) => _salin(stok: stokBaru);
+
+  ProdukKatalog denganJatah(String jatah) => _salin(jatah: jatah);
+
+  ProdukKatalog _salin({String? stok, String? jatah}) => ProdukKatalog(
         id: id, kode: kode, kodeInternal: kodeInternal, nama: nama, merek: merek, kategori: kategori, dijualCurah: dijualCurah,
-        punyaKedaluwarsa: punyaKedaluwarsa, stok: stokBaru, edTerdekat: edTerdekat, satuan: satuan,
+        punyaKedaluwarsa: punyaKedaluwarsa, stok: stok ?? this.stok, edTerdekat: edTerdekat, satuan: satuan, jatahCabang: jatah ?? jatahCabang,
       );
 
   Map<String, dynamic> keJson() => {
@@ -410,7 +427,7 @@ class ProdukKatalog {
 
 /// Satu halaman `GET /katalog/sinkron`. Ulangi dengan `setelah: lanjut` sampai `lanjut` null.
 class HalamanKatalog {
-  const HalamanKatalog({required this.waktuServer, required this.penuh, required this.jumlahProduk, required this.jumlahSatuan, required this.produk, required this.dihapus, this.lanjut, this.segarkanPada});
+  const HalamanKatalog({required this.waktuServer, required this.penuh, required this.jumlahProduk, required this.jumlahSatuan, required this.produk, required this.dihapus, this.lanjut, this.segarkanPada, this.jatahCabang = const {}});
 
   factory HalamanKatalog.dariJson(Map<String, dynamic> j) => HalamanKatalog(
         waktuServer: j['waktu_server'] as String,
@@ -421,7 +438,11 @@ class HalamanKatalog {
         lanjut: j['lanjut'] as int?,
         produk: _daftar(j['produk']).map(ProdukKatalog.dariJson).toList(),
         dihapus: ((j['dihapus'] as List?) ?? const []).map((e) => e as int).toList(),
+        jatahCabang: petaJatah(j['jatah_cabang']),
       );
+
+  /// PHP mengirim peta kosong sebagai `[]` atau `{}`.
+  static Map<int, String> petaJatah(Object? j) => j is Map ? j.map((k, v) => MapEntry(int.parse(k.toString()), v.toString())) : const {};
 
   /// Pakai nilai halaman PERTAMA sebagai `sejak` sinkron berikutnya.
   final String waktuServer;
@@ -432,6 +453,9 @@ class HalamanKatalog {
   final int? lanjut;
   final List<ProdukKatalog> produk;
   final List<int> dihapus;
+
+  /// Halaman PERTAMA saja: peta lengkap produk_id → jatah cabang. Produk yang tidak ada di sini jatahnya 0.
+  final Map<int, String> jatahCabang;
 }
 
 /// Satu batch stok di satu lokasi (dari `GET /stok`).
