@@ -64,3 +64,28 @@ jobs:
         with:
           name: gambar-uji
           path: gambar
+
+  # Draf rilis hanya terlihat oleh pemilik repo sampai ia menekan Publish.
+  draf:
+    needs: pemasang
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          merge-multiple: true
+      - run: |
+          berkas=$(ls Pasang-Tani99-Kasir-*.exe)
+          versi=${berkas#Pasang-Tani99-Kasir-}; versi=${versi%.exe}
+          tag="kasir-v$versi"
+          draf=$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null || echo tidak-ada)
+          case "$draf" in
+            false) echo "Versi $versi sudah diterbitkan dan tidak ditimpa. Naikkan versi di apps/kasir/pubspec.yaml."; exit 0 ;;
+            tidak-ada) gh release create "$tag" --draft --target "$GITHUB_SHA" --title "Kasir Windows $versi" --notes "Cara memasang: docs/panduan-pasang-kasir-windows.md" ;;
+          esac
+          gh release upload "$tag" "$berkas" *.png --clobber
