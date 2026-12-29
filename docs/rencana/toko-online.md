@@ -24,4 +24,4 @@ Status: `menunggu_bayar` → `diperiksa` → `diproses` → `dikirim` → `seles
 
 ## Belum dikerjakan
 
-QRIS, akun pembeli dan poin, foto produk, ongkir menurut jarak/berat, omzet online di laporan Manajemen, notifikasi pesanan baru ke HP.
+QRIS, akun pembeli dan poin, foto produk, ongkir menurut jarak/berat, omzet online di laporan Manajemen, notifikasi pesanan baru ke HP, retur pesanan online yang sudah selesai (karena itu halaman Bantuan tidak menjanjikan retur).

@@ -97,7 +97,7 @@ class TokoOnlineTest extends TestCase
         $this->get('/produk?cari=<script>')->assertOk()->assertSee('tidak ditemukan')->assertDontSee('<script>”', false);
         $this->get("/produk/{$urea->id}")->assertOk()->assertDontSee('425.000'); // sak tidak dijual online
         $this->get("/produk/{$this->decis->id}")->assertOk()->assertSee('Dus isi 40 botol')->assertDontSee('36.500');
-        $this->get('/bantuan')->assertOk();
+        $this->get('/bantuan')->assertOk()->assertDontSee('Retur');
         $this->get('/lacak')->assertOk();
         $this->get('/keranjang')->assertOk()->assertSee('Keranjang masih kosong');
         $this->get('/checkout')->assertRedirect('/keranjang');

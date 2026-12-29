@@ -90,7 +90,7 @@ class TokoController extends Controller
     {
         return view('toko.bantuan', [
             'ongkir' => ['reguler' => $pesanan->ongkir('reguler'), 'kargo' => $pesanan->ongkir('kargo')],
-            'batasJam' => (int) $pengaturan->get('online_batas_bayar_jam'), 'returHari' => (int) $pengaturan->get('retur_maks_hari'),
+            'batasJam' => (int) $pengaturan->get('online_batas_bayar_jam'),
         ]);
     }
 }
