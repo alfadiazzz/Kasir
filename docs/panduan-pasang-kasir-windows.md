@@ -24,5 +24,5 @@ Settings → Apps → Tani 99 Kasir → Uninstall. Data kasir di `%APPDATA%\id.t
 ## Membuat pemasang baru
 
 1. Naikkan `version` di `apps/kasir/pubspec.yaml` dan `versiKasir` di `apps/kasir/lib/main.dart` (harus sama).
-2. Setelah masuk ke `main`, GitHub → Actions → **Pemasang Kasir Windows** → run terbaru → unduh **Pasang-Tani99-Kasir**. Bisa juga dijalankan manual dengan **Run workflow**.
+2. GitHub Actions membuat dan mengujinya, lalu menaruhnya di GitHub → **Releases** sebagai draf **Kasir Windows x.y.z**. Draf hanya terlihat oleh pemilik repo. Versi yang sudah diterbitkan tidak ditimpa.
 3. Kalau versi lama tidak boleh dipakai lagi, naikkan "Versi minimum aplikasi Kasir" di Pengaturan server.
