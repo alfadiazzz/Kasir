@@ -6,6 +6,7 @@ use Illuminate\Contracts\Process\ProcessResult;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
+use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 /** Backup database harian ke tempat terpisah, dan uji mengembalikannya ke database lain (K-619). */
@@ -40,6 +41,12 @@ class BackupService
             throw new RuntimeException("BACKUP_TUJUAN belum diisi, jadi backup hanya ada di server ini: $berkas");
         }
         $this->rclone(['copyto', $berkas, $this->tujuan().'/'.basename($berkas)], "Backup hanya ada di server ini ($berkas); pengiriman ke {$this->tujuan()} gagal");
+
+        // Foto bukti transfer: hanya yang baru yang terkirim, dan tidak pernah dihapus di tujuan.
+        $foto = Storage::disk('local')->path('bukti-pesanan');
+        if (is_dir($foto)) {
+            $this->rclone(['copy', $foto, $this->tujuan().'/bukti-pesanan'], 'Database sudah aman, tetapi foto bukti transfer gagal dikirim');
+        }
 
         // Yang lama dihapus hanya setelah yang baru aman di kedua tempat.
         $hari = max(1, (int) $this->pengaturan->get('backup_simpan_hari'));

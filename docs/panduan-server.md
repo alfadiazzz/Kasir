@@ -67,6 +67,12 @@ Buktikan bisa dikembalikan. Perintah ini mengunduh backup terbaru dan mengembali
 cd /opt/tani99/server && sudo -u www-data php artisan tani99:uji-backup
 ```
 
+Foto bukti transfer toko online ada di `BACKUP_TUJUAN/bukti-pesanan` dan tidak ikut diuji perintah di atas. Untuk mengembalikannya (ganti tujuannya sesuai `BACKUP_TUJUAN`):
+
+```bash
+sudo -u www-data rclone copy --config /var/lib/tani99/rclone.conf cadangan:tani99/bukti-pesanan /opt/tani99/server/storage/app/private/bukti-pesanan
+```
+
 Backup jalan sendiri setiap hari pukul 23.30 WIB (`BACKUP_JAM`) dan disimpan 30 hari. Lamanya bisa diubah di Manajemen → Pengaturan.
 
 **Belum ada peringatan otomatis kalau backup gagal.** Seminggu sekali, lihat apakah backup semalam ada di tempat terpisah. Sebulan sekali, jalankan `tani99:uji-backup`. Penyebab kegagalan tercatat di `server/storage/logs/`.
