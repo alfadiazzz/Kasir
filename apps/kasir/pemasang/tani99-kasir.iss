@@ -70,6 +70,7 @@ ButtonYes=&Ya
 ButtonNo=&Tidak
 WelcomeLabel1=Pasang Tani 99 Kasir
 WelcomeLabel2=[name/ver] akan dipasang di komputer ini.%n%nKalau Kasir sudah pernah dipasang, versinya diperbarui. Pendaftaran perangkat, setelan printer, dan penjualan yang belum terkirim tetap ada.
+ClickNext=Tekan Lanjut untuk meneruskan, atau Batal untuk keluar.
 WizardSelectTasks=Pilihan tambahan
 SelectTasksDesc=Apa lagi yang perlu dibuat?
 SelectTasksLabel2=Centang yang diinginkan, lalu tekan Lanjut.
