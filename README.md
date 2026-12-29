@@ -69,6 +69,8 @@ cd apps/kasir     && flutter build windows    # dijalankan di komputer Windows
 cd apps/gudang    && flutter build apk        # pasang ke PDA: adb install build/app/outputs/flutter-apk/app-release.apk
 ```
 
+Pemasang Kasir untuk Windows (`Pasang-Tani99-Kasir-x.y.z.exe`) dibuat otomatis oleh GitHub Actions; lihat `docs/panduan-pasang-kasir-windows.md`.
+
 Catatan: build Android/iOS debug boleh memakai `http://` ke server lokal; build rilis harus `https://`. APK rilis butuh kunci tanda tangan (`docs/panduan-kunci-apk.md`); tanpa kunci, pakai `flutter build apk --debug`.
 
 ## 3. Mendaftarkan perangkat & masuk

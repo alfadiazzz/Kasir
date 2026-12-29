@@ -89,8 +89,10 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
+            // CompanyName dan ProductName menentukan folder data (%APPDATA%\\id.tani99\\tani99_kasir).
+            // Jangan diubah: komputer yang sudah terdaftar akan kehilangan token dan antrean penjualannya.
             VALUE "CompanyName", "id.tani99" "\0"
-            VALUE "FileDescription", "tani99_kasir" "\0"
+            VALUE "FileDescription", "Tani 99 Kasir" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "tani99_kasir" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 id.tani99. All rights reserved." "\0"
