@@ -4,8 +4,17 @@ import 'package:tani99_core/tani99_core.dart';
 
 import 'kerangka.dart';
 
+/// Harus sama dengan `version` di pubspec.yaml (dijaga versi_kasir_test.dart). Naikkan setiap membuat pemasang baru.
+const versiKasir = '0.2.0';
+
 void main() {
-  runApp(ProviderScope(overrides: [jenisAplikasiProvider.overrideWithValue(JenisAplikasi.kasir)], child: const AplikasiKasir()));
+  runApp(ProviderScope(
+    overrides: [
+      jenisAplikasiProvider.overrideWithValue(JenisAplikasi.kasir),
+      versiAplikasiProvider.overrideWithValue(versiKasir),
+    ],
+    child: const AplikasiKasir(),
+  ));
 }
 
 class AplikasiKasir extends StatelessWidget {

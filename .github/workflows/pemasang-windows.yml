@@ -1,0 +1,66 @@
+name: Pemasang Kasir Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: &jalur
+      - 'apps/kasir/**'
+      - 'packages/core/**'
+      - 'pubspec.lock'
+      - '.github/workflows/pemasang-windows.yml'
+  pull_request:
+    paths: *jalur
+
+permissions:
+  contents: read
+
+jobs:
+  pemasang:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - run: flutter build windows --release
+        working-directory: apps/kasir
+
+      # Kasir harus bisa dibuka di komputer yang belum punya Visual C++ Runtime.
+      - name: Sertakan pustaka Visual C++
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
+          $crt = Get-ChildItem "$vs\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT" -Directory | Sort-Object FullName | Select-Object -Last 1
+          foreach ($dll in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') {
+            Copy-Item (Join-Path $crt.FullName $dll) apps/kasir/build/windows/x64/runner/Release -ErrorAction Stop
+          }
+          Get-ChildItem -Recurse -File apps/kasir/build/windows/x64/runner/Release | Select-Object Length, FullName | Format-Table -AutoSize -Wrap
+
+      - name: Buat pemasang
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup --version=6.7.1 -y --no-progress }
+          if (-not (Test-Path $iscc)) { throw 'Inno Setup tidak ditemukan' }
+          $versi = ((Select-String '^version:\s*(\S+)' apps/kasir/pubspec.yaml).Matches[0].Groups[1].Value -split '\+')[0]
+          "VERSI=$versi" >> $env:GITHUB_ENV
+          & $iscc "/DVersi=$versi" "/DSumber=$pwd\apps\kasir\build\windows\x64\runner\Release" "/DHasil=$pwd\hasil" apps\kasir\pemasang\tani99-kasir.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Get-FileHash hasil\*.exe | Format-List
+
+      - name: Uji pemasang
+        run: apps/kasir/pemasang/uji-pemasang.ps1 -Pemasang "$pwd\hasil\Pasang-Tani99-Kasir-$env:VERSI.exe" -Versi $env:VERSI -Gambar "$pwd\gambar"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Pasang-Tani99-Kasir
+          path: hasil/*.exe
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gambar-uji
+          path: gambar

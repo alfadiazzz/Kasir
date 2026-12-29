@@ -286,3 +286,15 @@ Rencana: `docs/rencana/toko-online.md`, disetujui pemilik 27 Des 2026. Tanda †
 **K-806 · Pesanan online belum masuk omzet, kas, dan laba.** Dicatat terpisah dulu; `hpp_dasar` tetap disimpan per baris supaya labanya bisa dihitung nanti.†
 
 **K-807 · Sisa masa berlaku barang online.** Barang yang masa berlakunya tersisa kurang dari `online_sisa_ed_hari` (30, bisa diatur) tidak dijual online, karena masih menempuh pengiriman. Barang tanpa kedaluwarsa tidak terpengaruh, dan Kasir tetap boleh menjualnya. Jatah cabang dihitung dari semua stok, jadi yang tampil online = yang lebih kecil antara stok − jatah dan stok yang masa berlakunya cukup.†
+
+## Pemasang Kasir Windows (29 Des 2026)
+
+Diminta pemilik 29 Des 2026. Tanda † = pilihan teknis saat pengerjaan.
+
+**K-901 · Pemasang Inno Setup, dibuat dan diuji di GitHub Actions.** Satu berkas .exe x64 (Windows 10/11; di Windows ARM berjalan lewat emulasi), dipasang ke Program Files untuk semua akun Windows dan perlu izin administrator.† Pustaka Visual C++ ikut di dalamnya, jadi tidak perlu internet saat memasang.† Belum bertanda tangan kode, jadi Windows SmartScreen memperingatkan saat pertama dibuka.
+
+**K-902 · Data kasir tidak ikut dihapus.** Token perangkat, antrean penjualan, dan setelan printer ada di `%APPDATA%\id.tani99\tani99_kasir`. Memperbarui atau menghapus aplikasi tidak menyentuhnya, supaya penjualan yang belum terkirim tidak hilang.† Nama folder itu berasal dari `CompanyName` dan `ProductName` di `Runner.rc`, jadi keduanya tidak boleh diubah.
+
+**K-903 · Satu jendela Kasir per komputer.** Membuka Kasir kedua kali hanya memunculkan jendela yang sudah ada, karena dua jendela akan menimpa berkas antrean yang sama. Pemasang menolak jalan selama Kasir terbuka.†
+
+**K-904 · Versi Kasir punya nomor sendiri.** Mulai 0.2.0, dikirim ke server, sehingga `versi_minimum_kasir` bisa menolak versi lama tanpa memengaruhi Gudang dan Manajemen.†
